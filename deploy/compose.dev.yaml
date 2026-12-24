@@ -1,0 +1,22 @@
+name: zychid
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: zychid-postgres
+    environment:
+      POSTGRES_USER: zychid
+      POSTGRES_PASSWORD: zychid
+      POSTGRES_DB: zychid
+    ports:
+      - "127.0.0.1:5471:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "zychid"]
+      interval: 2s
+      retries: 15
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+
+volumes:
+  postgres:

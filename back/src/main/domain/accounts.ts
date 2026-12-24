@@ -1,0 +1,67 @@
+import type { Profile, ProviderName } from '../infra/oauth/providers'
+import type { PrismaClient } from '../infra/orm/prisma'
+
+export type SignInError = 'invitation' | 'deja-lie'
+export type SignInResult = { userId: string } | { error: SignInError }
+
+interface SignInParams {
+  provider: ProviderName
+  profile: Profile
+  /** Joueur déjà connecté : la connexion s'ajoute à son compte. */
+  currentUserId?: string
+  inviteCode?: string
+  openSignup: boolean
+}
+
+async function link(
+  prisma: PrismaClient,
+  userId: string,
+  provider: ProviderName,
+  subject: string,
+): Promise<SignInResult> {
+  const { count } = await prisma.identity.createMany({
+    data: { provider, subject, userId },
+    skipDuplicates: true,
+  })
+  return count === 1 ? { userId } : { error: 'deja-lie' }
+}
+
+export async function signIn(
+  prisma: PrismaClient,
+  params: SignInParams,
+): Promise<SignInResult> {
+  const { provider, profile, currentUserId, inviteCode, openSignup } = params
+  const { subject, displayName, avatarUrl } = profile
+
+  const identity = await prisma.identity.findUnique({
+    where: { provider_subject: { provider, subject } },
+  })
+  if (identity) {
+    return currentUserId && currentUserId !== identity.userId
+      ? { error: 'deja-lie' }
+      : { userId: identity.userId }
+  }
+  if (currentUserId) {
+    return link(prisma, currentUserId, provider, subject)
+  }
+
+  return prisma.$transaction(async (tx) => {
+    if (!openSignup) {
+      // Décompte en une seule requête : deux inscriptions simultanées ne partagent pas la dernière place.
+      const used = await tx.$executeRaw`
+        UPDATE "Invite" SET uses = uses + 1
+        WHERE code = ${inviteCode ?? ''} AND uses < "maxUses" AND "expiresAt" > now()`
+      if (used === 0) {
+        return { error: 'invitation' as const }
+      }
+    }
+    const user = await tx.user.create({
+      data: {
+        displayName: displayName.slice(0, 40),
+        avatarUrl,
+        identities: { create: { provider, subject } },
+      },
+    })
+    return { userId: user.id }
+  })
+}

@@ -1,0 +1,56 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+enum Provider {
+  discord
+  google
+}
+
+enum Locale {
+  fr
+  en
+}
+
+model User {
+  id          String     @id @default(uuid())
+  displayName String
+  avatarUrl   String?
+  locale      Locale     @default(fr)
+  createdAt   DateTime   @default(now())
+  identities  Identity[]
+  sessions    Session[]
+}
+
+model Identity {
+  provider Provider
+  subject  String
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, subject])
+  @@unique([userId, provider])
+}
+
+model Session {
+  /// Empreinte SHA-256 du jeton ; le jeton lui-même n'est que dans le cookie.
+  tokenHash String   @id
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Invite {
+  code      String   @id
+  maxUses   Int
+  uses      Int      @default(0)
+  expiresAt DateTime
+}

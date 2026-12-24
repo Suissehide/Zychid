@@ -55,6 +55,8 @@ Chaque site appelle son API sur sa propre adresse (`/api`). La session est un co
 ## Comptes
 
 - Connexion par Discord ou Google. Pas de mot de passe. Un même joueur peut relier les deux.
+- Les deux connexions ne sont jamais rapprochées toutes seules : on ajoute la seconde depuis son compte.
+- Session gardée en base, 30 jours, annulée à la déconnexion.
 - Liaison Riot obligatoire avant de créer ou rejoindre un run.
 - Avant RSO : le joueur saisit son Riot ID et sa région, le site lui impose une icône de profil de base, puis la vérifie par l'API. Délai de 15 minutes, et un compte Riot n'appartient qu'à un seul joueur.
 - Après RSO : « Continuer avec Riot » connecte et lie en une étape. Les comptes vérifiés par icône restent valides.

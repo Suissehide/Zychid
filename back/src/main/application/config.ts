@@ -1,0 +1,37 @@
+import { z } from 'zod'
+
+const provider = (env: NodeJS.ProcessEnv, prefix: string) => {
+  const clientId = env[`${prefix}_CLIENT_ID`]
+  const clientSecret = env[`${prefix}_CLIENT_SECRET`]
+  return clientId && clientSecret ? { clientId, clientSecret } : undefined
+}
+
+const envSchema = z.object({
+  DATABASE_URL: z.string().min(1),
+  HOST: z.string().default('127.0.0.1'),
+  PORT: z.coerce.number().int().default(3020),
+  NODE_ENV: z.string().default('development'),
+  SITE_ORIGINS: z
+    .string()
+    .transform((value) => value.split(',').map((origin) => origin.trim()))
+    .pipe(z.array(z.url()).min(1)),
+  OPEN_SIGNUP: z.stringbool().default(false),
+})
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
+  const parsed = envSchema.parse(env)
+  return {
+    databaseUrl: parsed.DATABASE_URL,
+    host: parsed.HOST,
+    port: parsed.PORT,
+    isProduction: parsed.NODE_ENV === 'production',
+    siteOrigins: parsed.SITE_ORIGINS.map((origin) => new URL(origin).origin),
+    openSignup: parsed.OPEN_SIGNUP,
+    providers: {
+      discord: provider(env, 'DISCORD'),
+      google: provider(env, 'GOOGLE'),
+    },
+  }
+}
+
+export type Config = ReturnType<typeof loadConfig>
