@@ -4,7 +4,7 @@ Base de travail pour les maquettes. Les règles sont celles validées le 24 déc
 
 ## Cadre
 
-- Deux sites, une même ossature. Chaque site a son logo, ses couleurs et son ambiance. Les composants gardent la même forme.
+- Un seul design pour tous les sites : mêmes couleurs, polices et composants. Seuls le nom, les textes et les écrans changent.
 - Formats à maquetter : mobile 390 px et bureau 1440 px.
 - Textes en français et en anglais : prévoir des libellés qui peuvent s'allonger d'un tiers.
 - L'information ne repose jamais sur la couleur seule (victoire, défaite, mort, verrou) : ajouter une icône ou un mot.
@@ -133,7 +133,7 @@ Page principale.
 
 ## Composants communs à sortir
 
-À dessiner une seule fois, avec les deux thèmes.
+À dessiner une seule fois, pour tous les sites.
 
 | Composant | Variantes et états |
 | --- | --- |
@@ -164,15 +164,14 @@ Page principale.
 | État vide | texte et action |
 | Chargement | squelettes de carte, de ligne et de tableau |
 
-### Propres à un site
+### Liés à un jeu
 
 - **Nuzlol** : carte de champion vivant (portrait et deux jauges), case de cimetière, révélation de tirage, annonce de partie, image de partage.
 - **Elorace** : podium, courbe de rang, compte à rebours, carte de défi.
 
 ## Jetons à définir
 
-- Par site : couleur principale et ses déclinaisons, fond, surface, police de titre, rayon des angles, ambiance des illustrations.
-- Communs : espacements, tailles de texte, police de texte, couleurs de victoire, de défaite, d'alerte et d'information.
+- Couleurs avec leur rôle, polices, tailles de texte, espacements, rayon des angles, couleurs de victoire, de défaite, d'alerte et de succès.
 - Un seul thème sombre au lancement suffit. Le thème clair peut attendre.
 
 ## Livraison des maquettes

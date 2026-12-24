@@ -35,7 +35,7 @@ Conséquence : tant que Riot n'a pas approuvé, le site reste réservé aux amis
 
 1. **Un back, une base, un front par site (retenue).** Même organisation qu'Etepea. Un compte unique, l'API Riot écrite une fois. Limite : une panne du back touche les deux sites.
 2. Un back par site. Isolation complète, mais comptes, liaison Riot et déploiement en double.
-3. Un seul front qui change selon le sous-domaine. Moins de fichiers, mais deux identités visuelles et deux jeux d'écrans mêlés.
+3. Un seul front qui change selon le sous-domaine. Moins de fichiers, mais les écrans de tous les jeux mêlés dans une seule application.
 
 ## Organisation
 
@@ -45,7 +45,7 @@ Conséquence : tant que Riot n'a pas approuvé, le site reste réservé aux amis
 | `riot/` | Client de l'API Riot : clé par produit, limites de débit, types, régions |
 | `nuzlol/` | React et Vite |
 | `elorace/` | React et Vite, étape suivante |
-| `ui/` | Composants et jetons communs, un thème par site |
+| `ui/` | Composants et jetons communs, un seul design pour tous les sites |
 | `deploy/` | Docker Compose et Dokploy |
 
 Outils repris d'Etepea : Biome, Zod, TanStack Router et Query, Tailwind, Jest et Vitest.

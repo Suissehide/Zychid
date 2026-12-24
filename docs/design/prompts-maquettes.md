@@ -2,106 +2,69 @@
 
 ## Mode d'emploi
 
-1. Ouvre une conversation par site dans ton outil de maquette.
-2. Colle le **prompt de départ** du site (D1 ou D2). Il fixe le cadre pour tous les suivants.
-3. Colle les **composants** (K1 à K6), un lot à la fois, et valide-les avant de passer aux pages.
-4. Colle les **pages** dans l'ordre conseillé : N4, N3, N1, puis le reste. Pour Elorace : E4, E1, puis le reste.
-5. Pour Elorace, joins une capture des composants validés sur Nuzlol et demande la même forme avec le nouveau thème.
+Un seul design pour tous les sites : mêmes couleurs, mêmes polices, mêmes composants. Seuls le nom, les textes et les écrans changent. Une seule conversation suffit donc dans ton outil de maquette.
 
-Les ambiances de D1 et D2 sont des propositions. Change le bloc « Ambiance » si tu as une autre idée, le reste ne bouge pas.
+1. Colle **D1**. Tu reçois quatre directions sur les mêmes écrans d'essai.
+2. Choisis avec **D2** : une direction, ou un mélange. Recommence jusqu'à ce qu'elle te plaise.
+3. Colle **D3** pour figer la direction en planche de style.
+4. Colle les **composants**, K1 à K6, un lot à la fois.
+5. Colle les **pages** : N4 et E4 d'abord, puis le reste.
+
+Ne lance pas les composants ni les pages avant D3 : tout serait à refaire.
 
 ---
 
 # Départ
 
-## D1. Nuzlol
+## D1. Quatre directions à comparer
 
 ```text
-Tu vas m'aider à maquetter Nuzlol, un site web où l'on joue à League of Legends avec les règles d'un Nuzlocke. Réponds par des maquettes, pas par du code de production. Cette fois, montre seulement la planche de style. Attends mes demandes pour la suite.
+Tu vas m'aider à maquetter une famille de sites autour des jeux Riot. Tous partagent exactement le même design : mêmes couleurs, polices et composants. Seuls le nom, les textes et les écrans changent. D'autres sites pourront s'ajouter. Réponds par des maquettes, pas par du code de production.
 
-LE PRINCIPE
+Cette fois, propose seulement des directions visuelles. Ne maquette aucune page complète et attends mon choix.
+
+SITE 1 : NUZLOL
+Jouer à League of Legends avec les règles d'un Nuzlocke.
 - Un « run » commence avec 5 champions tirés au hasard.
-- Une victoire capture un champion ennemi que le joueur a tué dans la partie. Il rejoint l'équipe.
+- Une victoire capture un champion ennemi que le joueur a tué dans la partie, ou aidé à tuer, selon l'option du run. Il rejoint l'équipe.
 - Une défaite tue définitivement le champion joué.
 - Loyauté, de 10 à 0 : baisse de 1 quand on joue quelqu'un d'autre, revient à 10 quand on joue le champion. À 0, il quitte l'équipe pour toujours.
 - Énergie, de 5 à 0 : baisse de 1 à chaque partie jouée avec le champion, revient à 5 quand on en joue un autre. À 0, il est verrouillé pendant 2 parties.
 - Le run se termine quand il ne reste aucun champion vivant. Le but est d'aller le plus loin possible.
-- Le site lit les parties automatiquement. Le joueur ne saisit jamais un résultat.
+Question du joueur : qui est vivant, qui est en danger, qui jouer ensuite ?
+
+SITE 2 : ELORACE
+Un SoloQ Challenge : des amis s'affrontent pendant une période fixée pour monter le plus haut en classé.
+- Un organisateur crée un défi : nom, dates, nombre maximal de parties, classement par rang final ou par progression.
+- Chacun rejoint par un lien d'invitation avec son compte Riot vérifié. À la fin, le classement est figé.
+Question du joueur : qui est devant, qui remonte, où suis-je ?
+
+Sur les deux sites, les parties sont lues automatiquement. Le joueur ne saisit jamais un résultat.
 
 LE PUBLIC
-Des amis qui jouent à LoL et consultent le site entre deux parties, souvent sur téléphone. Ils veulent savoir en deux secondes qui est vivant, qui est en danger et qui jouer ensuite.
+Des amis qui consultent le site entre deux parties, souvent sur téléphone.
 
-AMBIANCE
-- Un registre de survie : on tient le compte des vivants et des morts. Grave, avec une pointe d'humour noir. Ni horreur, ni pastiche de Pokémon.
+RÈGLES, quelle que soit la direction
 - Thème sombre uniquement.
-- Fond prune très sombre #1B1420, surfaces #291F30, bordures #43344C, texte ivoire #EFE6DC, texte secondaire #B9A9B8.
-- Couleur principale, pour les actions : corail #FF7A59, avec un texte sombre dessus.
-- Loyauté : miel #E9B44C. Énergie : turquoise #57C2C0.
-- Titres : Grenze Gotisch, en grande taille seulement. Tout le reste : Atkinson Hyperlegible Next. Chiffres à chasse fixe dans les tableaux et les compteurs.
-- Angles peu arrondis, 6 px. Peu d'ombres, des bordures fines.
-- Élément signature : la mort d'un champion. Son portrait perd ses couleurs et une entaille le traverse. Réserver cet effet aux morts.
-
-RÈGLES COMMUNES AUX DEUX SITES
-- Victoire : bleu #6AAEEB. Défaite : rouge #F07A7A. Alerte : ambre #F2B84B. Succès : vert #7BCB9A.
-- La couleur ne porte jamais seule une information : toujours une icône ou un mot avec.
+- La couleur ne porte jamais seule une information : toujours une icône ou un mot avec. Victoire, défaite, alerte et succès doivent se distinguer entre eux et de la couleur principale.
 - Formats : mobile 390 px et bureau 1440 px. Le mobile est une vraie mise en page, pas une version réduite.
 - Contraste AA. Zones tactiles d'au moins 44 px. Focus clavier visible.
-- Textes en français, courts et précis. Prévoir qu'un libellé puisse s'allonger d'un tiers en anglais.
-- Ne pas utiliser le logo de Riot ou de League of Legends, ni le style bleu et or du jeu.
-- Portraits de champions : carrés. Si tu n'as pas l'image, un carré uni avec les initiales, jamais un visage inventé.
-- Pied de page partout : « Nuzlol n'est pas approuvé par Riot Games », CGU, confidentialité, langue.
+- Textes en français, courts et précis. Un libellé peut s'allonger d'un tiers en anglais.
+- Polices gratuites, avec les accents français. Chiffres à chasse fixe dans les tableaux et les compteurs.
+- Pas de logo de Riot ou de League of Legends, ni le style bleu et or du jeu. Écussons de rang simples et originaux.
+- Portraits de champions : carrés. Sans image disponible, un carré uni avec les initiales, jamais un visage inventé.
+- Pied de page : « [Nom du site] n'est pas approuvé par Riot Games », CGU, confidentialité, langue.
 - Pas de dégradé décoratif, pas d'effet de verre, pas de grille de cartes identiques quand une liste suffit.
 
 DONNÉES D'EXEMPLE, à réutiliser partout
-Run « Noël » de Léo : en cours, 14 parties, 12 victoires, 2 captures, 4 vivants.
+Nuzlol, run « Noël » de Léo : en cours, 14 parties, 12 victoires, 2 captures, 4 vivants.
 - Ahri : loyauté 10, énergie 2
 - Garen : loyauté 4, énergie 5
 - Lux : loyauté 8, verrouillée encore 2 parties
 - Yasuo : loyauté 2, énergie 5
 - Morts : Jinx (partie 7), Thresh (partie 9). Parti : Teemo (partie 12).
 - Dernière partie : victoire avec Ahri, sans capture.
-
-À LIVRER MAINTENANT
-Une planche de style : couleurs avec leur rôle, échelle de textes, espacements, rayons, icônes, et un exemple de portrait de champion vivant, mort, parti et verrouillé.
-```
-
-## D2. Elorace
-
-```text
-Tu vas m'aider à maquetter Elorace, un site web de SoloQ Challenge : des amis s'affrontent pendant une période fixée pour monter le plus haut en classé. Réponds par des maquettes, pas par du code de production. Cette fois, montre seulement la planche de style. Attends mes demandes pour la suite.
-
-LE PRINCIPE
-- Un organisateur crée un défi : nom, dates, nombre maximal de parties, classement par rang final ou par progression.
-- Chacun rejoint par un lien d'invitation avec son compte Riot vérifié.
-- Le site lit les parties et les rangs automatiquement. Au lancement, seul League of Legends est proposé.
-- À la fin, le classement est figé.
-
-LE PUBLIC
-Les participants, plusieurs fois par jour, souvent sur téléphone, et leurs amis qui suivent par le lien. Leur question : qui est devant, et qui remonte ?
-
-AMBIANCE
-- Un tableau d'affichage de course : dense, net, en mouvement. L'information d'abord.
-- Thème sombre uniquement.
-- Fond bitume #14181F, surfaces #1F2630, bordures #364150, texte #F1F4F6, texte secondaire #A9B4C0.
-- Couleur principale, pour les actions et ma propre ligne : jaune drapeau #FFC531, avec un texte sombre dessus.
-- Titres : Barlow Condensed, gras italique. Tout le reste : Atkinson Hyperlegible Next. Chiffres à chasse fixe.
-- Angles peu arrondis, 6 px. Bordures fines.
-- Élément signature : l'écart entre deux joueurs, montré comme une distance sur une piste. Le damier est réservé à l'arrivée, donc aux défis terminés.
-
-RÈGLES COMMUNES AUX DEUX SITES
-- Victoire : bleu #6AAEEB. Défaite : rouge #F07A7A. Alerte : ambre #F2B84B. Succès : vert #7BCB9A.
-- La couleur ne porte jamais seule une information : toujours une icône ou un mot avec.
-- Formats : mobile 390 px et bureau 1440 px. Le mobile est une vraie mise en page, pas une version réduite.
-- Contraste AA. Zones tactiles d'au moins 44 px. Focus clavier visible.
-- Textes en français, courts et précis. Prévoir qu'un libellé puisse s'allonger d'un tiers en anglais.
-- Ne pas utiliser le logo de Riot ou de League of Legends, ni le style bleu et or du jeu. Pour les rangs, dessiner des écussons simples et originaux.
-- Portraits de champions : carrés. Si tu n'as pas l'image, un carré uni avec les initiales.
-- Pied de page partout : « Elorace n'est pas approuvé par Riot Games », CGU, confidentialité, langue.
-- Pas de dégradé décoratif, pas d'effet de verre, pas de grille de cartes identiques quand une liste suffit.
-- Les composants gardent la même forme que ceux de Nuzlol, l'autre site de la famille. Seuls le thème et les éléments propres à la course changent.
-
-DONNÉES D'EXEMPLE, à réutiliser partout
-Défi « Course de janvier » : du 4 au 31 janvier, 100 parties au plus, 8 joueurs, classement par rang final, en cours.
+Elorace, défi « Course de janvier » : du 4 au 31 janvier, 100 parties au plus, 8 joueurs, classement par rang final, en cours.
 1. Mira : Or I, 64 LP, +412 LP, 31 victoires, 22 défaites, 53 parties, série de 4 victoires
 2. Léo (moi) : Or II, 80 LP, +355 LP, 40 victoires, 35 défaites, 75 parties, gagne 1 place
 3. Sacha : Or II, 21 LP, +290 LP, 28 victoires, 24 défaites, 52 parties, perd 1 place
@@ -109,14 +72,58 @@ Défi « Course de janvier » : du 4 au 31 janvier, 100 parties au plus, 8 joueu
 5 à 8 : Inès (Argent II), Tom (Argent IV), Jade (Bronze I), Eliott (non classé, 3 parties)
 
 À LIVRER MAINTENANT
-Une planche de style : couleurs avec leur rôle, échelle de textes, espacements, rayons, icônes, et les écussons de rang de Fer à Challenger, plus « non classé ».
+Quatre directions vraiment différentes, par leur mise en page, leur typographie et leur densité, et pas seulement par leurs couleurs. Au moins une très sobre et au moins une très marquée. Chacune doit convenir aux deux sites, et à un troisième qu'on ne connaît pas encore.
+
+Pour chaque direction, montre exactement les mêmes éléments, pour que je puisse comparer :
+1. son nom et son idée en une phrase
+2. ses couleurs et ses polices
+3. sur mobile, le haut de la page du run « Noël » : en-tête du site, chiffres clés et les 4 champions vivants avec leurs deux jauges
+4. sur bureau, le classement de « Course de janvier », 4 premières lignes, avec la mienne mise en avant
+5. un bouton principal, un bouton secondaire, un champ, une étiquette de statut
+6. un champion mort à côté d'un champion vivant
+7. un point fort et un risque
+
+Présente-les côte à côte, puis dis laquelle tu recommandes et pourquoi.
+```
+
+## D2. Choisir et affiner
+
+Garde la phrase qui te convient et complète-la.
+
+```text
+Je retiens la direction [nom]. Garde [ce qui me plaît] et change [ce qui ne va pas]. Montre-la à nouveau avec exactement les mêmes éléments, en trois variantes proches. Ne commence pas les pages.
+```
+
+```text
+Je veux un mélange : la mise en page de [nom], la typographie de [nom] et les couleurs de [nom]. Montre le résultat avec exactement les mêmes éléments. Si ces choix s'accordent mal, dis-le et propose une correction. Ne commence pas les pages.
+```
+
+```text
+Aucune direction ne me convient, parce que [raison]. Propose quatre nouvelles directions, plus proches de [référence ou adjectif], avec exactement les mêmes éléments. Ne commence pas les pages.
+```
+
+## D3. Figer la direction
+
+```text
+Je valide cette direction. Elle devient le design unique de Nuzlol, d'Elorace et des sites suivants. À partir de maintenant, toutes tes maquettes la suivent sans la réinterpréter.
+
+Dessine la planche de style :
+- couleurs avec leur rôle et leur code : fond, surfaces, bordures, textes, couleur principale, victoire, défaite, alerte, succès, loyauté, énergie
+- polices, tailles, graisses et interlignes
+- espacements, rayons, bordures et ombres
+- icônes : style, taille et épaisseur
+- portrait de champion : vivant, mort, parti, verrouillé
+- écussons de rang, de Fer à Challenger, plus « non classé »
+- logos texte de Nuzlol et d'Elorace, construits de la même façon
+
+Vérifie le contraste AA de chaque couleur de texte sur le fond et sur les surfaces, et corrige si besoin. Attends mes demandes pour la suite.
 ```
 
 ---
 
 # Composants
 
-À lancer d'abord sur Nuzlol. Pour Elorace, reprendre le même prompt en ajoutant : « Même forme que sur la capture jointe, avec le thème d'Elorace. »
+À lancer après D3. Ces planches servent telles quelles à tous les sites.
 
 ## K1. Actions et formulaires
 
@@ -185,7 +192,7 @@ Dessine la planche « Retours et états ».
 - Chargement : squelettes d'une carte, d'une ligne et d'un tableau.
 ```
 
-## K6. Éléments propres à chaque site
+## K6. Éléments liés à chaque jeu
 
 ### Nuzlol
 
@@ -221,7 +228,7 @@ Dessine la planche « Éléments d'Elorace ».
 
 # Pages communes
 
-À maquetter avec le thème de Nuzlol, puis à décliner.
+Identiques sur tous les sites, sauf le nom. Les maquetter une seule fois.
 
 ## C1. Connexion
 
@@ -270,7 +277,7 @@ Fais une version groupe Nuzlol et une version défi Elorace, avec les dates et l
 ## C5. Pages simples
 
 ```text
-Maquette les pages « C5 » : texte long (CGU et confidentialité, avec sommaire), page introuvable, contenu privé, erreur du site. Chaque page d'erreur dit ce qui s'est passé et propose une action. Un ton propre au site est bienvenu sur la page introuvable.
+Maquette les pages « C5 » : texte long (CGU et confidentialité, avec sommaire), page introuvable, contenu privé, erreur du site. Chaque page d'erreur dit ce qui s'est passé et propose une action. Une touche d'humour est bienvenue sur la page introuvable.
 ```
 
 ---
