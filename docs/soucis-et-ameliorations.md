@@ -1,0 +1,77 @@
+# Soucis actuels et améliorations futures
+
+## Soucis actuels
+
+### À lever avant ou pendant la construction
+
+| Souci | Conséquence | Réponse prévue |
+| --- | --- | --- |
+| La connexion Riot n'est ouverte qu'après l'approbation de l'application | Pas de bouton « Continuer avec Riot » au lancement | Discord ou Google, puis preuve du compte par l'icône de profil. Le bouton viendra ensuite. |
+| La preuve par icône n'a pas encore été testée avec une vraie clé | La liaison pourrait demander une autre méthode | Test dès que la clé personnelle est là, avant les écrans |
+| L'icône prouve l'accès au compte à un instant donné | Un compte prêté peut être lié | Accepté entre amis, réglé par la connexion Riot |
+| Les identifiants de joueur changent selon la clé d'API | Un compte lié sur Nuzlol doit être relu avec la clé d'Elorace | Un identifiant enregistré par produit |
+| Clé personnelle limitée à 100 requêtes par 2 minutes | Suffisant pour un groupe, pas pour un site public | File d'attente des appels, puis clé de production |
+| Riot demande de ne pas réduire la diversité des champions joués | Nuzlol pourrait être refusé en production | Poser la question à Riot tôt, avec la conception |
+| La clé personnelle interdit un usage public | Un lien partagé largement poserait problème | Inscription sur invitation, aucune liste publique, moteurs de recherche exclus |
+| `qwetle.fr` héberge d'autres projets | Un cookie posé sur tout le domaine leur serait envoyé | Une session par sous-domaine |
+
+### Limites des règles de Nuzlol
+
+| Souci | Conséquence | Réponse prévue |
+| --- | --- | --- |
+| Avec peu de vivants, ils peuvent être bannis ou pris | Le joueur est forcé de jouer hors équipe | Règle actuelle conservée, à revoir après les premiers runs |
+| Un support fait peu de kills | Peu de captures | Option de capture sur les assistances |
+| Une victoire sans kill, ou seulement des champions déjà connus | Pas de capture | Affiché clairement dans l'historique |
+| Une grande équipe ne peut pas être entretenue : au-delà d'une dizaine, des champions partent | L'équipe se stabilise d'elle-même | Voulu, valeurs à ajuster après les premiers runs |
+| Un joueur peut perdre sur un compte ou dans une file non engagés | Défaites cachées | Files et comptes du run affichés, confiance entre amis |
+| Un joueur peut recommencer jusqu'à un bon tirage | Départs avantageux | Afficher les runs abandonnés dans le groupe |
+| Le verrou ne sert qu'après 5 victoires d'affilée avec un champion | Règle rarement vue | À observer, puis ajuster |
+| On suppose que le joueur possède tous les champions | Un tirage peut être injouable | Accepté, voir « Relancer un tirage » plus bas |
+
+### Limites d'Elorace
+
+| Souci | Conséquence | Réponse prévue |
+| --- | --- | --- |
+| Riot donne le rang du moment, pas son historique | Un relevé manqué est perdu | Relevé après chaque partie et chaque jour |
+| Les LP bougent aussi sans partie (inactivité, esquive) | Écart entre parties et LP | Relevé quotidien, écart affiché comme tel |
+| Une saison peut se terminer pendant un défi | Rang remis à zéro | Alerte à la création |
+| Un joueur non classé n'a pas de rang de départ | Progression impossible à calculer | Départ fixé à la fin des placements |
+
+### À prévoir avant l'ouverture au public
+
+- CGU, politique de confidentialité, suppression du compte et des données.
+- Mention de non-affiliation à Riot.
+- Domaine définitif : le changer après l'approbation demanderait une nouvelle vérification.
+- Sauvegardes de la base et alerte quand la lecture des parties s'arrête.
+
+## Améliorations futures
+
+### Nuzlol
+
+1. **Soul Link** : deux joueurs, champions liés, si l'un meurt l'autre aussi.
+2. **Mono-rôle** : tirages limités à un rôle.
+3. **Hardcore** : pas de seconde chance, règles plus dures sur les champions hors équipe.
+4. **Même départ pour tous** : un groupe commence avec les cinq mêmes champions.
+5. **Relancer un tirage** : une fois par run, pour un champion que l'on ne possède pas.
+6. **Réglages du run** : taille de départ, points de loyauté et d'énergie.
+7. **Avant la partie** : rappel des champions disponibles et de ceux sur le point de partir.
+8. **Bilan** : statistiques par champion, records personnels, succès.
+9. **Image de partage** générée à la fin d'un run.
+
+### Elorace
+
+1. Équipes, avec un classement cumulé.
+2. Statut Twitch en direct des participants.
+3. TFT, puis Valorant après une demande propre à ce jeu.
+4. Défis récurrents, par mois ou par saison.
+5. Comparaison de deux joueurs.
+
+### Commun
+
+1. Connexion Riot, puis ouverture publique.
+2. Annonces dans un salon Discord : capture, mort, fin de run, changement de tête.
+3. Incrustation pour les streamers.
+4. Installation sur téléphone et notifications.
+5. Thème clair.
+6. Page d'accueil commune aux sites.
+7. Autres langues.
