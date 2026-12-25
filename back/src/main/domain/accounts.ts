@@ -51,13 +51,20 @@ export async function signIn(
       const used = await tx.$executeRaw`
         UPDATE "Invite" SET uses = uses + 1
         WHERE code = ${inviteCode ?? ''} AND uses < "maxUses" AND "expiresAt" > now()`
-      if (used === 0) {
+      // Le lien d'un groupe vaut invitation : un ami arrive sans code.
+      const byGroup = await tx.group.count({
+        where: {
+          inviteCode: inviteCode ?? '',
+          inviteExpiresAt: { gt: new Date() },
+        },
+      })
+      if (used === 0 && byGroup === 0) {
         return { error: 'invitation' as const }
       }
     }
     const user = await tx.user.create({
       data: {
-        displayName: displayName.slice(0, 40),
+        displayName: displayName.trim().slice(0, 16),
         avatarUrl,
         identities: { create: { provider, subject } },
       },

@@ -43,7 +43,7 @@ Adresses de retour à déclarer chez chaque fournisseur, une par site :
 
 | | Discord | Google |
 | --- | --- | --- |
-| Local | `http://localhost:4290/api/auth/discord/callback` | `http://localhost:4290/api/auth/google/callback` |
+| Local | `http://localhost:4390/api/auth/discord/callback` | `http://localhost:4390/api/auth/google/callback` |
 | En ligne | `https://nuzlol.qwetle.fr/api/auth/discord/callback` | `https://nuzlol.qwetle.fr/api/auth/google/callback` |
 
 ## Vérifier

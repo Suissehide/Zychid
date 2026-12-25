@@ -1,0 +1,168 @@
+import { randomInt } from 'node:crypto'
+import { type RiotClient, RiotError } from '@zychid/riot/client'
+import type { Region } from '@zychid/riot/regions'
+
+import type { PrismaClient } from '../../infra/orm/prisma'
+import { Refusal } from '../errors'
+
+// Icônes de base, que tous les joueurs possèdent.
+const BASIC_ICONS = 29
+const CLAIM_MS = 15 * 60 * 1000
+const MAX_ACCOUNTS = 10
+
+const isMissing = (error: unknown) =>
+  error instanceof RiotError && error.status === 404
+
+/** Traduit une panne de Riot en refus lisible par le site. */
+export const asRefusal = (error: unknown) =>
+  error instanceof RiotError ? new Refusal(503, 'riot') : error
+
+const pickIcon = (current: number) => {
+  const icon = randomInt(BASIC_ICONS - 1)
+  return icon >= current ? icon + 1 : icon
+}
+
+export async function claimAccount(
+  prisma: PrismaClient,
+  riot: RiotClient,
+  userId: string,
+  target: { gameName: string; tagLine: string; region: Region },
+) {
+  const { region } = target
+  const found = await riot
+    .account(region, target.gameName, target.tagLine)
+    .then(async (account) => ({
+      ...account,
+      icon: (await riot.summoner(region, account.puuid)).profileIconId,
+    }))
+    .catch((error) => {
+      throw isMissing(error)
+        ? new Refusal(404, 'compte-introuvable')
+        : asRefusal(error)
+    })
+
+  const owner = await prisma.riotAccount.findUnique({
+    where: { puuid: found.puuid },
+  })
+  if (owner?.userId === userId) {
+    throw new Refusal(409, 'deja-lie')
+  }
+  if ((await prisma.riotAccount.count({ where: { userId } })) >= MAX_ACCOUNTS) {
+    throw new Refusal(409, 'trop-de-comptes')
+  }
+  const data = {
+    puuid: found.puuid,
+    gameName: found.gameName,
+    tagLine: found.tagLine,
+    region,
+    currentIconId: found.icon,
+    iconId: pickIcon(found.icon),
+    expiresAt: new Date(Date.now() + CLAIM_MS),
+  }
+  const claim = await prisma.riotClaim.upsert({
+    where: { userId },
+    create: { userId, ...data },
+    update: data,
+  })
+  return { ...claim, takenByOther: Boolean(owner) }
+}
+
+export async function verifyClaim(
+  prisma: PrismaClient,
+  riot: RiotClient,
+  userId: string,
+) {
+  const claim = await prisma.riotClaim.findUnique({ where: { userId } })
+  if (!claim || claim.expiresAt < new Date()) {
+    throw new Refusal(410, 'delai')
+  }
+  const region = claim.region as Region
+  const summoner = await riot.summoner(region, claim.puuid).catch((error) => {
+    throw asRefusal(error)
+  })
+  if (summoner.profileIconId !== claim.iconId) {
+    throw new Refusal(409, 'icone')
+  }
+
+  const { puuid, gameName, tagLine } = claim
+  const account = await prisma.$transaction(async (tx) => {
+    const previous = await tx.riotAccount.findUnique({ where: { puuid } })
+    if (previous && previous.userId !== userId) {
+      // Le compte change de joueur : il ne nourrit plus les runs de l'ancien.
+      await tx.runAccount.deleteMany({ where: { accountId: previous.id } })
+    }
+    await tx.riotClaim.delete({ where: { userId } })
+    return tx.riotAccount.upsert({
+      where: { puuid },
+      create: { puuid, gameName, tagLine, region, userId },
+      update: { gameName, tagLine, region, userId },
+    })
+  })
+  // Le rang n'est qu'un repère : son absence n'empêche pas la liaison.
+  return refreshRank(prisma, riot, account).catch(() => account)
+}
+
+export async function refreshRank(
+  prisma: PrismaClient,
+  riot: RiotClient,
+  account: { id: string; puuid: string; region: string },
+) {
+  const leagues = await riot.leagues(account.region as Region, account.puuid)
+  const solo = leagues.find((l) => l.queueType === 'RANKED_SOLO_5x5')
+  return prisma.riotAccount.update({
+    where: { id: account.id },
+    data: {
+      tier: solo?.tier ?? null,
+      division: solo?.rank ?? null,
+      leaguePoints: solo?.leaguePoints ?? null,
+    },
+  })
+}
+
+export async function removeAccount(
+  prisma: PrismaClient,
+  userId: string,
+  id: string,
+) {
+  const { count } = await prisma.riotAccount.deleteMany({
+    where: { id, userId, runs: { none: { run: { endedAt: null } } } },
+  })
+  if (count === 0) {
+    throw new Refusal(409, 'compte-engage')
+  }
+}
+
+/** Une clé d'API différente change les puuid : on les relit par Riot ID. */
+export async function withFreshPuuid<T>(
+  prisma: PrismaClient,
+  riot: RiotClient,
+  account: {
+    id: string
+    puuid: string
+    region: string
+    gameName: string
+    tagLine: string
+  },
+  read: (puuid: string) => Promise<T>,
+): Promise<T> {
+  try {
+    return await read(account.puuid)
+  } catch (error) {
+    if (!(error instanceof RiotError && error.status === 400)) {
+      throw error
+    }
+    const { puuid } = await riot.account(
+      account.region as Region,
+      account.gameName,
+      account.tagLine,
+    )
+    if (puuid === account.puuid) {
+      throw error
+    }
+    await prisma.riotAccount.update({
+      where: { id: account.id },
+      data: { puuid },
+    })
+    return read(puuid)
+  }
+}

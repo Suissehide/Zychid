@@ -1,5 +1,7 @@
 import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
+import type { Champions } from '@zychid/riot/champions'
+import type { RiotClient } from '@zychid/riot/client'
 import Fastify, { type FastifyServerOptions } from 'fastify'
 import {
   serializerCompiler,
@@ -7,15 +9,24 @@ import {
 } from 'fastify-type-provider-zod'
 
 import type { Config } from '../../application/config'
+import { Refusal } from '../../domain/errors'
 import type { OAuthClients } from '../../infra/oauth/providers'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { authRoutes } from './auth.routes'
+import { groupRoutes } from './group.routes'
 import { meRoutes } from './me.routes'
+import { publicRoutes } from './public.routes'
+import { riotRoutes } from './riot.routes'
+import { runRoutes } from './run.routes'
+import { requireSession } from './session'
 
 export interface Deps {
   config: Config
   prisma: PrismaClient
   oauth: OAuthClients
+  champions: Champions
+  /** Absent sans clé d'API. */
+  riot?: RiotClient
 }
 
 declare module 'fastify' {
@@ -35,8 +46,21 @@ export async function buildServer(
   app.setValidatorCompiler(validatorCompiler)
   app.setSerializerCompiler(serializerCompiler)
 
+  app.setErrorHandler((error, request, reply) => {
+    if (error instanceof Refusal) {
+      return reply.code(error.status).send({ error: error.code })
+    }
+    const { statusCode = 500 } = error as { statusCode?: number }
+    if (statusCode >= 500) {
+      request.log.error(error)
+    }
+    return reply
+      .code(statusCode)
+      .send({ error: statusCode >= 500 ? 'interne' : 'requete' })
+  })
+
   await app.register(cookie)
-  await app.register(rateLimit, { max: 100, timeWindow: '1 minute' })
+  await app.register(rateLimit, { max: 300, timeWindow: '1 minute' })
 
   app.get('/health', async () => {
     await prisma.$queryRaw`SELECT 1`
@@ -67,7 +91,14 @@ export async function buildServer(
         done()
       })
       await api.register(authRoutes(deps))
-      await api.register(meRoutes(deps))
+      await api.register(publicRoutes(deps))
+      await api.register(async (signedIn) => {
+        requireSession(signedIn, prisma)
+        await signedIn.register(meRoutes(deps))
+        await signedIn.register(riotRoutes(deps))
+        await signedIn.register(runRoutes(deps))
+        await signedIn.register(groupRoutes(deps))
+      })
     },
     { prefix: '/api' },
   )

@@ -19,16 +19,25 @@ import {
 } from './cookies'
 import type { Deps } from './server'
 
+/** Compte créé par « npm run demo ». */
+export const DEMO_SUBJECT = 'demo-leo'
 const OAUTH = 'zychid-oauth'
 const OAUTH_SECONDS = 600
 
 const failure = (code: string) => `/connexion?erreur=${code}`
+
+/** Chemin interne seulement, jamais une autre adresse. */
+const nextSchema = z
+  .string()
+  .max(200)
+  .regex(/^\/(?![/\\])[\w\-/]*$/)
 
 const pendingSchema = z.object({
   provider: z.enum(PROVIDERS),
   state: z.string(),
   codeVerifier: z.string(),
   invite: z.string().optional(),
+  next: nextSchema.optional(),
 })
 
 function parsePending(cookie: string | undefined) {
@@ -53,7 +62,7 @@ async function finishSignIn(
   { prisma, config }: Deps,
   request: FastifyRequest,
   reply: FastifyReply,
-  { provider, invite }: Pending,
+  { provider, invite, next }: Pending,
   profile: Profile,
 ) {
   const origin = request.siteOrigin
@@ -76,7 +85,7 @@ async function finishSignIn(
   }
   const token = await openSession(prisma, result.userId)
   writeCookie(reply, origin, SESSION, token, SESSION_SECONDS)
-  return '/'
+  return next ?? '/'
 }
 
 export const authRoutes =
@@ -90,14 +99,34 @@ export const authRoutes =
     app.get('/auth/providers', () => ({
       providers: PROVIDERS.filter((name) => oauth[name]),
       inviteRequired: !config.openSignup,
+      devLogin: config.devLogin,
     }))
+
+    if (config.devLogin) {
+      app.get('/auth/dev', async (request, reply) => {
+        const demo = await prisma.identity.findUnique({
+          where: {
+            provider_subject: { provider: 'discord', subject: DEMO_SUBJECT },
+          },
+        })
+        if (!demo) {
+          return reply.code(404).send({ error: 'npm run demo' })
+        }
+        const token = await openSession(prisma, demo.userId)
+        writeCookie(reply, request.siteOrigin, SESSION, token, SESSION_SECONDS)
+        return reply.redirect('/')
+      })
+    }
 
     app.get(
       '/auth/:provider/start',
       {
         schema: {
           params,
-          querystring: z.object({ invite: z.string().max(64).optional() }),
+          querystring: z.object({
+            invite: z.string().max(64).optional(),
+            next: nextSchema.optional(),
+          }),
         },
       },
       (request, reply) => {
@@ -114,6 +143,7 @@ export const authRoutes =
           state,
           codeVerifier,
           invite: request.query.invite?.trim(),
+          next: request.query.next,
         }
         writeCookie(
           reply,

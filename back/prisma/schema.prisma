@@ -25,6 +25,11 @@ model User {
   createdAt   DateTime   @default(now())
   identities  Identity[]
   sessions    Session[]
+  accounts    RiotAccount[]
+  claim       RiotClaim?
+  runs        Run[]
+  memberships GroupMember[]
+  ownedGroups Group[]
 }
 
 model Identity {
@@ -53,4 +58,122 @@ model Invite {
   maxUses   Int
   uses      Int      @default(0)
   expiresAt DateTime
+}
+
+/// Compte Riot vérifié : un seul propriétaire à la fois.
+model RiotAccount {
+  id            String       @id @default(uuid())
+  /// Chiffré par Riot pour chaque clé d'API : relu si la clé change.
+  puuid         String       @unique
+  gameName      String
+  tagLine       String
+  region        String
+  tier          String?
+  division      String?
+  leaguePoints  Int?
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  runs          RunAccount[]
+
+  @@index([userId])
+}
+
+/// Vérification en cours : le joueur doit afficher l'icône demandée.
+model RiotClaim {
+  userId        String   @id
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  puuid         String
+  gameName      String
+  tagLine       String
+  region        String
+  currentIconId Int
+  iconId        Int
+  expiresAt     DateTime
+}
+
+model Group {
+  id              String        @id @default(uuid())
+  name            String
+  isPrivate       Boolean       @default(true)
+  inviteCode      String        @unique
+  inviteExpiresAt DateTime
+  ownerId         String
+  owner           User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members         GroupMember[]
+  runs            Run[]
+}
+
+model GroupMember {
+  groupId String
+  userId  String
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId])
+}
+
+enum CaptureOn {
+  kills
+  assists
+}
+
+model Run {
+  id         String       @id @default(uuid())
+  name       String
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  groupId    String?
+  group      Group?       @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  isPublic   Boolean
+  queues     Int[]
+  captureOn  CaptureOn
+  /// Version des règles : un changement ne touche jamais un run en cours.
+  rules      Int          @default(1)
+  starters   Int[]
+  /// RunState du moteur.
+  state      Json
+  startedAt  DateTime     @default(now())
+  endedAt    DateTime?
+  /// Dernière lecture réussie chez Riot, puis dernier essai.
+  readAt     DateTime?
+  triedAt    DateTime?
+  readFailed Boolean      @default(false)
+  accounts   RunAccount[]
+  games      RunGame[]
+
+  @@index([userId])
+  @@index([groupId])
+  @@index([endedAt])
+}
+
+model RunAccount {
+  runId     String
+  accountId String
+  run       Run         @relation(fields: [runId], references: [id], onDelete: Cascade)
+  account   RiotAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([runId, accountId])
+}
+
+/// Une partie appliquée une seule fois à un run, avec ses conséquences.
+model RunGame {
+  runId      String
+  matchId    String
+  run        Run      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  /// Vide pour un remake.
+  number     Int?
+  championId Int
+  win        Boolean
+  remake     Boolean
+  kills      Int
+  deaths     Int
+  assists    Int
+  duration   Int
+  endedAt    DateTime
+  /// RunEvent[] du moteur.
+  events     Json
+
+  @@id([runId, matchId])
+  @@index([runId, endedAt])
 }

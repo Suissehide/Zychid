@@ -1,8 +1,13 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.4/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "root": ".." },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true,
+    "root": "."
+  },
   "files": {
-    "includes": ["**", "!src/generated", "!lib", "!**/*.md"]
+    "includes": ["**", "!**/src/generated", "!**/lib", "!**/dist", "!**/*.md"]
   },
   "assist": {
     "enabled": true,
@@ -88,7 +93,7 @@
   },
   "overrides": [
     {
-      "includes": ["src/test/**"],
+      "includes": ["**/src/test/**"],
       "linter": {
         "rules": {
           "complexity": {

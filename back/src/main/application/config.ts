@@ -16,10 +16,15 @@ const envSchema = z.object({
     .transform((value) => value.split(',').map((origin) => origin.trim()))
     .pipe(z.array(z.url()).min(1)),
   OPEN_SIGNUP: z.stringbool().default(false),
+  DEV_LOGIN: z.stringbool().default(false),
+  RIOT_KEY_NUZLOL: z.string().default(''),
 })
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const parsed = envSchema.parse(env)
+  if (parsed.DEV_LOGIN && parsed.NODE_ENV === 'production') {
+    throw new Error('DEV_LOGIN est interdit en production')
+  }
   return {
     databaseUrl: parsed.DATABASE_URL,
     host: parsed.HOST,
@@ -27,6 +32,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     isProduction: parsed.NODE_ENV === 'production',
     siteOrigins: parsed.SITE_ORIGINS.map((origin) => new URL(origin).origin),
     openSignup: parsed.OPEN_SIGNUP,
+    devLogin: parsed.DEV_LOGIN,
+    riotKey: parsed.RIOT_KEY_NUZLOL,
     providers: {
       discord: provider(env, 'DISCORD'),
       google: provider(env, 'GOOGLE'),

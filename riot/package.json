@@ -1,0 +1,9 @@
+{
+  "name": "@zychid/riot",
+  "private": true,
+  "type": "module",
+  "description": "Client de l'API Riot, commun à tous les sites. Sans dépendances.",
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

@@ -34,6 +34,7 @@ const build = (env = {}) => {
     }),
     prisma,
     oauth: { discord: client, google: client },
+    champions: () => Promise.reject(new Error('inutile ici')),
   })
 }
 let app: Awaited<ReturnType<typeof build>>
