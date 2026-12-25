@@ -1,0 +1,11 @@
+{
+  "name": "@zychid/ui",
+  "private": true,
+  "type": "module",
+  "description": "Couleurs, polices et composants communs à tous les sites. Dépendances fournies par chaque site, voir deps.ts.",
+  "exports": {
+    "./theme.css": "./src/theme.css",
+    "./cn": "./src/cn.ts",
+    "./*": "./src/*.tsx"
+  }
+}

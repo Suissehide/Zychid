@@ -65,7 +65,7 @@ export const publicRoutes =
               expiresAt: group.inviteExpiresAt.toISOString(),
             }
           : null,
-        runs: await groupRuns(prisma, group.id, isMember),
+        ...(await groupRuns(prisma, group.id, isMember)),
       }
     })
 

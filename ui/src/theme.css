@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@source "./";
+
+@theme {
+  --color-*: initial;
+  --color-ground: #14111f;
+  --color-surface: #251f38;
+  --color-raised: #3a3156;
+  --color-line: #463c66;
+  --color-muted: #b3aacb;
+  --color-ink: #f8f6ff;
+  --color-primary: #f2ee3c;
+  --color-primary-hover: #fffc7a;
+  --color-win: #74cbff;
+  --color-loss: #ff9180;
+  --color-alert: #ff6cc4;
+  --color-alert-hover: #ff9ad6;
+  --color-ok: #66e3a4;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: "Barlow", Arial, sans-serif;
+
+  --text-xs: 14px;
+  --text-xs--line-height: 18px;
+  --text-sm: 15px;
+  --text-sm--line-height: 20px;
+  --text-nav: 16px;
+  --text-nav--line-height: 22px;
+  --text-base: 17px;
+  --text-base--line-height: 25px;
+  --text-lead: 20px;
+  --text-lead--line-height: 29px;
+}
+
+@utility display {
+  font-family: "Big Shoulders Display", Impact, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+@utility num {
+  font-family: "Barlow Condensed", Arial, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@layer base {
+  html {
+    background: var(--color-ground);
+    color-scheme: dark;
+    scroll-padding-top: 24px;
+  }
+
+  body {
+    min-width: 320px;
+    color: var(--color-ink);
+    font-size: 17px;
+    line-height: 25px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  button,
+  select,
+  summary,
+  label:has(input) {
+    cursor: pointer;
+  }
+
+  :disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+
+  /* Sur un aplat de couleur, le jaune ne se verrait pas. */
+  .on-flat :focus-visible,
+  .on-flat:focus-visible {
+    outline-color: var(--color-ground);
+    outline-offset: 3px;
+  }
+
+  .lucide {
+    flex-shrink: 0;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+}
+
+/* Hors calque, donc prioritaire sur les utilitaires. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms;
+    transition-duration: 1ms;
+  }
+}
+
+/* Panneau « versus » : image et aplat séparés par une diagonale. */
+@layer components {
+  .versus {
+    container-type: inline-size;
+    background: var(--flat);
+  }
+
+  .versus-frame {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .versus-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: var(--image-h);
+    object-fit: cover;
+  }
+
+  .versus-flat {
+    position: absolute;
+    inset: calc(var(--image-h) - 68px) 0 0;
+    background: var(--flat);
+    clip-path: polygon(0 40px, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .versus-content {
+    display: flex;
+    position: relative;
+    flex-direction: column;
+    padding: calc(var(--image-h) - 24px) 20px 22px;
+  }
+
+  @container (min-width: 720px) {
+    .versus-image {
+      width: var(--image-w);
+      height: 100%;
+    }
+
+    /* 12 degrés, soit 21,3 % de la hauteur. */
+    .versus-flat {
+      inset: 0;
+      clip-path: polygon(
+        calc(var(--image-w) - 2px) 0,
+        100% 0,
+        100% 100%,
+        calc(var(--image-w) - 2px - var(--panel-h) * 0.213) 100%
+      );
+    }
+
+    .versus-content {
+      min-height: var(--panel-h);
+      justify-content: center;
+      margin-left: calc(var(--image-w) + 16px);
+      padding: 24px 28px 24px 0;
+    }
+  }
+}

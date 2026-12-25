@@ -1,0 +1,230 @@
+import { Button } from '@zychid/ui/button'
+import { ChampionImage } from '@zychid/ui/champion'
+import { Note } from '@zychid/ui/data'
+import { DoorOpen, Flag, Lock, Minus, Skull, UserPlus, X } from 'lucide-react'
+import { useState } from 'react'
+
+import type { Game, RunEvent } from '../api'
+import { useChampions } from '../champions'
+import { useLanguage } from '../i18n'
+
+const FIRST_ROWS = 6
+
+export function Result({ game, text }: { game: Game; text?: string }) {
+  const { t } = useLanguage()
+  if (game.remake) {
+    return (
+      <Note className="text-muted" icon={Minus}>
+        {t.game.remake}
+      </Note>
+    )
+  }
+  return (
+    <Note
+      className={`font-bold ${game.win ? 'text-win' : 'text-loss'}`}
+      icon={game.win ? Flag : X}
+    >
+      {text ?? (game.win ? t.game.win : t.game.loss)}
+    </Note>
+  )
+}
+
+const ICONS = {
+  captured: UserPlus,
+  died: Skull,
+  left: DoorOpen,
+  locked: Lock,
+  over: Skull,
+}
+
+/** Ce que la partie a changé dans l'équipe. */
+export function Effects({ game }: { game: Game }) {
+  const { t } = useLanguage()
+  const { name } = useChampions()
+  const events = game.events.filter(
+    (
+      event,
+    ): event is RunEvent & { type: 'captured' | 'died' | 'left' | 'locked' } =>
+      event.type !== 'over',
+  )
+  if (events.length === 0) {
+    return (
+      <Note className="text-muted" icon={Minus}>
+        {game.win && !game.remake ? t.game.noCapture : t.game.noEffect}
+      </Note>
+    )
+  }
+  return (
+    <span className="flex flex-col gap-0.5">
+      {events.map((event) => (
+        <Note
+          className={event.type === 'captured' ? 'text-ok' : 'text-ink'}
+          icon={ICONS[event.type]}
+          key={`${event.type}${event.championId}`}
+        >
+          {t.game[event.type](name(event.championId))}
+        </Note>
+      ))}
+    </span>
+  )
+}
+
+function useHeadline() {
+  const { t } = useLanguage()
+  const { name } = useChampions()
+  return (game: Game) => {
+    const lost = game.events.filter(
+      ({ type }) => type === 'died' || type === 'left',
+    )
+    const [first] = lost
+    if (lost.length > 1) {
+      return lost.length === 2 ? t.game.twoLost : t.game.manyLost
+    }
+    if (first) {
+      const who = name(first.championId)
+      return first.type === 'died' ? t.game.ko(who) : t.game.leaves(who)
+    }
+    const captured = game.events.find(({ type }) => type === 'captured')
+    if (captured) {
+      return t.game.joins(name(captured.championId))
+    }
+    const played = name(game.championId)
+    return game.win ? t.game.winWith(played) : t.game.lossWith(played)
+  }
+}
+
+export function GameCard({ game }: { game: Game }) {
+  const { t } = useLanguage()
+  const { name, tile } = useChampions()
+  const headline = useHeadline()
+  const result = game.win ? t.game.win : t.game.loss
+  return (
+    <article className="flex min-h-[132px] bg-surface">
+      <ChampionImage
+        className="w-28 shrink-0"
+        name={name(game.championId)}
+        src={tile(game.championId)}
+      />
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 px-3.5 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <Result
+            game={game}
+            text={
+              game.number === null
+                ? undefined
+                : t.game.numbered(result, game.number)
+            }
+          />
+          <Score game={game} />
+        </div>
+        <span className="display text-[28px] leading-[30px]">
+          {headline(game)}
+        </span>
+        <Effects game={game} />
+      </div>
+    </article>
+  )
+}
+
+const Score = ({ game }: { game: Game }) => (
+  <span className="num text-[20px] leading-6">
+    {game.kills}/{game.deaths}/{game.assists}
+  </span>
+)
+
+export function History({ games }: { games: Game[] }) {
+  const { t, dateTime } = useLanguage()
+  const { name, tile } = useChampions()
+  const [all, setAll] = useState(false)
+  const shown = all ? games : games.slice(0, FIRST_ROWS)
+  const head = t.run.columns
+  return (
+    <div className="flex flex-col items-start gap-4">
+      <table className="hidden w-full border-collapse text-left lg:table">
+        <thead className="text-muted text-xs">
+          <tr>
+            {Object.values(head).map((label) => (
+              <th
+                className="px-5 py-2 font-semibold first:pl-5"
+                key={label}
+                scope="col"
+              >
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((game) => (
+            <tr className="h-[60px] border-line border-t-2" key={game.matchId}>
+              <td className="px-5">
+                <Result game={game} />
+              </td>
+              <td className="px-5">
+                <span className="flex items-center gap-3 font-bold text-nav">
+                  <ChampionImage
+                    className="size-10"
+                    name={name(game.championId)}
+                    src={tile(game.championId)}
+                  />
+                  {name(game.championId)}
+                </span>
+              </td>
+              <td className="px-5">
+                <Score game={game} />
+              </td>
+              <td className="whitespace-nowrap px-5 font-semibold text-sm">
+                {t.game.minutes(Math.round(game.duration / 60))}
+              </td>
+              <td className="px-5 py-2">
+                <Effects game={game} />
+              </td>
+              <td className="px-5 text-muted text-sm">
+                {dateTime(game.endedAt)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul className="m-0 w-full list-none p-0 lg:hidden">
+        {shown.map((game) => (
+          <li
+            className="flex gap-3.5 border-line border-t-2 py-3.5"
+            key={game.matchId}
+          >
+            <ChampionImage
+              className="size-14 shrink-0"
+              name={name(game.championId)}
+              src={tile(game.championId)}
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <div className="flex flex-wrap items-center justify-between gap-x-2">
+                <Result game={game} />
+                <span className="text-muted text-xs">
+                  {dateTime(game.endedAt)}
+                </span>
+              </div>
+              <span className="flex items-baseline gap-2.5 font-bold text-nav">
+                {name(game.championId)}
+                <Score game={game} />
+                <span className="font-medium text-muted text-xs">
+                  {t.game.minutes(Math.round(game.duration / 60))}
+                </span>
+              </span>
+              <Effects game={game} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {shown.length < games.length && (
+        <Button
+          className="max-lg:w-full"
+          onClick={() => setAll(true)}
+          variant="secondary"
+        >
+          {t.run.all(games.length)}
+        </Button>
+      )}
+    </div>
+  )
+}

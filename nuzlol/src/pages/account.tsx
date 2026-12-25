@@ -1,0 +1,291 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { Button } from '@zychid/ui/button'
+import { Avatar, Verified } from '@zychid/ui/data'
+import { Confirm, Dialog, EmptyBox, toast } from '@zychid/ui/feedback'
+import { SelectField, TextField } from '@zychid/ui/field'
+import { PageTitle, SectionTitle } from '@zychid/ui/layout'
+import { Link2, Plus, Trash2 } from 'lucide-react'
+import { type FormEvent, useState } from 'react'
+
+import {
+  api,
+  type Locale,
+  type Me,
+  type Provider,
+  queries,
+  queryClient,
+  type RiotAccount,
+  refresh,
+  useMe,
+} from '../api'
+import { AccountRow } from '../components/account'
+import { Page } from '../components/page'
+import { useLanguage } from '../i18n'
+import { PROVIDERS, providerUrl } from './login'
+
+export function AccountPage() {
+  const { t } = useLanguage()
+  const me = useMe()
+  if (!me) {
+    return null
+  }
+  return (
+    <Page>
+      <PageTitle>{t.account.title}</PageTitle>
+      <div className="grid grid-cols-1 gap-11 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-20">
+        <Profile me={me} />
+        <div className="flex flex-col gap-10">
+          <RiotAccounts />
+          <SignIns me={me} />
+        </div>
+      </div>
+      <DeleteAccount />
+    </Page>
+  )
+}
+
+function Profile({ me }: { me: Me }) {
+  const { t, setLocale, errorText } = useLanguage()
+  const [displayName, setDisplayName] = useState(me.displayName)
+  const [locale, setChosen] = useState<Locale>(me.locale)
+  const save = useMutation({
+    mutationFn: () =>
+      api<Me>('/me', 'PATCH', { displayName: displayName.trim(), locale }),
+    onSuccess: () => {
+      queryClient.setQueryData(queries.me.queryKey, {
+        ...me,
+        displayName: displayName.trim(),
+        locale,
+      })
+      setLocale(locale)
+      toast(t.account.saved)
+    },
+    onError: (error) => toast(errorText(error), 'error'),
+  })
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (displayName.trim()) {
+      save.mutate()
+    }
+  }
+  return (
+    <form className="flex flex-col gap-4" onSubmit={submit}>
+      <SectionTitle>{t.account.profile}</SectionTitle>
+      <Avatar name={me.displayName} size={72} url={me.avatarUrl} />
+      <TextField
+        hint={t.account.nameHint}
+        label={t.account.name}
+        maxLength={16}
+        onChange={(event) => setDisplayName(event.target.value)}
+        required
+        value={displayName}
+      />
+      <SelectField
+        label={t.account.language}
+        onChange={(event) =>
+          setChosen(event.target.value === 'en' ? 'en' : 'fr')
+        }
+        value={locale}
+      >
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+      </SelectField>
+      <Button block pending={save.isPending && t.sending} type="submit">
+        {t.account.save}
+      </Button>
+    </form>
+  )
+}
+
+function RiotAccounts() {
+  const { t, errorText } = useLanguage()
+  const { data } = useQuery(queries.accounts)
+  const [chosen, setChosen] = useState<RiotAccount>()
+  const remove = useMutation({
+    mutationFn: (id: string) => api(`/riot/accounts/${id}`, 'DELETE'),
+    onSuccess: () => refresh('riot', 'accounts'),
+    onError: (error) => toast(errorText(error), 'error'),
+  })
+  const close = () => setChosen(undefined)
+  const [run] = chosen?.activeRuns ?? []
+  return (
+    <section className="flex flex-col items-stretch gap-3.5">
+      <SectionTitle>{t.account.riot}</SectionTitle>
+      {data?.length === 0 && (
+        <EmptyBox text={t.account.emptyText} title={t.account.empty}>
+          <Button asChild className="mt-3">
+            <Link search={{ retour: '/compte' }} to="/lier">
+              <Link2 aria-hidden />
+              {t.account.link}
+            </Link>
+          </Button>
+        </EmptyBox>
+      )}
+      {data?.map((account) => (
+        <AccountRow account={account} key={account.id}>
+          <button
+            aria-label={t.account.remove(account.gameName)}
+            className="grid size-11 shrink-0 place-items-center border-0 bg-transparent text-ink hover:bg-raised"
+            onClick={() => setChosen(account)}
+            type="button"
+          >
+            <Trash2 aria-hidden size={20} />
+          </button>
+        </AccountRow>
+      ))}
+      {data && data.length > 0 && (
+        <Button asChild className="self-start" variant="secondary">
+          <Link search={{ retour: '/compte' }} to="/lier">
+            <Plus aria-hidden />
+            {t.account.add}
+          </Link>
+        </Button>
+      )}
+      <Dialog
+        onClose={close}
+        open={Boolean(run)}
+        title={t.account.engaged(chosen?.gameName ?? '')}
+      >
+        <p className="m-0 text-nav">{t.account.engagedText(run?.name ?? '')}</p>
+        {run && (
+          <Button asChild className="self-end" size="sm">
+            <Link params={{ runId: run.id }} to="/runs/$runId">
+              {t.account.seeRun(run.name)}
+            </Link>
+          </Button>
+        )}
+      </Dialog>
+      <Confirm
+        cancel={t.cancel}
+        confirm={t.account.removeShort}
+        danger
+        onClose={close}
+        onConfirm={() => chosen && remove.mutate(chosen.id)}
+        open={Boolean(chosen) && !run}
+        text={t.account.removeText}
+        title={`${t.account.remove(chosen?.gameName ?? '')} ?`}
+      />
+    </section>
+  )
+}
+
+function SignIns({ me }: { me: Me }) {
+  const { t, errorText } = useLanguage()
+  const { data } = useQuery(queries.providers)
+  const unlink = useMutation({
+    mutationFn: (provider: Provider) =>
+      api(`/me/providers/${provider}`, 'DELETE'),
+    onSuccess: () => refresh('me'),
+    onError: (error) => toast(errorText(error), 'error'),
+  })
+  const shown = (Object.keys(PROVIDERS) as Provider[]).filter(
+    (provider) =>
+      data?.providers.includes(provider) || me.providers.includes(provider),
+  )
+  const action = (provider: Provider) => {
+    if (!me.providers.includes(provider)) {
+      return (
+        <Button asChild size="sm" variant="secondary">
+          <a href={providerUrl(provider, { next: '/compte' })}>
+            {t.account.connect}
+          </a>
+        </Button>
+      )
+    }
+    return me.providers.length > 1 ? (
+      <Button onClick={() => unlink.mutate(provider)} size="sm" variant="ghost">
+        {t.account.disconnect}
+      </Button>
+    ) : (
+      <span className="text-muted text-xs">{t.account.only}</span>
+    )
+  }
+  return (
+    <section className="flex flex-col gap-3.5">
+      <SectionTitle>{t.account.signIns}</SectionTitle>
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        {shown.map((provider) => (
+          <div
+            className="flex min-h-[66px] items-center gap-3 bg-surface px-3.5 py-2.5"
+            key={provider}
+          >
+            <span
+              aria-hidden
+              className="display grid size-[38px] place-items-center bg-ink text-[28px] text-ground leading-none"
+            >
+              {PROVIDERS[provider][0]}
+            </span>
+            <span className="flex flex-1 flex-col">
+              <span className="font-bold text-nav">{PROVIDERS[provider]}</span>
+              {me.providers.includes(provider) ? (
+                <Verified>{t.account.linked}</Verified>
+              ) : (
+                <span className="text-muted text-xs">
+                  {t.account.notLinked}
+                </span>
+              )}
+            </span>
+            {action(provider)}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function DeleteAccount() {
+  const { t, errorText } = useLanguage()
+  const [isOpen, setIsOpen] = useState(false)
+  const [word, setWord] = useState('')
+  const remove = useMutation({
+    mutationFn: () => api('/me', 'DELETE'),
+    onSuccess: () => location.assign('/'),
+    onError: (error) => toast(errorText(error), 'error'),
+  })
+  return (
+    <section className="flex flex-col items-start gap-3 border-line border-t-2 pt-7">
+      <h2 className="display m-0 text-[28px] leading-7">{t.account.delete}</h2>
+      <p className="m-0 text-muted text-nav">{t.account.deleteText}</p>
+      <Button onClick={() => setIsOpen(true)} variant="outline">
+        <Trash2 aria-hidden />
+        {t.account.delete}
+      </Button>
+      <Dialog
+        danger
+        onClose={() => {
+          setIsOpen(false)
+          setWord('')
+        }}
+        open={isOpen}
+        title={t.account.deleteAsk}
+      >
+        <p className="m-0 text-nav">{t.account.deleteWarning}</p>
+        <TextField
+          autoComplete="off"
+          label={t.account.deleteLabel}
+          onChange={(event) => setWord(event.target.value)}
+          value={word}
+        />
+        <div className="flex justify-end gap-2.5">
+          <Button
+            onClick={() => setIsOpen(false)}
+            size="sm"
+            variant="secondary"
+          >
+            {t.cancel}
+          </Button>
+          <Button
+            disabled={word.trim().toUpperCase() !== t.account.deleteWord}
+            onClick={() => remove.mutate()}
+            pending={remove.isPending && t.sending}
+            size="sm"
+            variant="danger"
+          >
+            {t.account.deleteAction}
+          </Button>
+        </div>
+      </Dialog>
+    </section>
+  )
+}

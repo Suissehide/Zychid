@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from '../../../generated/client'
 import { stateOf } from './runs'
 
+const ACTIVITY = 8
 const player = { select: { id: true, displayName: true, avatarUrl: true } }
 
 export const RUN_INCLUDE = {
@@ -56,7 +57,22 @@ export const groupRuns = async (
     where: { groupId, ...(isMember ? {} : { isPublic: true }) },
     include: RUN_INCLUDE,
   })
-  return runs.map(toRunCard).sort(byScore)
+  return {
+    runs: runs.map(toRunCard).sort(byScore),
+    activity: runs
+      .flatMap((run) =>
+        run.games
+          .filter((game) => !game.remake)
+          .slice(0, ACTIVITY)
+          .map((game) => ({
+            ...toGame(game),
+            runId: run.id,
+            player: run.user.displayName,
+          })),
+      )
+      .sort((a, b) => b.endedAt.localeCompare(a.endedAt))
+      .slice(0, ACTIVITY),
+  }
 }
 
 export async function toRunPage(
@@ -72,7 +88,9 @@ export async function toRunPage(
       })),
   )
   const ranked =
-    run.groupId && isMember ? await groupRuns(prisma, run.groupId, true) : []
+    run.groupId && isMember
+      ? (await groupRuns(prisma, run.groupId, true)).runs
+      : []
   const rank = ranked.findIndex((other) => other.id === run.id) + 1
   return {
     ...toRunCard(run),

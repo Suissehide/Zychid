@@ -22,6 +22,19 @@ const pickIcon = (current: number) => {
   return icon >= current ? icon + 1 : icon
 }
 
+/** Vérification en cours, pour reprendre la page là où elle en était. */
+export async function readClaim(prisma: PrismaClient, userId: string) {
+  const claim = await prisma.riotClaim.findUnique({ where: { userId } })
+  if (!claim) {
+    return null
+  }
+  const { puuid, userId: _, ...visible } = claim
+  const taken = await prisma.riotAccount.count({
+    where: { puuid, userId: { not: userId } },
+  })
+  return { ...visible, takenByOther: taken > 0 }
+}
+
 export async function claimAccount(
   prisma: PrismaClient,
   riot: RiotClient,
@@ -59,12 +72,12 @@ export async function claimAccount(
     iconId: pickIcon(found.icon),
     expiresAt: new Date(Date.now() + CLAIM_MS),
   }
-  const claim = await prisma.riotClaim.upsert({
+  await prisma.riotClaim.upsert({
     where: { userId },
     create: { userId, ...data },
     update: data,
   })
-  return { ...claim, takenByOther: Boolean(owner) }
+  return readClaim(prisma, userId)
 }
 
 export async function verifyClaim(
@@ -77,9 +90,16 @@ export async function verifyClaim(
     throw new Refusal(410, 'delai')
   }
   const region = claim.region as Region
-  const summoner = await riot.summoner(region, claim.puuid).catch((error) => {
-    throw asRefusal(error)
-  })
+  const summoner = await riot
+    .summoner(region, claim.puuid)
+    .catch(async (error) => {
+      // Une panne de Riot ne doit pas manger le temps du joueur.
+      await prisma.riotClaim.update({
+        where: { userId },
+        data: { expiresAt: new Date(Date.now() + CLAIM_MS) },
+      })
+      throw asRefusal(error)
+    })
   if (summoner.profileIconId !== claim.iconId) {
     throw new Refusal(409, 'icone')
   }

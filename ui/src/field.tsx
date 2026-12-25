@@ -1,0 +1,177 @@
+import { Check, ChevronDown, X } from 'lucide-react'
+import { type ComponentProps, type ReactNode, useId } from 'react'
+
+import { cn } from './cn'
+
+const box =
+  'h-[50px] w-full rounded-none border border-muted bg-surface px-3.5 text-base text-ink placeholder:text-muted disabled:border-dashed disabled:bg-ground disabled:text-muted'
+
+interface FieldProps {
+  label: string
+  hint?: ReactNode
+  error?: ReactNode
+}
+
+function Field({
+  id,
+  label,
+  hint,
+  error,
+  children,
+}: FieldProps & { id: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="font-bold text-sm" htmlFor={id}>
+        {label}
+      </label>
+      {children}
+      {error ? (
+        <span
+          className="inline-flex items-center gap-1.5 font-semibold text-loss text-xs"
+          id={`${id}-aide`}
+          role="alert"
+        >
+          <X aria-hidden size={15} />
+          {error}
+        </span>
+      ) : (
+        hint && (
+          <span className="text-muted text-xs" id={`${id}-aide`}>
+            {hint}
+          </span>
+        )
+      )}
+    </div>
+  )
+}
+
+export function TextField({
+  label,
+  hint,
+  error,
+  className,
+  ...props
+}: FieldProps & ComponentProps<'input'>) {
+  const id = useId()
+  return (
+    <Field error={error} hint={hint} id={id} label={label}>
+      <input
+        aria-describedby={hint || error ? `${id}-aide` : undefined}
+        aria-invalid={Boolean(error)}
+        className={cn(box, error && 'border-2 border-loss', className)}
+        id={id}
+        {...props}
+      />
+    </Field>
+  )
+}
+
+export function SelectField({
+  label,
+  hint,
+  error,
+  children,
+  ...props
+}: FieldProps & ComponentProps<'select'>) {
+  const id = useId()
+  return (
+    <Field error={error} hint={hint} id={id} label={label}>
+      <span className="relative block">
+        <select
+          aria-describedby={hint || error ? `${id}-aide` : undefined}
+          className={cn(box, 'appearance-none pr-11')}
+          id={id}
+          {...props}
+        >
+          {children}
+        </select>
+        <ChevronDown
+          aria-hidden
+          className="pointer-events-none absolute top-[15px] right-3.5"
+          size={20}
+        />
+      </span>
+    </Field>
+  )
+}
+
+export function Checkbox({
+  label,
+  hint,
+  className,
+  ...props
+}: { label: ReactNode; hint?: ReactNode } & ComponentProps<'input'>) {
+  return (
+    <label
+      className={cn(
+        'flex min-h-11 items-center gap-3 py-1 text-left',
+        className,
+      )}
+    >
+      <span className="relative grid size-[22px] shrink-0 place-items-center">
+        <input
+          className="peer absolute inset-0 m-0 appearance-none rounded-none border border-muted bg-surface checked:border-primary checked:bg-primary"
+          type="checkbox"
+          {...props}
+        />
+        <Check
+          aria-hidden
+          className="pointer-events-none relative hidden text-ground peer-checked:block"
+          size={16}
+          strokeWidth={3}
+        />
+      </span>
+      <span className="flex flex-col">
+        <span className="font-semibold">{label}</span>
+        {hint && <span className="text-muted text-xs">{hint}</span>}
+      </span>
+    </label>
+  )
+}
+
+/** Choix unique en deux cartes. */
+export function ChoiceCards<T extends string>({
+  legend,
+  name,
+  value,
+  onChange,
+  options,
+}: {
+  legend: string
+  name: string
+  value: T
+  onChange: (value: T) => void
+  options: { value: T; title: string; text: string }[]
+}) {
+  return (
+    <fieldset className="m-0 min-w-0 border-0 p-0">
+      <legend className="mb-2 p-0 font-bold text-sm">{legend}</legend>
+      <div className="grid grid-cols-2 gap-3 max-[360px]:grid-cols-1">
+        {options.map((option) => (
+          <label
+            className="group relative flex min-h-24 flex-col gap-1.5 border border-muted bg-surface p-[18px] text-muted has-checked:border-3 has-checked:border-primary has-checked:bg-raised has-checked:p-4 has-checked:text-ink has-focus-visible:outline-3 has-focus-visible:outline-primary has-focus-visible:outline-offset-3"
+            key={option.value}
+          >
+            <input
+              checked={value === option.value}
+              className="sr-only"
+              name={name}
+              onChange={() => onChange(option.value)}
+              type="radio"
+              value={option.value}
+            />
+            <span className="display flex items-center justify-between gap-2 text-[26px] text-ink leading-[26px]">
+              {option.title}
+              <Check
+                aria-hidden
+                className="hidden group-has-checked:block"
+                size={20}
+              />
+            </span>
+            <span className="text-sm">{option.text}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}

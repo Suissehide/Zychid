@@ -8,10 +8,13 @@ Des défis autour des jeux Riot, un site par défi et un socle commun.
 | Dossier | Contenu |
 | --- | --- |
 | `back/` | API Fastify, Prisma et PostgreSQL. Comptes, sessions, règles de Nuzlol |
+| `riot/` | API Riot commune : comptes, rangs, parties, liste des champions |
+| `ui/` | Couleurs, polices et composants communs à tous les sites |
+| `nuzlol/` | Site Nuzlol, en React |
 | `deploy/` | Base de données locale |
 | `docs/` | Conception, descriptif des pages, soucis et améliorations |
 
-À venir : `riot/` (API Riot commune), `ui/` (composants communs), `nuzlol/` et `elorace/`.
+À venir : `elorace/`.
 
 ## Lancer en local
 
@@ -27,7 +30,21 @@ npm run db:deploy
 npm run dev
 ```
 
-L'API répond sur http://localhost:3020/health.
+L'API répond sur http://localhost:3020/health. Dans un second terminal, le site :
+
+```shell
+cd nuzlol
+npm install
+npm run dev
+```
+
+Nuzlol s'ouvre sur http://localhost:4390.
+
+Pour lier un compte et lire les parties, colle une clé du [portail Riot](https://developer.riotgames.com/) sur la ligne `RIOT_KEY_NUZLOL=` de `back/.env`, puis relance l'API.
+
+### Données de démonstration
+
+Avec `DEV_LOGIN=true` dans `back/.env`, `npm run demo` crée des joueurs, un groupe et des runs. Le bouton « Compte de démonstration » de la page de connexion ouvre ensuite celui de Léo. Relancer la commande remet tout à zéro.
 
 Créer un code d'invitation pour 5 personnes, valable 30 jours :
 
@@ -53,6 +70,10 @@ cd back
 npm run lint
 npm run check
 npm test
+
+cd ../nuzlol
+npm run lint
+npm run build
 ```
 
 Les tests vident la base `zychid_test`, jamais celle de développement.

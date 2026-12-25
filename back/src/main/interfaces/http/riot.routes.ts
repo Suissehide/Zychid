@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { Refusal } from '../../domain/errors'
 import {
   claimAccount,
+  readClaim,
   removeAccount,
   verifyClaim,
 } from '../../domain/riot/accounts'
@@ -63,15 +64,13 @@ export const riotRoutes =
           }),
         },
       },
-      async (request) => {
-        const {
-          puuid: _,
-          userId: __,
-          ...claim
-        } = await claimAccount(prisma, client(), request.user.id, request.body)
-        return claim
-      },
+      (request) =>
+        claimAccount(prisma, client(), request.user.id, request.body),
     )
+
+    app.get('/riot/claim', async (request) => ({
+      claim: await readClaim(prisma, request.user.id),
+    }))
 
     app.post('/riot/claim/verify', { config: costly }, async (request) => {
       const { id, gameName, tagLine, region, tier, division, leaguePoints } =
