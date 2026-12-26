@@ -9,10 +9,15 @@ const CDN = 'https://ddragon.leagueoflegends.com/cdn'
 /** Champions montrés dans les pages fixes : les numéros de Riot ne changent pas. */
 export const HEROES = {
   ahri: 103,
+  ashe: 22,
   garen: 86,
   jinx: 222,
+  leona: 89,
   lux: 99,
+  morgana: 25,
+  sona: 37,
   teemo: 17,
+  thresh: 412,
   yasuo: 157,
   zyra: 143,
 }

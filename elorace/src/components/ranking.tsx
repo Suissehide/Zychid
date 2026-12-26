@@ -360,7 +360,7 @@ function PlayerCell({
         <Alias className={cn(!isMe && 'text-muted')} row={row} />
       </span>
       {isMe ? (
-        <MeTag isFlat />
+        challengeId && <MeTag isFlat />
       ) : (
         <MateTag isMate={Boolean(teamOf(row)?.isMine)} />
       )}
@@ -552,6 +552,10 @@ function Details({
   )
 }
 
+/** Sur téléphone, un pseudo long rapetisse avant d'être coupé. */
+const nameSize = ({ displayName }: Line) =>
+  displayName.length > 6 ? 'text-[20px]' : 'text-[28px]'
+
 /** Sous le nom : l'équipe en équipes, l'évolution en solo. */
 function MobileNote({
   row,
@@ -608,7 +612,7 @@ function MobileRow(props: Shared & { row: Line }) {
               className={
                 isCrowded
                   ? 'truncate font-bold text-nav'
-                  : 'display truncate text-[28px] leading-[30px]'
+                  : cn('display truncate', nameSize(row), 'leading-[30px]')
               }
             >
               {row.displayName}
@@ -616,7 +620,7 @@ function MobileRow(props: Shared & { row: Line }) {
             <Alias className={soft} row={row} />
             <MobileNote {...props} isMe={isMe} />
           </span>
-          <RankCrest tier={row.rank?.tier ?? null} />
+          <RankCrest size={28} tier={row.rank?.tier ?? null} />
           <span className="flex shrink-0 flex-col">
             <span className="num text-[20px] leading-[22px]">
               {row.rank ? rankName(row.rank) : t.account.unranked}

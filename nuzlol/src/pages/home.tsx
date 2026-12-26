@@ -137,9 +137,9 @@ function ShareExample() {
 function Landing() {
   const { t } = useLanguage()
   const { art, name, tile } = useChampions()
-  const { ahri, garen, jinx, lux, teemo, yasuo, zyra } = HEROES
+  const { ahri, garen, jinx, leona, lux, teemo, thresh, yasuo, zyra } = HEROES
   const start = (label: string) => (
-    <Button asChild variant="dark">
+    <Button asChild className="@max-[720px]:w-full" variant="dark">
       <Link search={{ retour: '/commencer' }} to="/connexion">
         {label}
         <ArrowRight aria-hidden />
@@ -152,41 +152,41 @@ function Landing() {
     { championId: lux, loyalty: 8, energy: 0, rest: 2 },
     { championId: ahri, loyalty: 10, energy: 2, rest: 0 },
   ]
-  const spin = [yasuo, ahri, jinx, garen, zyra]
+  const spin = [yasuo, ahri, jinx, thresh, leona]
   const [danger, locked, ready] = t.landing.legend
   return (
     <>
       <Versus
-        className="items-start"
+        className="items-start @min-[720px]:pr-14"
         height={680}
         {...art(yasuo)}
-        imageHeight={300}
+        imageHeight={318}
         tone="primary"
         width="50.5%"
       >
-        <h1 className="display m-0 text-[clamp(72px,14.5cqw,184px)] leading-[0.97]">
+        <h1 className="display m-0 text-[clamp(72px,24.6cqw,140px)] leading-[1.06] @min-[720px]:text-[clamp(72px,11.67cqw,184px)]">
           {t.landing.title.map((line) => (
             <span className="block" key={line}>
               {line}
             </span>
           ))}
         </h1>
-        <p className="mt-5 mb-5 max-w-[560px] font-semibold text-lead">
+        <p className="mt-4 mb-4 max-w-[560px] text-pretty font-medium text-base lg:my-[22px] lg:text-[22px] lg:leading-[31px]">
           {t.landing.text}
         </p>
         {start(t.nav.start)}
-        <span className="mt-4 font-semibold text-sm">
+        <span className="mt-4 font-semibold text-sm lg:mt-[22px]">
           {t.landing.providers}
         </span>
       </Versus>
 
-      <Page className="gap-[72px] pt-14 lg:gap-[104px] lg:pt-24 lg:pb-[104px]">
+      <Page className="gap-12 pt-12 pb-14 lg:gap-[104px] lg:pt-[104px] lg:pb-28">
         <Section text={t.landing.traceText} title={t.landing.traceTitle}>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
             <Trace
               champion={garen}
               game={6}
-              icon={Dices}
+              icon={Plus}
               score="6/1/9"
               text={t.landing.traceCapture}
               title={t.game.joins(name(zyra))}
@@ -199,7 +199,7 @@ function Landing() {
               icon={SkullIcon}
               score="2/7/4"
               text={t.landing.traceDeath}
-              title={t.game.ko(name(jinx))}
+              title={t.landing.traceDead(name(jinx))}
               win={false}
             />
             <Trace
@@ -208,72 +208,84 @@ function Landing() {
               icon={DoorOpen}
               score="3/2/15"
               text={t.landing.traceLeft}
-              title={t.game.leaves(name(teemo))}
+              title={t.landing.traceGone(name(teemo))}
               win
             />
           </div>
         </Section>
 
         <Section text={t.landing.drawText} title={t.landing.drawTitle}>
-          <div className="grid grid-cols-5 gap-2 lg:gap-5">
+          <div className="grid grid-cols-6 gap-x-2 gap-y-3 max-lg:[&>*:nth-child(-n+2)]:col-span-3 max-lg:[&>*:nth-child(n+3)]:col-span-2 lg:grid-cols-5 lg:gap-5">
             {[ahri, jinx, lux].map((id) => (
-              <Revealed championId={id} className="aspect-[249/340]" key={id} />
+              <Revealed
+                championId={id}
+                className="aspect-[3/4] lg:aspect-[249/340]"
+                key={id}
+              />
             ))}
             <Turning />
             <FaceDown />
           </div>
         </Section>
 
-        <Section text={t.landing.spinText} title={t.landing.spinTitle}>
+        <Section text={t.landing.spinText} title={t.landing.spinTitle} wide>
           <div className="mx-[calc(50%-50vw)]">
             <Reel champions={spin} />
           </div>
         </Section>
 
-        <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,416px)] lg:gap-16">
+        <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,850fr)_minmax(0,414fr)] lg:gap-16">
           <div className="max-lg:-mx-5">
-            <HeroPanel run={{ team, storage: [] }} />
+            <HeroPanel isExample run={{ team, storage: [] }} />
             <Team team={team.slice(1)} />
           </div>
-          <div className="flex flex-col items-start gap-4 max-lg:order-first">
+          <div className="flex flex-col items-start gap-4 max-lg:order-first lg:gap-[22px]">
             <BigTitle>{t.landing.nextTitle}</BigTitle>
-            <p className="m-0 text-base text-muted lg:text-lead">
+            <p className="m-0 text-pretty font-medium text-base text-muted lg:text-lead">
               {t.landing.nextText}
             </p>
             <Note
-              className="text-alert text-nav"
+              className="font-bold text-alert text-base max-lg:hidden"
               icon={TriangleAlert}
-              size={18}
+              size={19}
             >
               {danger}
             </Note>
-            <Note className="text-nav" icon={Lock} size={18}>
+            <Note
+              className="-my-3 font-bold text-base max-lg:hidden"
+              icon={Lock}
+              size={19}
+            >
               {locked}
             </Note>
-            <Note className="text-muted text-nav" icon={CircleCheck} size={18}>
+            <Note
+              className="font-bold text-base text-muted max-lg:hidden"
+              icon={CircleCheck}
+              size={19}
+            >
               {ready}
             </Note>
           </div>
         </section>
 
         <Section text={t.landing.benchText} title={t.landing.benchTitle}>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-6">
             {(
               [
                 [yasuo, t.loyalty, t.landing.loyaltyText, 10, true],
                 [ahri, t.energy, t.landing.energyText, 5, false],
               ] as const
             ).map(([id, label, text, max, isDanger]) => (
-              <article className="flex min-h-[190px] bg-surface" key={label}>
+              <article className="flex min-h-[150px] bg-surface" key={label}>
                 <ChampionImage
-                  className="w-28 shrink-0 lg:w-[220px]"
+                  className="w-24 shrink-0 lg:h-[190px] lg:w-[220px]"
                   name={name(id)}
                   src={tile(id)}
                 />
-                <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 p-4 lg:p-6">
+                <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 py-3.5 pr-3.5 pl-4 lg:pl-6">
                   <h3 className="m-0 font-bold text-lead">{label}</h3>
-                  <p className="m-0 font-semibold text-nav">{text}</p>
-                  <div className="[&_[role=img]>span:first-child]:sr-only">
+                  <p className="m-0 font-medium text-base">{text}</p>
+                  <div className="[&_[role=img]>span:first-child]:sr-only [&_[role=img]>span>span]:h-[18px]">
                     <Gauge
                       danger={isDanger}
                       label={label}
@@ -288,7 +300,7 @@ function Landing() {
           </div>
         </Section>
 
-        <Section text={t.landing.routeText} title={t.landing.routeTitle}>
+        <Section text={t.landing.routeText} title={t.landing.routeTitle} wide>
           <picture className="mx-[calc(50%-50vw)] block">
             <source media="(min-width: 768px)" srcSet={road} />
             <img
@@ -301,7 +313,7 @@ function Landing() {
         </Section>
 
         <Section text={t.landing.friendsText} title={t.landing.friendsTitle}>
-          <div>
+          <div className="max-lg:[&_li:nth-child(5)]:hidden">
             <Ranking
               linked={false}
               mine="Léo"
@@ -318,30 +330,31 @@ function Landing() {
           </div>
         </Section>
 
-        <section className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,660px)] lg:gap-14">
+        <section className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,660px)] lg:gap-16">
           <div className="flex flex-col gap-4">
             <BigTitle>{t.landing.shareTitle}</BigTitle>
-            <p className="m-0 max-w-[560px] text-base text-muted lg:text-lead">
+            <p className="m-0 max-w-[560px] text-pretty font-medium text-base text-muted lg:text-lead">
               {t.landing.shareText}
             </p>
           </div>
           <ShareExample />
         </section>
 
-        <section className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_minmax(0,808px)]">
+        <section className="grid grid-cols-1 gap-4 lg:grid-cols-[460px_minmax(0,1fr)] lg:gap-[60px]">
           <BigTitle>{t.landing.questionsTitle}</BigTitle>
           <Questions items={t.landing.questions} />
         </section>
       </Page>
 
       <Versus
-        className="items-start"
+        className="items-start @min-[720px]:pr-14"
         height={460}
         {...art(jinx)}
+        imageHeight={258}
         tone="alert"
         width="50.5%"
       >
-        <h2 className="display m-0 mb-6 text-[clamp(56px,8.6cqw,112px)] leading-[0.94]">
+        <h2 className="display m-0 mb-5 text-[clamp(56px,16.4cqw,90px)] leading-[0.94] @min-[720px]:text-[clamp(56px,7.8cqw,120px)] lg:mb-7">
           {t.landing.endTitle}
         </h2>
         {start(t.landing.endAction)}

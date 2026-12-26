@@ -16,6 +16,7 @@ import { LinkPage } from '@zychid/ui/site/link'
 import { LoginPage } from '@zychid/ui/site/login'
 import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
 import { loginSearch, text, withReturn } from '@zychid/ui/site/search'
+import { NoticesPage } from '@zychid/ui/site/text-page'
 
 import type { GameId } from './api'
 import { useLanguage } from './i18n'
@@ -65,6 +66,11 @@ const terms = createRoute({
   getParentRoute: () => root,
   path: '/cgu',
   component: TermsPage,
+})
+const notices = createRoute({
+  getParentRoute: () => root,
+  path: '/mentions',
+  component: NoticesPage,
 })
 const privacy = createRoute({
   getParentRoute: () => root,
@@ -180,6 +186,7 @@ export const router = createRouter({
     login,
     terms,
     privacy,
+    notices,
     invite,
     challenge,
     members.addChildren([

@@ -110,8 +110,10 @@ export const fr = {
     traceTitle: 'Chaque partie compte',
     traceText:
       'Tu gagnes, tu peux choper un champion que tu as tué. Tu perds, celui que tu jouais est mort.',
-    traceCapture: 'À la roulette',
-    traceDeath: 'Défaite, tu connais la règle',
+    traceCapture: 'Chopée à la roulette',
+    traceDead: (name: string) => `${name} est morte`,
+    traceGone: (name: string) => `${name} s’en va`,
+    traceDeath: 'Défaite, elle y passe',
     traceLeft: 'Dix parties sans jouer',
     drawTitle: 'Ton équipe, au pif',
     drawText:
@@ -122,6 +124,7 @@ export const fr = {
     nextTitle: 'Qui jouer ensuite ?',
     nextText:
       'Celui qui va te lâcher est tout en haut, en énorme. Tu peux pas le rater.',
+    playNow: ', joue-le maintenant',
     legend: [
       'Fuchsia : ça sent mauvais',
       'Cadenas : il souffle',

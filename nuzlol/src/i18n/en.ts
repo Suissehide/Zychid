@@ -112,8 +112,10 @@ export const en: Dictionary = {
     traceTitle: 'Every game counts',
     traceText:
       'Win and you might grab a champion you killed. Lose and the one you played is dead.',
-    traceCapture: 'From the roulette',
-    traceDeath: 'A loss, you know the rule',
+    traceCapture: 'Grabbed at the roulette',
+    traceDead: (name) => `${name} is dead`,
+    traceGone: (name) => `${name} walks out`,
+    traceDeath: 'A loss, and she’s gone',
     traceLeft: 'Ten games unplayed',
     drawTitle: 'Your team, at random',
     drawText:
@@ -124,6 +126,7 @@ export const en: Dictionary = {
     nextTitle: 'Who’s next?',
     nextText:
       'The one about to ditch you is right at the top, in huge. You can’t miss it.',
+    playNow: ', play him now',
     legend: [
       'Fuchsia: this smells bad',
       'Padlock: catching their breath',

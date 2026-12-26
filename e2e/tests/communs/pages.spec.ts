@@ -11,6 +11,13 @@ test('accueil, textes et page perdue, en français et en anglais', async ({
   await expect(page).toHaveURL('/cgu')
   await footer.getByRole('link', { name: 'Confidentialité' }).click()
   await expect(page).toHaveURL('/confidentialite')
+  await footer.getByRole('link', { name: 'Mentions légales' }).click()
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Mentions légales' }),
+  ).toBeVisible()
+  await expect(
+    footer.getByRole('link', { name: /^Notre autre site (Nuzlol|Elorace)$/ }),
+  ).toBeVisible()
   await footer.getByLabel('Langue').selectOption('English')
   await expect(footer.getByRole('link', { name: 'Terms' })).toBeVisible()
   await page.reload()
@@ -31,7 +38,9 @@ test('aucune page ne déborde en largeur, même avec un pseudo très large', asy
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(page.getByText('Profil enregistré')).toBeVisible()
   const checks = [
-    ...['/', '/connexion', '/cgu'].map((path) => [guest, path] as const),
+    ...['/', '/connexion', '/cgu', '/mentions'].map(
+      (path) => [guest, path] as const,
+    ),
     ...['/', '/compte', '/lier'].map((path) => [page, path] as const),
   ]
   for (const [one, path] of checks) {
@@ -75,4 +84,18 @@ test('le menu mène à l’accueil, change la langue et réagit au survol', asyn
   if (!isMobile) {
     await expect(home).toHaveAttribute('aria-current', 'page')
   }
+})
+
+test('un visiteur commence depuis l’en-tête, puis se connecte', async ({
+  visitor,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Sur téléphone, le bouton est dans la page.')
+  const page = await visitor()
+  await page.goto('/')
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: /Commencer un run|Créer un défi/ })
+    .click()
+  await expect(page).toHaveURL(/\/connexion\?retour=%2F(commencer|creer)/)
 })
