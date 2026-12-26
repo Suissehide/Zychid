@@ -532,7 +532,7 @@ function MobileRow({
               className={
                 isCrowded
                   ? 'truncate font-bold text-nav'
-                  : cn('display truncate leading-[30px]', nameSize(row))
+                  : cn('display truncate', nameSize(row), 'leading-[30px]')
               }
             >
               {row.displayName}
