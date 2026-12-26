@@ -1,21 +1,26 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
+import { Emblem } from '../../../generated/client'
 import {
   createChallenge,
   editChallenge,
   findOwned,
+  findRunning,
   joinChallenge,
+  MAX_PLAYERS,
   removePlayer,
   renewInvite,
 } from '../../domain/elorace/challenges'
 import { readTftAccounts } from '../../domain/elorace/sources'
 import { refreshChallenge } from '../../domain/elorace/sync'
+import { assignTeams, settleTeams } from '../../domain/elorace/teams'
 import {
   canSee,
   challengeInclude,
   toChallengeCard,
   toChallengePage,
+  toInviteTeams,
 } from '../../domain/elorace/views'
 import { Refusal } from '../../domain/errors'
 import type { PrismaClient } from '../../infra/orm/prisma'
@@ -26,6 +31,31 @@ const params = z.object({ id: z.uuid() })
 const code = z.object({ code: z.string().max(64) })
 const accountIds = z.array(z.uuid()).min(1).max(10)
 const date = z.iso.datetime({ offset: true }).transform((day) => new Date(day))
+const isDistinct = (values: string[]) => new Set(values).size === values.length
+const teams = z
+  .object({
+    size: z
+      .int()
+      .min(1)
+      .max(MAX_PLAYERS / 2),
+    list: z
+      .array(
+        z.object({
+          id: z.uuid().optional(),
+          name: z.string().trim().min(1).max(20),
+          emblem: z.enum(Emblem),
+        }),
+      )
+      .min(2)
+      .max(8),
+  })
+  .refine(
+    ({ size, list }) =>
+      size * list.length <= MAX_PLAYERS &&
+      isDistinct(list.map(({ emblem }) => emblem)) &&
+      isDistinct(list.map(({ name }) => name.toLowerCase())),
+  )
+  .nullable()
 const body = z.object({
   name: z.string().trim().min(1).max(32),
   game: z.enum(['lol', 'tft']).default('lol'),
@@ -34,10 +64,11 @@ const body = z.object({
   maxGames: z.int().min(1).max(1000),
   rankBy: z.enum(['final', 'progress']),
   isPublic: z.boolean(),
+  teams: teams.default(null),
 })
 
 /** Sans valeur par défaut : un champ absent ne change rien. */
-const changes = body.extend({ game: z.enum(['lol', 'tft']) }).partial()
+const changes = body.extend({ game: z.enum(['lol', 'tft']), teams }).partial()
 
 /** Un défi que ce visiteur a le droit de voir. */
 const findVisible = async (
@@ -45,6 +76,7 @@ const findVisible = async (
   id: string,
   viewerId: string | undefined,
 ) => {
+  await settleTeams(prisma, id)
   const challenge = await prisma.challenge.findUnique({
     where: { id },
     include: challengeInclude(viewerId),
@@ -74,6 +106,7 @@ export const publicChallengeRoutes =
       { schema: { params: code } },
       async (request) => {
         const viewer = await currentUser(prisma, request)
+        await settleTeams(prisma)
         const challenge = await prisma.challenge.findUnique({
           where: { inviteCode: request.params.code },
           include: challengeInclude(viewer?.id),
@@ -100,6 +133,8 @@ export const publicChallengeRoutes =
           players: isExpired
             ? []
             : challenge.participants.map(({ user }) => user),
+          teamSize: challenge.teamSize,
+          teams: isExpired ? [] : await toInviteTeams(prisma, challenge),
         }
       },
     )
@@ -111,6 +146,7 @@ export const challengeRoutes =
   (app) => {
     app.get('/challenges', async (request) => {
       const userId = request.user.id
+      await settleTeams(prisma)
       const challenges = await prisma.challenge.findMany({
         where: {
           OR: [
@@ -189,6 +225,31 @@ export const challengeRoutes =
       },
     )
 
+    app.put(
+      '/challenges/:id/teams',
+      {
+        schema: {
+          params,
+          body: z.object({
+            players: z
+              .array(
+                z.object({ userId: z.uuid(), teamId: z.uuid().nullable() }),
+              )
+              .max(MAX_PLAYERS),
+          }),
+        },
+      },
+      async (request, reply) => {
+        const { id } = await findRunning(
+          prisma,
+          request.params.id,
+          request.user.id,
+        )
+        await assignTeams(prisma, id, request.body.players)
+        return reply.code(204).send()
+      },
+    )
+
     app.post(
       '/challenges/:id/refresh',
       { schema: { params } },
@@ -241,7 +302,12 @@ export const challengeRoutes =
 
     app.post(
       '/challenge-invites/:code/join',
-      { schema: { params: code, body: z.object({ accountIds }) } },
+      {
+        schema: {
+          params: code,
+          body: z.object({ accountIds, teamId: z.uuid().optional() }),
+        },
+      },
       (request) =>
         joinChallenge(
           prisma,
@@ -249,6 +315,7 @@ export const challengeRoutes =
           request.user.id,
           request.params.code,
           request.body.accountIds,
+          request.body.teamId,
         ),
     )
     return Promise.resolve()

@@ -6,6 +6,7 @@ import { withFreshPuuid } from '../riot/accounts'
 import { loadRacers } from './racers'
 import type { Rank } from './ranking'
 import { type RiotClients, readGameRank, SOURCES } from './sources'
+import { settleTeams } from './teams'
 
 const REFRESH_MS = 60_000
 const LONG_GAME_MS = 3 * 60 * 60 * 1000
@@ -155,6 +156,7 @@ const close = async (prisma: PrismaClient, id: string) => {
   if (!challenge) {
     return
   }
+  await settleTeams(prisma, id)
   const racers = await loadRacers(prisma, challenge)
   await prisma.$transaction([
     ...racers.map((racer) =>

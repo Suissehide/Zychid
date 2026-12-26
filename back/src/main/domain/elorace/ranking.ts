@@ -212,23 +212,96 @@ export function standings<G extends Played>(
   }))
 }
 
-/** Le classement, et les places gagnées ou perdues depuis la veille. */
-export function withMoves<G extends Played>(
-  rules: Rules,
-  racers: Racer<G>[],
+/** Un classement, et ce que chaque place a gagné ou perdu depuis la veille. */
+const movesOf = <T extends { id: string; place: number | null }>(
+  { startsAt, endsAt }: Rules,
   now: number,
-) {
-  const at = Math.min(now, rules.endsAt)
+  rank: (at: number) => T[],
+) => {
+  const at = Math.min(now, endsAt)
   const before = new Map(
-    standings(rules, racers, Math.max(rules.startsAt, at - DAY_MS)).map(
-      ({ id, place }) => [id, place],
-    ),
+    rank(Math.max(startsAt, at - DAY_MS)).map(({ id, place }) => [id, place]),
   )
-  return standings(rules, racers, now).map((row) => {
+  return rank(now).map((row) => {
     const previous = before.get(row.id)
     return { ...row, move: previous && row.place ? previous - row.place : 0 }
   })
 }
+
+export const withMoves = <G extends Played>(
+  rules: Rules,
+  racers: Racer<G>[],
+  now: number,
+) => movesOf(rules, now, (at) => standings(rules, racers, at))
+
+/** Parties à jouer dans le défi avant de peser sur le rang moyen de l'équipe. */
+const GAMES_TO_COUNT = 5
+
+interface Team {
+  id: string
+  memberIds: string[]
+}
+
+/** Le classement des équipes à un moment donné, depuis les courses de leurs membres. */
+function teamStandings<G extends Played>(
+  rules: Rules,
+  racers: Racer<G>[],
+  teams: Team[],
+  now: number,
+) {
+  const races = standings(rules, racers, now)
+  const needed = Math.min(GAMES_TO_COUNT, rules.maxGames)
+  const rows = teams.map(({ id, memberIds }) => {
+    const members = races.filter(({ userId }) => memberIds.includes(userId))
+    const games = members.flatMap((race) => race.games)
+    const wins = games.filter(({ win }) => win).length
+    const counted = members.flatMap(({ points, userId, games: { length } }) =>
+      points !== null && length >= needed ? [{ points, userId }] : [],
+    )
+    // Un seul membre sans rang laisse toute l'équipe hors du classement.
+    const isRanked =
+      counted.length > 0 && members.every(({ points }) => points !== null)
+    return {
+      id,
+      total: members.reduce((sum, { gain }) => sum + (gain ?? 0), 0),
+      points: isRanked
+        ? Math.round(
+            counted.reduce((sum, { points }) => sum + points, 0) /
+              counted.length,
+          )
+        : null,
+      counted: counted.map(({ userId }) => userId),
+      size: members.length,
+      wins,
+      losses: games.length - wins,
+      average: averageOf(games),
+    }
+  })
+  type Row = (typeof rows)[number]
+  const value = ({ points, total, size }: Row) =>
+    rules.rankBy === 'final' ? points : size ? total : null
+  const tiebreak = ({ wins, losses, average }: Row) =>
+    rules.game === 'tft'
+      ? -(average ?? Number.POSITIVE_INFINITY)
+      : wins / Math.max(1, wins + losses)
+  const compare = (a: Row, b: Row) =>
+    byNumber(value(a), value(b)) || byNumber(tiebreak(a), tiebreak(b))
+  return rows.sort(compare).map((row) => ({
+    ...row,
+    place:
+      value(row) === null
+        ? null
+        : rows.findIndex((other) => compare(other, row) === 0) + 1,
+  }))
+}
+
+/** Le classement des équipes, et leurs places gagnées ou perdues depuis la veille. */
+export const teamsWithMoves = <G extends Played>(
+  rules: Rules,
+  racers: Racer<G>[],
+  teams: Team[],
+  now: number,
+) => movesOf(rules, now, (at) => teamStandings(rules, racers, teams, at))
 
 /** LP de chaque partie : connus si elle est seule entre deux lectures. */
 export function gains(readings: Reading[], games: Played[]) {
