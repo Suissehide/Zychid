@@ -116,7 +116,7 @@ function CreateForm({
   return (
     <Page>
       <PageTitle>{t.create.title}</PageTitle>
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,788px)_minmax(0,1fr)] lg:gap-20">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,12fr)_minmax(0,7fr)] lg:gap-20">
         <form className="flex flex-col gap-6" noValidate onSubmit={submit}>
           <TextField
             error={tried && !name.trim() && t.create.nameError}

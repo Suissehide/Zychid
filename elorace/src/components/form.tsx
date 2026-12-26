@@ -65,7 +65,9 @@ export function AccountChoice({
         </span>
       ) : (
         accounts.length > 1 && (
-          <span className="block text-muted text-xs">{t.form.accountsHint}</span>
+          <span className="block text-muted text-xs">
+            {t.form.accountsHint}
+          </span>
         )
       )}
     </fieldset>

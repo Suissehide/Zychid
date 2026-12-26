@@ -237,7 +237,7 @@ export function Ranking({
                       name={run.player.displayName}
                       url={run.player.avatarUrl}
                     />
-                    <span className="display text-[32px] leading-8">
+                    <span className="display wrap-anywhere text-[32px] leading-8">
                       {run.player.displayName}
                     </span>
                     {isMine && linked && (
@@ -247,7 +247,7 @@ export function Ranking({
                     )}
                   </span>
                 </td>
-                <td className="px-5 text-nav">{nameOf(run)}</td>
+                <td className="wrap-anywhere px-5 text-nav">{nameOf(run)}</td>
                 {[run.wins, run.captures, run.alive].map((value, column) => (
                   <td
                     className="num px-5 text-[30px]"

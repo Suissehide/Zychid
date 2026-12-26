@@ -529,7 +529,7 @@ function FirstVisit() {
   const isLinked = Boolean(accounts.data?.length)
   return (
     <Page className="gap-11">
-      <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-8 xl:flex-row xl:items-start xl:justify-between">
         <div className="flex flex-col gap-4">
           <PageTitle size="lg">
             {t.first.title(me?.displayName ?? '')}
@@ -538,7 +538,7 @@ function FirstVisit() {
             {t.first.text}
           </p>
         </div>
-        <div className="grid shrink-0 grid-cols-5 gap-2.5 lg:mt-7">
+        <div className="grid shrink-0 grid-cols-5 gap-2.5 lg:self-start xl:mt-7">
           {['a', 'b', 'c', 'd', 'e'].map((card) => (
             <FaceDown className="aspect-[105/150] lg:w-[105px]" key={card} />
           ))}

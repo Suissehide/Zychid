@@ -556,7 +556,7 @@ function Upcoming({ challenge, now }: { challenge: Challenge; now: number }) {
     : []
   return (
     <Page className="pt-4">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,688px)_minmax(0,1fr)] lg:gap-20">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] lg:gap-20">
         <section className="flex flex-col gap-3 max-lg:order-last">
           <h2 className="m-0 font-bold text-lead">
             {t.challenge.entered(count)}

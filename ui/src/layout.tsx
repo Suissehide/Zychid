@@ -99,7 +99,7 @@ export function PageTitle({
   return (
     <h1
       className={cn(
-        'display m-0',
+        'display wrap-anywhere m-0',
         size === 'md'
           ? 'text-[60px] leading-[58px] lg:text-[92px] lg:leading-[88px]'
           : 'text-[72px] leading-[66px] lg:text-[124px] lg:leading-[114px]',

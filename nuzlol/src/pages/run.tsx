@@ -275,7 +275,7 @@ function TeamTab({ run }: { run: Run }) {
   const listed = last ? run.team.filter((member) => member !== hero) : run.team
   return (
     <>
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,850px)_minmax(0,1fr)] lg:gap-12">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-12">
         <div className="max-lg:-mx-5">
           <h2 className="sr-only">{t.run.team}</h2>
           {last ? (

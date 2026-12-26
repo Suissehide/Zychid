@@ -303,7 +303,7 @@ function Current({ card, now }: { card: Card; now: number }) {
       <Page className="pb-5 lg:pb-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-x-5 gap-y-1 lg:flex-row lg:items-baseline">
-            <h1 className="display m-0 text-[48px] leading-[46px] lg:text-[60px] lg:leading-[60px]">
+            <h1 className="display wrap-anywhere m-0 text-[48px] leading-[46px] lg:text-[60px] lg:leading-[60px]">
               {card.name}
             </h1>
             <span className="font-semibold text-muted">
