@@ -3,49 +3,21 @@ import { useRankName } from '@zychid/ui/site/riot-account'
 import { type PointerEvent, useState } from 'react'
 
 import type { Racer, Reading } from '../api'
-import { APEX, nameOf, pointsOf, rankAt } from '../challenge'
+import { APEX, nameOf, pointsOf, rankAt, scaleOf, smooth } from '../challenge'
 import { useLanguage } from '../i18n'
 import { useDates } from './time'
 
 export type Curved = Pick<Racer, 'id' | 'displayName' | 'alias' | 'curve'>
 
-const STEPS = [100, 200, 400, 800, 1600]
+/** Une courbe garde un point par trentième du défi : à peu près un par jour. */
+const POINTS = 30
 /** Écart entre deux noms en bout de courbe, en % de la hauteur. */
-const NAME_GAP = 8
-
-/** Trois ou quatre lignes de division, assez larges pour toutes les courbes. */
-export function scaleOf(points: number[]) {
-  const low = points.length ? Math.min(...points) : 1200
-  const high = points.length ? Math.max(...points) : 1600
-  const step =
-    STEPS.find((size) => (high - low) / size <= 2) ?? STEPS.at(-1) ?? 100
-  const min = Math.floor(low / step) * step
-  const max = Math.max(min + step, Math.ceil(high / step) * step)
-  const lines = Array.from(
-    { length: Math.round((max - min) / step) + 1 },
-    (_, index) => min + index * step,
-  )
-  return { min, max, lines }
-}
+const NAME_GAP = 10
 
 const TONES = {
   me: { path: 'stroke-primary', width: 5, text: 'text-primary' },
   first: { path: 'stroke-ink', width: 3, text: 'text-ink' },
   second: { path: 'stroke-muted', width: 3, text: 'text-muted' },
-  other: { path: 'stroke-line', width: 2, text: 'text-muted' },
-}
-
-/** Les plus suivis en couleur, les autres en fond. */
-function toneOf(
-  { id }: Curved,
-  meId: string | undefined,
-  followed: (string | undefined)[],
-): keyof typeof TONES {
-  if (id === meId) {
-    return 'me'
-  }
-  const index = followed.indexOf(id)
-  return index === 0 ? 'first' : index === 1 ? 'second' : 'other'
 }
 
 export function RankCurve({
@@ -74,20 +46,32 @@ export function RankCurve({
   const [picked, setPicked] = useState<string>()
   const [near, setNear] = useState<{ player: Curved; reading: Reading }>()
   const drawn = empty ? [] : players.filter(({ curve }) => curve.length > 0)
+  const others = drawn.filter(({ id }) => id !== meId)
+  const lead = others.find(({ id }) => id === (picked ?? rivalId)) ?? others[0]
+  // Trois courbes au plus : au-delà, on ne suit plus personne.
+  const shown = [
+    { player: drawn.find(({ id }) => id === meId), tone: TONES.me },
+    { player: lead, tone: TONES.first },
+    { player: others.find((one) => one !== lead), tone: TONES.second },
+  ].flatMap(({ player, tone }) =>
+    player
+      ? [
+          {
+            player,
+            tone,
+            parts: split(player.curve, cut?.at).map((part) =>
+              smooth(part, (to - from) / POINTS),
+            ),
+          },
+        ]
+      : [],
+  )
   const { min, max, lines } = scaleOf(
-    players.flatMap(({ curve }) => curve.map(pointsOf)),
+    shown.flatMap(({ parts }) => parts.flat().map(pointsOf)),
   )
   const x = (at: number) =>
     Math.min(100, Math.max(0, ((at - from) / (to - from)) * 100))
   const y = (points: number) => (1 - (points - min) / (max - min)) * 100
-  const others = drawn.filter(({ id }) => id !== meId).map(({ id }) => id)
-  const lead = picked ?? rivalId ?? others[0]
-  const followed = [lead, others.find((id) => id !== lead)]
-  const shown = drawn.map((player) => ({
-    player,
-    tone: TONES[toneOf(player, meId, followed)],
-    isFollowed: player.id === meId || followed.includes(player.id),
-  }))
   const names = namesOf(shown, x, y)
 
   const follow = (event: PointerEvent<HTMLDivElement>) => {
@@ -95,9 +79,8 @@ export function RankCurve({
     const px = event.clientX - box.left
     const py = event.clientY - box.top
     const readings = shown
-      .filter(({ isFollowed }) => isFollowed)
-      .flatMap(({ player }) =>
-        player.curve.map((reading) => ({
+      .flatMap(({ player, parts }) =>
+        parts.flat().map((reading) => ({
           player,
           reading,
           far: Math.hypot(
@@ -113,7 +96,7 @@ export function RankCurve({
     <div className="flex flex-col gap-3">
       <div className="pr-[84px] pl-[78px] lg:pr-[100px]">
         <div
-          className="relative my-3 h-[190px] touch-pan-y lg:h-[300px]"
+          className="relative my-3 h-[230px] touch-pan-y lg:h-[340px]"
           onPointerLeave={() => setNear(undefined)}
           onPointerMove={follow}
         >
@@ -138,35 +121,47 @@ export function RankCurve({
             />
           )}
           <svg
-            aria-label={t.challenge.curveOf(drawn.map(nameOf).join(', '))}
+            aria-label={t.challenge.curveOf(
+              shown.map(({ player }) => nameOf(player)).join(', '),
+            )}
             className="absolute inset-0 size-full overflow-visible"
             preserveAspectRatio="none"
             role="img"
             viewBox="0 0 100 100"
           >
-            {[...shown]
-              .sort((a, b) => a.tone.width - b.tone.width)
-              .map(({ player, tone }) => (
-                <path
-                  className={tone.path}
-                  d={split(player.curve, cut?.at)
-                    .map(
-                      (part) =>
-                        `M${part
-                          .map(
-                            (reading) =>
-                              `${x(reading.at)} ${y(pointsOf(reading))}`,
-                          )
-                          .join('L')}`,
-                    )
-                    .join('')}
-                  fill="none"
-                  key={player.id}
-                  strokeDasharray={tone === TONES.second ? '7 5' : undefined}
-                  strokeWidth={tone.width}
-                  vectorEffect="non-scaling-stroke"
-                />
-              ))}
+            {/* La mienne en dernier, par-dessus les autres. */}
+            {[...shown].reverse().map(({ player, tone, parts }) => {
+              const line = parts
+                .map(
+                  (part) =>
+                    `M${part
+                      .map(
+                        (reading) => `${x(reading.at)} ${y(pointsOf(reading))}`,
+                      )
+                      .join('L')}`,
+                )
+                .join('')
+              return (
+                <g fill="none" key={player.id} strokeLinejoin="round">
+                  {shown.length > 1 && (
+                    // Un liseré du fond sépare les courbes qui se croisent.
+                    <path
+                      className="stroke-ground"
+                      d={line}
+                      strokeWidth={tone.width + 5}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  )}
+                  <path
+                    className={tone.path}
+                    d={line}
+                    strokeDasharray={tone === TONES.second ? '7 5' : undefined}
+                    strokeWidth={tone.width}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+              )
+            })}
           </svg>
           {names.map(({ player, tone, left, top, nameTop }) => (
             <span className={tone.text} key={player.id}>
@@ -237,19 +232,17 @@ export function RankCurve({
           <legend className="mb-2 p-0 text-muted text-sm">
             {t.challenge.curveHint}
           </legend>
-          {drawn
-            .filter(({ id }) => id !== meId)
-            .map((player) => (
-              <button
-                aria-pressed={player.id === lead}
-                className="min-h-11 border border-line bg-transparent px-3 font-semibold text-muted text-sm hover:text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground lg:min-h-9"
-                key={player.id}
-                onClick={() => setPicked(player.id)}
-                type="button"
-              >
-                {nameOf(player)}
-              </button>
-            ))}
+          {others.map((player) => (
+            <button
+              aria-pressed={player === lead}
+              className="min-h-11 border border-line bg-transparent px-3 font-semibold text-muted text-sm hover:text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground lg:min-h-9"
+              key={player.id}
+              onClick={() => setPicked(player.id)}
+              type="button"
+            >
+              {nameOf(player)}
+            </button>
+          ))}
         </fieldset>
       )}
     </div>
@@ -264,14 +257,13 @@ const split = (curve: Reading[], at = Number.POSITIVE_INFINITY) =>
   ].filter((part) => part.length > 0)
 
 /** Les noms en bout de courbe, écartés quand deux courbes finissent ensemble. */
-function namesOf<T extends { player: Curved; isFollowed: boolean }>(
+function namesOf<T extends { player: Curved }>(
   shown: T[],
   x: (at: number) => number,
   y: (points: number) => number,
 ) {
   let last = Number.NEGATIVE_INFINITY
   return shown
-    .filter(({ isFollowed }) => isFollowed)
     .flatMap((one) => {
       const end = one.player.curve.at(-1)
       return end ? [{ ...one, left: x(end.at), top: y(pointsOf(end)) }] : []

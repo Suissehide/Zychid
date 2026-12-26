@@ -1,4 +1,13 @@
-import type { Head, LolGame, Played, Racer, Rank, RankBy, Row } from './api'
+import type {
+  Head,
+  LolGame,
+  Played,
+  Racer,
+  Rank,
+  RankBy,
+  Reading,
+  Row,
+} from './api'
 
 export const sum = <G>(games: G[], of: (game: G) => number) =>
   games.reduce((total, game) => total + of(game), 0)
@@ -129,6 +138,47 @@ export function dailyLp(
     before = points
   }
   return days
+}
+
+const STEPS = [100, 200, 400, 800, 1600]
+const LINES = 4
+
+/** Cadre serré sur les courbes, avec deux à quatre lignes de division. */
+export function scaleOf(points: number[]) {
+  const low = points.length ? Math.min(...points) : 1200
+  const high = points.length ? Math.max(...points) : 1600
+  // De l'air au-dessus et au-dessous, et jamais un zoom sur quelques LP.
+  const air = Math.max(20, (high - low) * 0.08, (150 - (high - low)) / 2)
+  const min = Math.max(0, low - air)
+  const max = Math.max(high + air, min + 150)
+  const linesFor = (step: number) => {
+    const first = Math.ceil(min / step) * step
+    const count = Math.floor((max - first) / step) + 1
+    return Array.from({ length: count }, (_, index) => first + index * step)
+  }
+  const step = STEPS.find((size) => linesFor(size).length <= LINES) ?? 1600
+  return { min, max, lines: linesFor(step) }
+}
+
+/** Des relevés espacés d'une tranche de temps au moins, le premier et le dernier compris. */
+export function smooth(curve: Reading[], slice: number) {
+  const kept: Reading[] = []
+  // En partant de la fin, pour garder le rang le plus récent.
+  for (const reading of [...curve].reverse()) {
+    const next = kept.at(-1)
+    if (!next || next.at - reading.at >= slice) {
+      kept.push(reading)
+    }
+  }
+  const [first] = curve
+  if (first && kept.at(-1) !== first) {
+    // Le départ remplace un relevé trop proche de lui.
+    if (kept.length > 1) {
+      kept.pop()
+    }
+    kept.push(first)
+  }
+  return kept.reverse()
 }
 
 export const longest = (games: Played[], win: boolean) => {

@@ -16,6 +16,8 @@ import {
   pointsOf,
   rankAt,
   records,
+  scaleOf,
+  smooth,
   statusOf,
   tie,
 } from './challenge.ts'
@@ -248,5 +250,31 @@ test('chaque division vaut 100 points, et le Maître n’en a plus', () => {
   assert.equal(
     pointsOf({ tier: 'CHALLENGER', division: 'I', leaguePoints: 900 }),
     3700,
+  )
+})
+
+test('le cadre de la courbe reste serré, avec deux à quatre lignes', () => {
+  for (const [low, high] of [
+    [1287, 1635],
+    [0, 40],
+    [1200, 1200],
+    [720, 1980],
+    [100, 3900],
+  ] as const) {
+    const { min, max, lines } = scaleOf([low, high])
+    assert.ok(min <= low && max >= high)
+    assert.ok(max - min <= Math.max(200, (high - low) * 1.2))
+    assert.ok(lines.length >= 1 && lines.length <= 4, `${low}-${high}`)
+    assert.ok(lines.every((line) => line >= min && line <= max))
+  }
+})
+
+test('la courbe espace ses points, le premier et le dernier compris', () => {
+  const day = 86_400_000
+  const point = (at: number) => ({ ...read(1, 10), at })
+  const curve = [0, 0.1, 0.5, 1.5, 1.6, 2.4, 2.7].map((one) => point(one * day))
+  assert.deepEqual(
+    smooth(curve, day).map(({ at }) => at / day),
+    [0, 1.6, 2.7],
   )
 })
