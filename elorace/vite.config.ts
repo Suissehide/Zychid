@@ -10,7 +10,12 @@ export default defineConfig({
     port: 4391,
     strictPort: true,
     // L'API reconnaît le site à son adresse : on garde l'hôte d'origine.
-    proxy: { '/api': { target: 'http://127.0.0.1:3020', changeOrigin: false } },
+    proxy: {
+      '/api': {
+        target: process.env.API_URL ?? 'http://127.0.0.1:3020',
+        changeOrigin: false,
+      },
+    },
   },
   // @zychid/ui est un lien vers ../ui : ses imports se résolvent depuis ce site.
   resolve: { dedupe: UI_DEPS },

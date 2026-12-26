@@ -1,0 +1,38 @@
+import type { ChampionList } from '@zychid/riot/champions'
+
+/** Extrait figé de la liste de Riot : les tests tournent sans Internet. */
+export const CHAMPIONS: ChampionList = {
+  version: '16.24.1',
+  champions: [
+    { id: 103, key: 'Ahri', fr: 'Ahri', en: 'Ahri' },
+    { id: 1, key: 'Annie', fr: 'Annie', en: 'Annie' },
+    { id: 22, key: 'Ashe', fr: 'Ashe', en: 'Ashe' },
+    { id: 201, key: 'Braum', fr: 'Braum', en: 'Braum' },
+    { id: 122, key: 'Darius', fr: 'Darius', en: 'Darius' },
+    { id: 9, key: 'Fiddlesticks', fr: 'Fiddlesticks', en: 'Fiddlesticks' },
+    { id: 114, key: 'Fiora', fr: 'Fiora', en: 'Fiora' },
+    { id: 86, key: 'Garen', fr: 'Garen', en: 'Garen' },
+    { id: 222, key: 'Jinx', fr: 'Jinx', en: 'Jinx' },
+    { id: 89, key: 'Leona', fr: 'Leona', en: 'Leona' },
+    { id: 99, key: 'Lux', fr: 'Lux', en: 'Lux' },
+    { id: 57, key: 'Maokai', fr: 'Maokai', en: 'Maokai' },
+    { id: 25, key: 'Morgana', fr: 'Morgana', en: 'Morgana' },
+    { id: 75, key: 'Nasus', fr: 'Nasus', en: 'Nasus' },
+    { id: 61, key: 'Orianna', fr: 'Orianna', en: 'Orianna' },
+    { id: 516, key: 'Ornn', fr: 'Ornn', en: 'Ornn' },
+    { id: 78, key: 'Poppy', fr: 'Poppy', en: 'Poppy' },
+    { id: 98, key: 'Shen', fr: 'Shen', en: 'Shen' },
+    { id: 14, key: 'Sion', fr: 'Sion', en: 'Sion' },
+    { id: 37, key: 'Sona', fr: 'Sona', en: 'Sona' },
+    { id: 16, key: 'Soraka', fr: 'Soraka', en: 'Soraka' },
+    { id: 134, key: 'Syndra', fr: 'Syndra', en: 'Syndra' },
+    { id: 17, key: 'Teemo', fr: 'Teemo', en: 'Teemo' },
+    { id: 412, key: 'Thresh', fr: 'Thresh', en: 'Thresh' },
+    { id: 254, key: 'Vi', fr: 'Vi', en: 'Vi' },
+    { id: 157, key: 'Yasuo', fr: 'Yasuo', en: 'Yasuo' },
+    { id: 350, key: 'Yuumi', fr: 'Yuumi', en: 'Yuumi' },
+    { id: 154, key: 'Zac', fr: 'Zac', en: 'Zac' },
+    { id: 238, key: 'Zed', fr: 'Zed', en: 'Zed' },
+    { id: 143, key: 'Zyra', fr: 'Zyra', en: 'Zyra' },
+  ],
+}

@@ -1,0 +1,243 @@
+// API des tests de parcours : le vrai serveur et une vraie base, mais un faux Riot et de faux Discord et Google.
+import { execFileSync } from 'node:child_process'
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
+import { z } from 'zod'
+
+import { loadConfig } from '../../main/application/config'
+import { refreshChallenge } from '../../main/domain/elorace/sync'
+import { stateOf, syncRun } from '../../main/domain/nuzlol/runs'
+import { openSession } from '../../main/domain/sessions'
+import type {
+  OAuthClient,
+  ProviderName,
+} from '../../main/infra/oauth/providers'
+import { createPrisma } from '../../main/infra/orm/prisma'
+import { SESSION } from '../../main/interfaces/http/cookies'
+import { buildServer } from '../../main/interfaces/http/server'
+import { CHAMPIONS } from './champions'
+import { createFakeRiot } from './riot'
+
+const config = loadConfig()
+if (!new URL(config.databaseUrl).pathname.endsWith('_test')) {
+  throw new Error('DATABASE_URL doit nommer une base en _test')
+}
+execFileSync('npx', ['prisma', 'migrate', 'deploy'], { stdio: 'pipe' })
+const prisma = createPrisma(config.databaseUrl)
+await prisma.$executeRaw`TRUNCATE "User", "Invite" CASCADE`
+
+const riot = createFakeRiot()
+const here = `http://${config.host}:${config.port}`
+
+/** Le code rendu par la fausse page de connexion est le pseudo saisi. */
+const fakeOAuth = (provider: ProviderName): OAuthClient => ({
+  authorizeUrl: ({ redirectUri, state }) =>
+    `${here}/test/oauth?${new URLSearchParams({ provider, redirectUri, state })}`,
+  fetchProfile: ({ code }) =>
+    code === 'panne'
+      ? Promise.reject(new Error('Panne demandée par le test'))
+      : Promise.resolve({ subject: code, displayName: code, avatarUrl: null }),
+})
+
+const quote = (value: string) =>
+  value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
+
+const oauthPage = (redirectUri: string, state: string, provider: string) => `
+<!doctype html><title>Faux ${provider}</title>
+<form action="${quote(redirectUri)}">
+  <input type="hidden" name="state" value="${quote(state)}">
+  <label>Pseudo <input name="code"></label>
+  <button>Autoriser</button>
+</form>
+<a href="${quote(`${redirectUri}?${new URLSearchParams({ state, error: 'access_denied' })}`)}">Refuser</a>`
+
+const rank = z.object({
+  tier: z.string(),
+  division: z.string(),
+  leaguePoints: z.number(),
+})
+const ids = z.array(z.number()).optional()
+const byId = { schema: { params: z.object({ id: z.uuid() }) } }
+const warn = (error: unknown) => console.warn(String(error))
+
+const testRoutes: FastifyPluginAsyncZod = (app) => {
+  app.get(
+    '/oauth',
+    {
+      schema: {
+        querystring: z.object({
+          provider: z.string(),
+          redirectUri: z.url(),
+          state: z.string(),
+        }),
+      },
+    },
+    ({ query }, reply) =>
+      reply
+        .type('text/html; charset=utf-8')
+        .send(oauthPage(query.redirectUri, query.state, query.provider)),
+  )
+
+  /** Un joueur déjà inscrit, avec ses comptes Riot liés. */
+  app.post(
+    '/players',
+    {
+      schema: {
+        body: z.object({
+          name: z.string(),
+          accounts: z.array(z.string()),
+        }),
+      },
+    },
+    async ({ body }) => {
+      const user = await prisma.user.create({
+        data: {
+          displayName: body.name,
+          identities: { create: { provider: 'discord', subject: body.name } },
+          accounts: {
+            create: body.accounts.map((riotId) => {
+              const [gameName = '', tagLine = ''] = riotId.split('#')
+              const { tier, division, leaguePoints } =
+                riot.get(riotId).rank ?? {}
+              return {
+                puuid: riotId.toLowerCase(),
+                gameName,
+                tagLine,
+                region: 'euw1',
+                tier,
+                division,
+                leaguePoints,
+              }
+            }),
+          },
+        },
+      })
+      return {
+        id: user.id,
+        cookie: SESSION,
+        token: await openSession(prisma, user.id),
+      }
+    },
+  )
+
+  app.post('/invites', async () => {
+    const code = `test-${Math.random().toString(36).slice(2)}`
+    await prisma.invite.create({
+      data: { code, maxUses: 1, expiresAt: new Date(Date.now() + 3_600_000) },
+    })
+    return { code }
+  })
+
+  /** Change ce que Riot répond pour un compte. */
+  app.post(
+    '/riot',
+    {
+      schema: {
+        body: z.object({
+          riotId: z.string(),
+          icon: z.number().optional(),
+          rank: rank.nullish(),
+          isDown: z.boolean().optional(),
+        }),
+      },
+    },
+    ({ body: { riotId, ...change } }) => {
+      Object.assign(riot.get(riotId), change)
+      return {}
+    },
+  )
+
+  app.post(
+    '/games',
+    {
+      schema: {
+        body: z.object({
+          riotId: z.string(),
+          queue: z.number().optional(),
+          championId: z.number(),
+          win: z.boolean(),
+          remake: z.boolean().optional(),
+          kills: ids,
+          assists: ids,
+          deaths: z.number().optional(),
+        }),
+      },
+    },
+    ({ body: { riotId, ...game } }) => ({ matchId: riot.play(riotId, game) }),
+  )
+
+  /** L'icône demandée au joueur, qu'il mettrait dans son client LoL. */
+  app.post(
+    '/icon',
+    { schema: { body: z.object({ riotId: z.string() }) } },
+    async ({ body }) => {
+      const { iconId } = await prisma.riotClaim.findFirstOrThrow({
+        where: { puuid: body.riotId.toLowerCase() },
+      })
+      riot.get(body.riotId).icon = iconId
+      return {}
+    },
+  )
+
+  /** Lecture automatique, celle que le serveur fait toutes les cinq minutes. */
+  app.post('/runs/:id/read', byId, async ({ params }) => {
+    await syncRun(prisma, riot.nuzlol, params.id, warn)
+    return {}
+  })
+
+  /** La roulette sort au hasard : ici, la prochaine partie la met en jeu, ou pas. */
+  app.post(
+    '/runs/:id/roulette',
+    { schema: { ...byId.schema, body: z.object({ isOn: z.boolean() }) } },
+    async ({ params, body }) => {
+      const run = await prisma.run.findUniqueOrThrow({ where: params })
+      await prisma.run.update({
+        where: params,
+        data: { state: { ...stateOf(run), roulette: body.isOn } as object },
+      })
+      return {}
+    },
+  )
+
+  app.post('/challenges/:id/read', byId, async ({ params }) => {
+    const { id } = params
+    await refreshChallenge(prisma, riot.elorace, { id, triedAt: null }, warn)
+    return {}
+  })
+
+  /** Recule tout le défi dans le temps, avec ses inscrits, leurs rangs et leurs parties. */
+  app.post(
+    '/challenges/:id/age',
+    { schema: { ...byId.schema, body: z.object({ days: z.number() }) } },
+    async ({ params: { id }, body }) => {
+      const shift = `${body.days} days`
+      const accounts = await prisma.challengeAccount.findMany({
+        where: { participant: { challengeId: id } },
+      })
+      const accountIds = accounts.map(({ accountId }) => accountId)
+      await prisma.$transaction([
+        prisma.$executeRaw`UPDATE "Challenge" SET "startsAt" = "startsAt" - ${shift}::interval, "endsAt" = "endsAt" - ${shift}::interval, "triedAt" = NULL WHERE id = ${id}`,
+        prisma.$executeRaw`UPDATE "Participant" SET "joinedAt" = "joinedAt" - ${shift}::interval WHERE "challengeId" = ${id}`,
+        prisma.$executeRaw`UPDATE "RankReading" SET at = at - ${shift}::interval WHERE "accountId" = ANY(${accountIds})`,
+        prisma.$executeRaw`UPDATE "RankedGame" SET "startedAt" = "startedAt" - ${shift}::interval, "endedAt" = "endedAt" - ${shift}::interval WHERE "accountId" = ANY(${accountIds})`,
+      ])
+      return {}
+    },
+  )
+
+  return Promise.resolve()
+}
+
+const app = await buildServer(
+  {
+    config,
+    prisma,
+    oauth: { discord: fakeOAuth('discord'), google: fakeOAuth('google') },
+    champions: () => Promise.resolve(CHAMPIONS),
+    riot: riot.nuzlol,
+    riotElorace: riot.elorace,
+  },
+  // Chaque test se présente avec sa propre adresse, pour garder les vraies limites de débit.
+  { trustProxy: true, logger: { level: 'error' } },
+)
+await app.register(testRoutes, { prefix: '/test' })
+await app.listen({ host: config.host, port: config.port })

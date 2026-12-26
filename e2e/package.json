@@ -1,0 +1,16 @@
+{
+  "name": "zychid-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "ui": "playwright test --ui",
+    "check": "tsc -p tsconfig.json",
+    "lint": "../back/node_modules/.bin/biome check ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2"
+  }
+}
