@@ -156,6 +156,11 @@ export async function addTftGames(
   set: TftSet,
   { current, past }: { current: Span; past: Span },
 ) {
+  // Un trait propre à une unité ne fait pas une composition.
+  const shared = {
+    ...set,
+    traits: set.traits.filter(({ id }) => !id.includes('Unique')),
+  }
   for (const [all, span, resetAt] of [
     [PAST, past, (past.from + past.to) / 2],
     [CURRENT, current, undefined],
@@ -163,7 +168,7 @@ export async function addTftGames(
     const played = Object.entries(all).map(([name, one], index) => ({
       name,
       start: one.start,
-      games: gamesOf(one, index, set, span, resetAt),
+      games: gamesOf(one, index, shared, span, resetAt),
     }))
     const gamesBy = (name: string) =>
       played.find((one) => one.name === name)?.games ?? []

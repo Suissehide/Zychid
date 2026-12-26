@@ -39,7 +39,10 @@
 | --- | --- | --- |
 | Riot donne le rang du moment, pas son historique | Un relevé manqué est perdu | Relevé après chaque partie et chaque jour |
 | Les LP bougent aussi sans partie (inactivité, esquive) | Écart entre parties et LP | Relevé quotidien, écart affiché comme tel |
-| Une saison peut se terminer pendant un défi | Rang remis à zéro | Pas encore géré, alerte prévue à la création |
+| Une saison LoL peut se terminer pendant un défi | Rang remis à zéro | Pas encore géré, Riot ne donne pas la date de fin |
+| Un nouveau set TFT baisse tous les rangs | Courbe et progression faussées | La page le dit et coupe la courbe |
+| Riot ne dit pas quel trait est le principal | Composition devinée | Celui qui réunit le plus d'unités |
+| Aucune vraie partie TFT lue pour l'instant | Noms des traits et unités à confirmer | Premier essai avec une clé Riot valable |
 | Un joueur non classé n'a pas de rang de départ | Progression impossible à calculer | Départ fixé à la fin des placements |
 | Riot ne donne pas les LP de chaque partie | Rien d'affiché si deux parties finissent entre deux lectures | Lecture toutes les 5 minutes, LP montrés seulement quand ils sont sûrs |
 | Les parties de placement restantes sont estimées | Celles jouées avant le défi ne sont pas vues | À observer avec un vrai joueur non classé |
@@ -71,9 +74,9 @@
 
 1. Équipes, avec un classement cumulé.
 2. Statut Twitch en direct des participants.
-3. TFT, puis Valorant après une demande propre à ce jeu.
+3. Valorant, après une demande propre à ce jeu.
 4. Défis récurrents, par mois ou par saison.
-5. Alerte à la création si une saison finit pendant le défi.
+5. Alerte à la création si une saison finit pendant le défi : la date serait à saisir à la main.
 
 ### Commun
 

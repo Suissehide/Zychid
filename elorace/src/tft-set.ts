@@ -33,6 +33,7 @@ export function useTftSet(isNeeded = true) {
         const found = byKey.get(keyOf(id))
         return {
           name: found?.[locale] ?? readable(id),
+          en: found?.en ?? readable(id),
           icon: image(found?.icon),
           art: image(found?.art),
         }

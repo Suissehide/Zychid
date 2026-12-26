@@ -40,6 +40,8 @@ export function useChampions() {
         : undefined
     return {
       name: (id?: number) => byId.get(id ?? 0)?.[locale] ?? '…',
+      /** Le champion qui porte ce nom anglais, s'il y en a un. */
+      named: (en: string) => data?.champions.find((one) => one.en === en)?.id,
       key: (id: number) => byId.get(id)?.key ?? '',
       tile: image('tiles'),
       art: (id: number) =>

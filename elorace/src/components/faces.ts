@@ -24,7 +24,12 @@ export function useFaces(isTft = false) {
     },
     art: (row: Faced): { image?: string; focus?: string } => {
       if (row.unit) {
-        return { image: unit(row.unit.id).art, focus: '50% 15%' }
+        const { en, art } = unit(row.unit.id)
+        // Les grandes images de TFT font 256 pixels de large : floues ici.
+        const champion = champions.named(en)
+        return champion
+          ? champions.art(champion)
+          : { image: art, focus: '50% 15%' }
       }
       return row.champion ? champions.art(row.champion) : {}
     },

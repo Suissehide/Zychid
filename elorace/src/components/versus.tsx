@@ -116,9 +116,6 @@ function TftFaces({
     if (stat === 'lp') {
       return signedDecimal(decimal(value), value)
     }
-    if (stat === 'tilt') {
-      return t.tft.inARow(value)
-    }
     return stat === 'average' ? decimal(value) : String(value)
   }
   return (

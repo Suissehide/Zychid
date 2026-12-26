@@ -589,9 +589,8 @@ export const fr = {
       firsts: '1res places',
       lp: 'LP par partie',
       streak: 'Plus longue série de top 4',
-      tilt: 'Pire tilt, en bas de tableau',
+      tilt: 'Pire tilt, bas de tableau d’affilée',
     },
-    inARow: (n: number) => `${n} d’affilée`,
     comps: (name: string) => `Les compos de ${name}`,
     together: (n: number): string =>
       n > 1 ? 'parties à la même table' : 'partie à la même table',

@@ -575,9 +575,8 @@ export const en: Dictionary = {
       firsts: '1st places',
       lp: 'LP per game',
       streak: 'Longest top 4 streak',
-      tilt: 'Worst tilt, bottom four',
+      tilt: 'Worst tilt, bottom fours in a row',
     },
-    inARow: (n) => `${n} in a row`,
     comps: (name) => `${name}’s comps`,
     together: (n) =>
       n > 1 ? 'games at the same table' : 'game at the same table',

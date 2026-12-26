@@ -141,7 +141,7 @@ function ChallengeTraits({
           <li className="flex items-center gap-4 bg-surface p-4" key={id}>
             <TraitIcon className="size-[72px]" id={id} />
             <span className="flex min-w-0 flex-col">
-              <span className="display truncate text-[30px] leading-[34px]">
+              <span className="display line-clamp-2 text-[26px] leading-[28px]">
                 {trait(id).name}
               </span>
               <span className="font-semibold text-muted text-sm">

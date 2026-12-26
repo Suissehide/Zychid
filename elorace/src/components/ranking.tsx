@@ -139,7 +139,7 @@ export function Ranking(props: Props) {
     <>
       <Table {...shared} />
       {props.game === 'tft' && (
-        <span className="font-semibold text-muted text-sm lg:hidden">
+        <span className="pt-3 font-semibold text-muted text-sm lg:hidden">
           {t.tft.place}
         </span>
       )}
@@ -200,14 +200,14 @@ function Table(props: Shared) {
   const columns = [
     ['place', t.table.place, 7],
     ['player', t.table.player, isTft ? 16 : 18],
-    ...(isFresh ? [] : [['move', t.table.move, isTft ? 14 : 15] as const]),
+    ...(isFresh ? [] : [['move', t.table.move, isTft ? 13 : 15] as const]),
     ['rank', isFresh ? t.table.start : t.table.rank, 15],
     ['gain', t.table.gain, 10],
     ...(isTft
       ? ([
-          ['record', t.tft.top4, 12],
+          ['record', t.tft.top4, 11],
           ['average', t.tft.average, 11],
-          ['games', t.table.games(maxGames), 9],
+          ['games', t.table.games(maxGames), 11],
           ...(withTraits ? [['traits', t.tft.traits, 7] as const] : []),
         ] as const)
       : ([
