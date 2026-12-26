@@ -1,0 +1,100 @@
+# ────────────────────────────────────────────────────────────────
+# Zychid : déploiement Dokploy (service de type « Compose »)
+#
+#   Compose Path : ./deploy/dokploy/docker-compose.dokploy.yml
+#   Environment  : variables de deploy/.env.example (vraies valeurs, jamais dans le dépôt)
+#   Domains      : onglet « Domains » de Dokploy, HTTPS Let's Encrypt
+#                  nuzlol.qwetle.fr → service nuzlol, port 80
+#                  elorace.qwetle.fr → service elorace, port 80
+#   L'API n'a pas de domaine : chaque site lui passe ses appels /api.
+# ────────────────────────────────────────────────────────────────
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  # Pas « api » : les sites sont aussi sur le réseau commun de Dokploy, où d'autres projets ont un « api ».
+  zychid-api:
+    build:
+      context: ../..
+      dockerfile: deploy/api/Dockerfile
+    environment:
+      - DATABASE_URL=postgresql://zychid:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}@postgres:5432/zychid
+      - SITE_ORIGINS=${SITE_ORIGINS:?SITE_ORIGINS manquant}
+      - OPEN_SIGNUP=${OPEN_SIGNUP:-false}
+      - DISCORD_CLIENT_ID=${DISCORD_CLIENT_ID:-}
+      - DISCORD_CLIENT_SECRET=${DISCORD_CLIENT_SECRET:-}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - RIOT_KEY_NUZLOL=${RIOT_KEY_NUZLOL:-}
+      - RIOT_KEY_ELORACE=${RIOT_KEY_ELORACE:-}
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nuzlol:
+    build:
+      context: ../..
+      dockerfile: deploy/web/Dockerfile
+      args:
+        SITE: nuzlol
+    logging: *logging
+    depends_on:
+      zychid-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  elorace:
+    build:
+      context: ../..
+      dockerfile: deploy/web/Dockerfile
+      args:
+        SITE: elorace
+    logging: *logging
+    depends_on:
+      zychid-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      - POSTGRES_USER=zychid
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=zychid
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "zychid"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+    restart: unless-stopped
+
+  # Sauvegarde chaque nuit, gardée sur le serveur : 7 jours, 4 semaines, 6 mois.
+  postgres-backup:
+    image: prodrigestivill/postgres-backup-local:17-alpine
+    environment:
+      - POSTGRES_HOST=postgres
+      - POSTGRES_DB=zychid
+      - POSTGRES_USER=zychid
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - SCHEDULE=@daily
+      - BACKUP_KEEP_DAYS=7
+      - BACKUP_KEEP_WEEKS=4
+      - BACKUP_KEEP_MONTHS=6
+    volumes:
+      - postgres-backups:/backups
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres:
+  postgres-backups:

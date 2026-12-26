@@ -1,0 +1,15 @@
+# Seulement ce qu'il faut aux images de deploy/.
+*
+!back
+!riot
+!ui
+!nuzlol
+!elorace
+!deploy/web/Caddyfile
+**/node_modules
+**/dist
+**/lib
+**/generated
+**/.env*
+**/.DS_Store
+back/src/test

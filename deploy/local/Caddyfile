@@ -1,0 +1,12 @@
+# Adresses locales de Zychid, importées par le Caddy global du poste
+# (/opt/homebrew/etc/Caddyfile, `caddy reload --config /opt/homebrew/etc/Caddyfile` après une modification).
+# https://nuzlol.localhost et https://elorace.localhost : les deux sites (Vite).
+# Leurs appels /api passent par Vite, qui les envoie au back (3020).
+
+nuzlol.localhost {
+	reverse_proxy localhost:4390
+}
+
+elorace.localhost {
+	reverse_proxy localhost:4391
+}

@@ -13,7 +13,7 @@ Des défis autour des jeux Riot, un site par défi et un socle commun.
 | `nuzlol/` | Site Nuzlol, en React |
 | `elorace/` | Site Elorace, en React |
 | `e2e/` | Parcours des deux sites, dans un vrai navigateur |
-| `deploy/` | Base de données locale |
+| `deploy/` | Base de données et adresses locales, images Docker et déploiement Dokploy |
 | `docs/` | Conception, descriptif des pages, soucis et améliorations |
 
 ## Lancer en local
@@ -40,6 +40,18 @@ npm run dev
 
 Nuzlol s'ouvre sur http://localhost:4390, Elorace sur http://localhost:4391.
 
+### Adresses en .localhost
+
+Avec Caddy, les sites s'ouvrent aussi sur https://nuzlol.localhost et https://elorace.localhost. À faire une fois :
+
+```shell
+brew install caddy
+echo "import $PWD/deploy/local/Caddyfile" >> /opt/homebrew/etc/Caddyfile   # depuis la racine du dépôt
+brew services start caddy   # déjà lancé : caddy reload --config /opt/homebrew/etc/Caddyfile
+```
+
+Si le navigateur refuse le certificat, `caddy trust` l'installe sur le poste.
+
 Pour lier un compte et lire les parties, colle une clé du [portail Riot](https://developer.riotgames.com/) sur la ligne `RIOT_KEY_NUZLOL=` de `back/.env`, puis relance l'API. Elorace a sa propre ligne, `RIOT_KEY_ELORACE=` : Riot demande une clé par site en ligne. En local, une seule des deux suffit aux deux sites.
 
 ### Données de démonstration
@@ -56,14 +68,38 @@ npm run invite -- 5 30
 
 Les identifiants se placent dans `back/.env`, jamais dans le dépôt. Un fournisseur sans identifiants est masqué.
 
-Adresses de retour à déclarer chez chaque fournisseur, une par site :
+Adresses de retour à déclarer chez chaque fournisseur, une par site. En local, la connexion Google se fait sur `localhost:4390` et `localhost:4391` : Google semble refuser les adresses en `.localhost`.
 
 | | Discord | Google |
 | --- | --- | --- |
+| Local, `.localhost` | `https://nuzlol.localhost/api/auth/discord/callback` | |
+| Local, `.localhost`, Elorace | `https://elorace.localhost/api/auth/discord/callback` | |
 | Local | `http://localhost:4390/api/auth/discord/callback` | `http://localhost:4390/api/auth/google/callback` |
 | Local, Elorace | `http://localhost:4391/api/auth/discord/callback` | `http://localhost:4391/api/auth/google/callback` |
 | En ligne | `https://nuzlol.qwetle.fr/api/auth/discord/callback` | `https://nuzlol.qwetle.fr/api/auth/google/callback` |
 | En ligne, Elorace | `https://elorace.qwetle.fr/api/auth/discord/callback` | `https://elorace.qwetle.fr/api/auth/google/callback` |
+
+## Déployer avec Dokploy
+
+1. Créer un service « Compose » sur ce dépôt, avec le chemin `./deploy/dokploy/docker-compose.dokploy.yml`.
+2. Dans « Environment », coller `deploy/.env.example` rempli. Seul `POSTGRES_PASSWORD` est obligatoire, mais il faut Discord ou Google pour se connecter, et une clé Riot par site.
+3. Dans « Domains », ajouter `nuzlol.qwetle.fr` (service `nuzlol`, port 80) et `elorace.qwetle.fr` (service `elorace`, port 80), en HTTPS.
+4. Déployer. La base se met à jour toute seule à chaque démarrage de l'API.
+
+Créer un code d'invitation, dans le terminal du service `zychid-api` :
+
+```shell
+npx tsx scripts/create-invite.ts 5 30
+```
+
+La base est sauvegardée chaque nuit dans le volume `postgres-backups`, sur le même serveur : une copie ailleurs reste à prévoir.
+
+Essayer les mêmes images sur son poste :
+
+```shell
+cp deploy/.env.example deploy/.env   # puis remplir POSTGRES_PASSWORD
+docker compose --env-file deploy/.env -f deploy/dokploy/docker-compose.dokploy.yml build
+```
 
 ## Vérifier
 
