@@ -10,7 +10,7 @@ const player = { select: { id: true, displayName: true, avatarUrl: true } }
 
 /** Lisible sans compte, par lien. */
 export const publicRoutes =
-  ({ prisma, champions }: Deps): FastifyPluginAsyncZod =>
+  ({ prisma, champions, tft }: Deps): FastifyPluginAsyncZod =>
   (app) => {
     const params = z.object({ id: z.uuid() })
 
@@ -20,6 +20,15 @@ export const publicRoutes =
       })
       reply.header('cache-control', 'public, max-age=3600')
       return list
+    })
+
+    /** Les unités et les traits du set en cours. */
+    app.get('/tft/set', async (_, reply) => {
+      const set = await tft().catch(() => {
+        throw new Refusal(503, 'riot')
+      })
+      reply.header('cache-control', 'public, max-age=3600')
+      return set
     })
 
     app.get('/runs/:id', { schema: { params } }, async (request) => {

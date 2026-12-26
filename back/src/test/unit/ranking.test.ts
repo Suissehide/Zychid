@@ -13,6 +13,7 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
 const rules = (over: Partial<Rules> = {}): Rules => ({
+  game: 'lol',
   startsAt: 0,
   endsAt: 30 * DAY,
   maxGames: 100,
@@ -32,16 +33,9 @@ const read = (
 let next = 0
 const game = (endedAt: number, win = true, over = {}): Played => ({
   matchId: `EUW1_${++next}`,
-  championId: 1,
   win,
   remake: false,
-  kills: 5,
-  deaths: 2,
-  assists: 7,
-  cs: 200,
-  vision: 20,
   duration: 1800,
-  teamId: 100,
   startedAt: endedAt - HOUR / 2,
   endedAt,
   ...over,
@@ -257,4 +251,36 @@ test('les LP d’une partie ne sont connus que si elle est seule entre deux lect
   const found = gains(readings, [alone, ...twins])
   expect(found.get(alone.matchId)).toBe(21)
   expect(found.size).toBe(1)
+})
+
+describe('TFT', () => {
+  const tft = (endedAt: number, placement: number, set = 19) =>
+    game(endedAt, placement <= 4, { placement, set })
+
+  test('à égalité, la plus petite place moyenne passe devant', () => {
+    const readings = [read(0, 10), read(3 * HOUR, 15)]
+    const rows = standings(
+      rules({ game: 'tft' }),
+      [
+        racer('noe', readings, [tft(HOUR, 4), tft(2 * HOUR, 4)]),
+        racer('sacha', readings, [tft(HOUR, 1), tft(2 * HOUR, 5)]),
+        racer('tom', readings),
+      ],
+      DAY,
+    )
+    expect(rows.map(({ id, place, average }) => [id, place, average])).toEqual([
+      ['sacha', 1, 3],
+      ['noe', 2, 4],
+      ['tom', 3, null],
+    ])
+  })
+
+  test('un nouveau set ne fait perdre de LP à personne', () => {
+    const readings = [read(0, 10), read(2 * HOUR, 40), read(4 * HOUR, 5)]
+    const games = [tft(HOUR, 1), tft(3 * HOUR, 1, 20)]
+    const [first, second] = games
+    const found = gains(readings, games)
+    expect(found.get(first?.matchId ?? '')).toBe(30)
+    expect(found.has(second?.matchId ?? '')).toBe(false)
+  })
 })

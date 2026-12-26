@@ -25,6 +25,9 @@ const riot = {
   matchIds: jest.fn(),
   match: jest.fn(),
   timeline: jest.fn(),
+  tftLeagues: jest.fn(),
+  tftMatchIds: jest.fn(),
+  tftMatch: jest.fn(),
 }
 const champions = Array.from({ length: 30 }, (_, i) => ({
   id: i + 1,
@@ -106,6 +109,7 @@ beforeAll(async () => {
     oauth: {},
     riot,
     champions: () => Promise.resolve({ version: '1', champions }),
+    tft: () => Promise.reject(new Error('inutile ici')),
   })
 }, 60_000)
 

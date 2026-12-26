@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto'
 import { type RiotClient, RiotError } from '@zychid/riot/client'
 import type { Region } from '@zychid/riot/regions'
+import type { LeagueEntry } from '@zychid/riot/types'
 
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { Refusal } from '../errors'
@@ -125,20 +126,19 @@ export async function verifyClaim(
   return refreshRank(prisma, riot, account).catch(() => account)
 }
 
-/** Rang SoloQ actuel, vide si le compte n'est pas classé. */
-export async function readRank(
-  riot: RiotClient,
-  region: Region,
-  puuid: string,
-) {
-  const leagues = await riot.leagues(region, puuid)
-  const solo = leagues.find((l) => l.queueType === 'RANKED_SOLO_5x5')
+/** Le rang dans une file, vide si le compte n'y est pas classé. */
+export const rankIn = (leagues: LeagueEntry[], queueType: string) => {
+  const found = leagues.find((league) => league.queueType === queueType)
   return {
-    tier: solo?.tier ?? null,
-    division: solo?.rank ?? null,
-    leaguePoints: solo?.leaguePoints ?? null,
+    tier: found?.tier ?? null,
+    division: found?.rank ?? null,
+    leaguePoints: found?.leaguePoints ?? null,
   }
 }
+
+/** Rang SoloQ actuel, vide si le compte n'est pas classé. */
+const readRank = async (riot: RiotClient, region: Region, puuid: string) =>
+  rankIn(await riot.leagues(region, puuid), 'RANKED_SOLO_5x5')
 
 export const refreshRank = async (
   prisma: PrismaClient,
@@ -168,8 +168,8 @@ export async function removeAccount(
   }
 }
 
-/** Riot chiffre le puuid pour chaque clé d'API : une colonne par site. */
-type PuuidField = 'puuid' | 'puuidElorace'
+/** Riot chiffre le puuid pour chaque clé d'API : une colonne par clé. */
+export type PuuidField = 'puuid' | 'puuidElorace' | 'puuidTft'
 
 /** Une clé d'API différente change les puuid : on les relit par Riot ID. */
 export async function withFreshPuuid<T>(

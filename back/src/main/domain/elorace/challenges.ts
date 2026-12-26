@@ -1,10 +1,9 @@
-import type { RiotClient } from '@zychid/riot/client'
-
-import type { Prisma } from '../../../generated/client'
+import type { Game, Prisma } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { Refusal } from '../errors'
 import { newInvite } from '../groups/groups'
 import type { RankBy } from './ranking'
+import type { RiotClients } from './sources'
 import { readFirstRank } from './sync'
 
 const MAX_OPEN = 10
@@ -13,6 +12,7 @@ const MAX_LENGTH_MS = 366 * 24 * 60 * 60 * 1000
 
 export interface ChallengeInput {
   name: string
+  game: Game
   startsAt: Date
   endsAt: Date
   maxGames: number
@@ -61,7 +61,7 @@ const enter = (
 
 export async function createChallenge(
   prisma: PrismaClient,
-  riot: RiotClient | undefined,
+  clients: RiotClients | undefined,
   userId: string,
   { accountIds, ...input }: ChallengeInput & { accountIds: string[] },
 ) {
@@ -82,19 +82,19 @@ export async function createChallenge(
     await enter(tx, challenge.id, userId, accounts)
     return challenge
   })
-  await readFirstRank(prisma, riot, accounts)
+  await readFirstRank(prisma, clients, input.game, accounts)
   return { id }
 }
 
 export async function joinChallenge(
   prisma: PrismaClient,
-  riot: RiotClient | undefined,
+  clients: RiotClients | undefined,
   userId: string,
   inviteCode: string,
   accountIds: string[],
 ) {
   const accounts = await checkAccounts(prisma, userId, accountIds)
-  const { id, isNew } = await prisma.$transaction(async (tx) => {
+  const { id, game, isNew } = await prisma.$transaction(async (tx) => {
     // Verrou : deux arrivées simultanées ne dépassent pas la taille du défi.
     await tx.$queryRaw`SELECT 1 FROM "Challenge" WHERE "inviteCode" = ${inviteCode} FOR UPDATE`
     const challenge = await tx.challenge.findUnique({
@@ -107,18 +107,18 @@ export async function joinChallenge(
     if (!challenge || challenge.inviteExpiresAt < new Date()) {
       throw new Refusal(410, 'invitation')
     }
-    const { id: found, participants } = challenge
+    const { id: found, game, participants } = challenge
     if (participants.some((one) => one.userId === userId)) {
-      return { id: found, isNew: false }
+      return { id: found, game, isNew: false }
     }
     if (participants.length >= MAX_PLAYERS) {
       throw new Refusal(409, 'defi-plein')
     }
     await enter(tx, found, userId, accounts)
-    return { id: found, isNew: true }
+    return { id: found, game, isNew: true }
   })
   if (isNew) {
-    await readFirstRank(prisma, riot, accounts)
+    await readFirstRank(prisma, clients, game, accounts)
   }
   return { id }
 }
@@ -148,9 +148,10 @@ const findRunning = async (
   return challenge
 }
 
-/** Une fois lancé, le début, le maximum et la façon de gagner ne bougent plus. */
+/** Une fois lancé, le jeu, le début, le maximum et la façon de gagner ne bougent plus. */
 export async function editChallenge(
   prisma: PrismaClient,
+  clients: RiotClients | undefined,
   id: string,
   ownerId: string,
   input: Partial<ChallengeInput>,
@@ -158,7 +159,9 @@ export async function editChallenge(
   const challenge = await findRunning(prisma, id, ownerId)
   const { startsAt = challenge.startsAt, endsAt = challenge.endsAt } = input
   const isStarted = challenge.startsAt <= new Date()
+  const { game = challenge.game } = input
   const changesRules =
+    game !== challenge.game ||
     startsAt.getTime() !== challenge.startsAt.getTime() ||
     (input.maxGames ?? challenge.maxGames) !== challenge.maxGames ||
     (input.rankBy ?? challenge.rankBy) !== challenge.rankBy
@@ -167,6 +170,12 @@ export async function editChallenge(
   }
   checkDates(startsAt, endsAt)
   await prisma.challenge.update({ where: { id }, data: input })
+  if (game !== challenge.game) {
+    const accounts = await prisma.riotAccount.findMany({
+      where: { challenges: { some: { challengeId: id } } },
+    })
+    await readFirstRank(prisma, clients, game, accounts)
+  }
 }
 
 export async function renewInvite(

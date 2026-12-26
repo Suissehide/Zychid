@@ -1,5 +1,12 @@
 import { accountCluster, matchCluster, type Region } from './regions'
-import type { Account, LeagueEntry, Match, Summoner, Timeline } from './types'
+import type {
+  Account,
+  LeagueEntry,
+  Match,
+  Summoner,
+  TftMatch,
+  Timeline,
+} from './types'
 
 export class RiotError extends Error {
   readonly status: number
@@ -101,6 +108,16 @@ export function createRiotClient(key: string, request: typeof fetch = fetch) {
         matchCluster(region),
         `/lol/match/v5/matches/${text(id)}/timeline`,
       ),
+    tftLeagues: (region: Region, puuid: string) =>
+      get<LeagueEntry[]>(region, `/tft/league/v1/by-puuid/${text(puuid)}`),
+    /** Toutes les files : Riot ne sait pas les trier ici. */
+    tftMatchIds: (region: Region, puuid: string, since?: Date) =>
+      get<string[]>(
+        matchCluster(region),
+        `/tft/match/v1/matches/by-puuid/${text(puuid)}/ids?${since ? `startTime=${Math.floor(since.getTime() / 1000)}&count=100` : 'count=1'}`,
+      ),
+    tftMatch: (region: Region, id: string) =>
+      get<TftMatch>(matchCluster(region), `/tft/match/v1/matches/${text(id)}`),
   }
 }
 

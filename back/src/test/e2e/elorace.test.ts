@@ -25,7 +25,11 @@ const riot = {
   matchIds: jest.fn(),
   match: jest.fn(),
   timeline: jest.fn(),
+  tftLeagues: jest.fn(),
+  tftMatchIds: jest.fn(),
+  tftMatch: jest.fn(),
 }
+const clients = { lol: riot, tft: riot }
 let app: Awaited<ReturnType<typeof buildServer>>
 
 const player = async (displayName: string) => {
@@ -136,7 +140,7 @@ const age = async (id: string, ms: number) => {
   await prisma.$executeRaw`UPDATE "RankReading" SET at = at - ${shift}::interval`
   await prisma.$executeRaw`UPDATE "RankedGame" SET "startedAt" = "startedAt" - ${shift}::interval, "endedAt" = "endedAt" - ${shift}::interval`
 }
-const sync = () => syncOpenChallenges(prisma, riot, () => undefined)
+const sync = () => syncOpenChallenges(prisma, clients, () => undefined)
 
 beforeAll(async () => {
   execFileSync('npx', ['prisma', 'migrate', 'deploy'], {
@@ -146,8 +150,9 @@ beforeAll(async () => {
     config: loadConfig({ DATABASE_URL: databaseUrl, SITE_ORIGINS: SITE }),
     prisma,
     oauth: {},
-    riotElorace: riot,
+    riotElorace: clients,
     champions: () => Promise.reject(new Error('inutile ici')),
+    tft: () => Promise.reject(new Error('inutile ici')),
   })
 }, 60_000)
 
@@ -161,6 +166,8 @@ beforeEach(async () => {
   )
   riot.leagues.mockResolvedValue(rank(10))
   riot.matchIds.mockResolvedValue([])
+  riot.tftLeagues.mockResolvedValue([])
+  riot.tftMatchIds.mockResolvedValue([])
 })
 afterAll(async () => {
   await app.close()
@@ -434,5 +441,119 @@ test('le compte engagé annonce son défi', async () => {
   expect(body[0]).toMatchObject({
     activeRuns: [],
     activeChallenges: [{ id, name: 'Course de janvier' }],
+  })
+})
+
+describe('TFT', () => {
+  const tftRank = (leaguePoints: number) => [
+    {
+      queueType: 'RANKED_TFT_DOUBLE_UP',
+      tier: 'DIAMOND',
+      rank: 'I',
+      leaguePoints: 1,
+    },
+    { queueType: 'RANKED_TFT', tier: 'SILVER', rank: 'I', leaguePoints },
+  ]
+  const serveTft = (
+    games: { id: string; placement: number; queue?: number }[],
+  ) => {
+    const now = Date.now() + 1000
+    riot.tftMatchIds.mockResolvedValue(games.map(({ id }) => id))
+    riot.tftMatch.mockImplementation((_, id: string) => {
+      const found = games.find((one) => one.id === id)
+      return Promise.resolve({
+        metadata: { match_id: id },
+        info: {
+          queue_id: found?.queue ?? 1100,
+          gameCreation: now,
+          game_datetime: now + 1,
+          game_length: 0,
+          tft_set_number: 19,
+          participants: [
+            {
+              puuid: 'e-leo',
+              placement: found?.placement,
+              level: 9,
+              time_eliminated: 2160.4,
+              traits: [
+                { name: 'Duo', num_units: 2, style: 1, tier_current: 1 },
+                { name: 'Six', num_units: 6, style: 3, tier_current: 2 },
+              ],
+              units: [
+                { character_id: 'Lux', tier: 2, rarity: 1, itemNames: ['a'] },
+              ],
+            },
+          ],
+        },
+      })
+    })
+  }
+
+  test('lit le rang et les classées de TFT, pas ceux de LoL', async () => {
+    const leo = await player('leo')
+    riot.tftLeagues.mockResolvedValue(tftRank(10))
+    const { id } = await newChallenge(leo, { game: 'tft' })
+    await age(id, HOUR)
+    serveTft([
+      { id: 'EUW1_T1', placement: 3 },
+      { id: 'EUW1_T2', placement: 1, queue: 1160 },
+    ])
+    riot.tftLeagues.mockResolvedValue(tftRank(42))
+    await sync()
+    await prisma.$executeRaw`UPDATE "TftGame" SET "startedAt" = "startedAt" - interval '10 minutes', "endedAt" = "endedAt" - interval '10 minutes'`
+    const { body } = await leo.call('GET', `/challenges/${id}`)
+    expect(body.game).toBe('tft')
+    expect(body.players[0]).toMatchObject({
+      rank: { tier: 'SILVER', leaguePoints: 42 },
+      gain: 32,
+      wins: 1,
+      losses: 0,
+      average: 3,
+      unit: { id: 'Lux', games: 1, stars: 2 },
+      games: [
+        {
+          matchId: 'EUW1_T1',
+          placement: 3,
+          lp: 32,
+          level: 9,
+          duration: 2160,
+          traits: [{ id: 'Six', units: 6 }, { id: 'Duo' }],
+        },
+      ],
+    })
+    expect(riot.matchIds).not.toHaveBeenCalled()
+    // Le rang LoL du compte ne prend pas celui de TFT.
+    expect(
+      await prisma.riotAccount.findUnique({ where: { id: leo.accountId } }),
+    ).toMatchObject({ tier: null, puuidTft: 'e-leo', puuidElorace: null })
+    // Ni la partie connue, ni celle d'une autre file ne sont relues.
+    await sync()
+    expect(riot.tftMatch).toHaveBeenCalledTimes(2)
+  })
+
+  test('changer de jeu se fait avant le début seulement', async () => {
+    const leo = await player('leo')
+    const { id } = await newChallenge(leo, { startsAt: date(DAY) })
+    riot.tftLeagues.mockResolvedValue(tftRank(10))
+    const edit = (game: string) =>
+      leo.call('PATCH', `/challenges/${id}`, { game })
+    expect((await edit('tft')).status).toBe(204)
+    const { body } = await leo.call('GET', `/challenges/${id}`)
+    expect(body.players[0].rank).toMatchObject({ tier: 'SILVER' })
+    await age(id, DAY + HOUR)
+    expect((await edit('lol')).body).toEqual({ error: 'defi-lance' })
+    // Un champ absent ne remet pas LoL.
+    await leo.call('PATCH', `/challenges/${id}`, { name: 'Autre' })
+    expect((await leo.call('GET', `/challenges/${id}`)).body.game).toBe('tft')
+  })
+
+  test('dit si un compte a déjà joué à TFT', async () => {
+    const leo = await player('leo')
+    const read = async () => (await leo.call('GET', '/tft/accounts')).body[0]
+    expect(await read()).toMatchObject({ tier: null, hasPlayed: false })
+    riot.tftMatchIds.mockResolvedValue(['EUW1_9'])
+    expect(await read()).toMatchObject({ tier: null, hasPlayed: true })
+    riot.tftLeagues.mockRejectedValue(new RiotError(503))
+    expect(await read()).toMatchObject({ hasPlayed: null })
   })
 })

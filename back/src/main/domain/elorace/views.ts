@@ -1,7 +1,12 @@
 import type { Prisma } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
-import { loadRacers } from './racers'
-import { gains, type Played, withMoves } from './ranking'
+import {
+  loadLolRacers,
+  loadTftRacers,
+  type RacerAccount,
+  type TftPlayed,
+} from './racers'
+import { gains, type Played, type Racer, withMoves } from './ranking'
 
 const player = { select: { id: true, displayName: true, avatarUrl: true } }
 
@@ -16,18 +21,41 @@ type FullChallenge = Prisma.ChallengeGetPayload<{
   include: ReturnType<typeof challengeInclude>
 }>
 
-const mostPlayed = (games: Played[]) => {
-  const count = new Map<number, number>()
-  for (const { championId } of games) {
-    count.set(championId, (count.get(championId) ?? 0) + 1)
+/** L'élément le plus fréquent, et combien de fois il revient. */
+const mostOf = <T>(items: T[]) => {
+  const count = new Map<T, number>()
+  for (const item of items) {
+    count.set(item, (count.get(item) ?? 0) + 1)
   }
-  return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+  return [...count].sort((a, b) => b[1] - a[1])[0]
+}
+
+/** L'unité la plus souvent posée en fin de partie, avec sa meilleure version. */
+const mainUnit = (games: TftPlayed[]) => {
+  const boards = games.map(({ units }) => [
+    ...new Set(units.map(({ id }) => id)),
+  ])
+  const [id, count] = mostOf(boards.flat()) ?? []
+  return id && count
+    ? {
+        id,
+        games: count,
+        stars: Math.max(
+          ...games.flatMap(({ units }) =>
+            units.filter((unit) => unit.id === id).map(({ stars }) => stars),
+          ),
+        ),
+      }
+    : null
 }
 
 /** Une ligne par compte dans l'ordre du classement, avec leurs parties comptées et leur courbe. */
-async function playersOf(prisma: PrismaClient, challenge: FullChallenge) {
-  const racers = await loadRacers(prisma, challenge)
+function rowsOf<G extends Played>(
+  challenge: FullChallenge,
+  racers: (Omit<Racer<G>, 'accounts'> & { accounts: RacerAccount<G>[] })[],
+) {
   const rules = {
+    game: challenge.game,
     startsAt: challenge.startsAt.getTime(),
     endsAt: challenge.endsAt.getTime(),
     maxGames: challenge.maxGames,
@@ -42,7 +70,6 @@ async function playersOf(prisma: PrismaClient, challenge: FullChallenge) {
       ...row,
       displayName: user?.user.displayName ?? '',
       avatarUrl: user?.user.avatarUrl ?? null,
-      champion: mostPlayed(row.games),
       account: account
         ? {
             gameName: account.gameName,
@@ -63,9 +90,24 @@ async function playersOf(prisma: PrismaClient, challenge: FullChallenge) {
   })
 }
 
+const playersOf = async (prisma: PrismaClient, challenge: FullChallenge) =>
+  challenge.game === 'tft'
+    ? rowsOf(challenge, await loadTftRacers(prisma, challenge)).map((row) => ({
+        ...row,
+        champion: null,
+        unit: mainUnit(row.games),
+      }))
+    : rowsOf(challenge, await loadLolRacers(prisma, challenge)).map((row) => ({
+        ...row,
+        champion:
+          mostOf(row.games.map(({ championId }) => championId))?.[0] ?? null,
+        unit: null,
+      }))
+
 const headOf = (challenge: FullChallenge, viewerId: string | undefined) => ({
   id: challenge.id,
   name: challenge.name,
+  game: challenge.game,
   startsAt: challenge.startsAt.toISOString(),
   endsAt: challenge.endsAt.toISOString(),
   maxGames: challenge.maxGames,

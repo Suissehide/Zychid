@@ -94,6 +94,7 @@ Sans clé, on ne peut ni lier un compte Riot ni lire les parties. Une clé s'obt
 | --- | --- |
 | `RIOT_KEY_NUZLOL` | Nuzlol |
 | `RIOT_KEY_ELORACE` | Elorace |
+| `RIOT_KEY_TFT` | Elorace pour TFT, facultative : sans elle, la clé d'Elorace sert aussi |
 
 En ligne, Riot demande une clé par site. En local, une seule des deux suffit aux deux sites.
 

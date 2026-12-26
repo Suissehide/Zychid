@@ -2,6 +2,7 @@ import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
 import type { Champions } from '@zychid/riot/champions'
 import type { RiotClient } from '@zychid/riot/client'
+import type { TftSets } from '@zychid/riot/tft'
 import Fastify, { type FastifyServerOptions } from 'fastify'
 import {
   serializerCompiler,
@@ -9,6 +10,7 @@ import {
 } from 'fastify-type-provider-zod'
 
 import type { Config } from '../../application/config'
+import type { RiotClients } from '../../domain/elorace/sources'
 import { Refusal } from '../../domain/errors'
 import type { OAuthClients } from '../../infra/oauth/providers'
 import type { PrismaClient } from '../../infra/orm/prisma'
@@ -26,9 +28,10 @@ export interface Deps {
   prisma: PrismaClient
   oauth: OAuthClients
   champions: Champions
+  tft: TftSets
   /** Absents sans clé d'API. */
   riot?: RiotClient
-  riotElorace?: RiotClient
+  riotElorace?: RiotClients
 }
 
 declare module 'fastify' {

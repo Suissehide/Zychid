@@ -1,6 +1,7 @@
 import { createRiotClient, RiotError } from '@zychid/riot/client'
 import { readGame, readResult } from '@zychid/riot/match'
-import type { Match } from '@zychid/riot/types'
+import { readTftGame } from '@zychid/riot/tft'
+import type { Match, TftMatch } from '@zychid/riot/types'
 
 const person = (participantId: number, championId: number, over = {}) => ({
   participantId,
@@ -107,5 +108,47 @@ describe('client Riot', () => {
       Array.from({ length: 21 }, () => riot.leagues('euw1', 'p1')),
     )
     expect(Date.now() - start).toBeGreaterThanOrEqual(900)
+  })
+})
+
+test('une partie TFT : la place, le trait le plus fourni et les unités les plus équipées', () => {
+  const unit = (character_id: string, tier: number, items: number) => ({
+    character_id,
+    tier,
+    rarity: 1,
+    itemNames: Array.from({ length: items }, () => 'objet'),
+  })
+  const tft: TftMatch = {
+    metadata: { match_id: 'EUW1_1' },
+    info: {
+      queue_id: 1100,
+      game_datetime: 3_000_000,
+      game_length: 2000,
+      tft_set_number: 19,
+      participants: [
+        {
+          puuid: 'moi',
+          placement: 8,
+          level: 7,
+          time_eliminated: 1140.6,
+          traits: [
+            { name: 'Seul', num_units: 1, style: 4, tier_current: 1 },
+            { name: 'Éteint', num_units: 5, style: 0, tier_current: 0 },
+            { name: 'Bastion', num_units: 4, style: 2, tier_current: 2 },
+          ],
+          units: [unit('Ahri', 3, 0), unit('Lux', 2, 3), unit('Vi', 1, 0)],
+        },
+      ],
+    },
+  }
+  expect(readTftGame(tft, 'moi')).toMatchObject({
+    placement: 8,
+    remake: false,
+    set: 19,
+    duration: 1141,
+    traits: [{ id: 'Bastion', units: 4 }, { id: 'Seul' }],
+    units: [{ id: 'Lux' }, { id: 'Ahri' }, { id: 'Vi' }],
+    startedAt: new Date(1_000_000),
+    endedAt: new Date(3_000_000),
   })
 })

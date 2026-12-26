@@ -1,5 +1,6 @@
+import { createCache } from './cache'
+
 const DDRAGON = 'https://ddragon.leagueoflegends.com'
-const TTL = 6 * 60 * 60 * 1000
 
 export interface Champion {
   id: number
@@ -14,8 +15,10 @@ export interface ChampionList {
   champions: Champion[]
 }
 
-const json = async <T>(url: string) => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
+export const json = async <T>(path: string) => {
+  const response = await fetch(`${DDRAGON}${path}`, {
+    signal: AbortSignal.timeout(10_000),
+  })
   if (!response.ok) {
     throw new Error(`Data Dragon a répondu ${response.status}`)
   }
@@ -25,13 +28,10 @@ const json = async <T>(url: string) => {
 type Data = Record<string, { key: string; id: string; name: string }>
 
 async function load(): Promise<ChampionList> {
-  const [version] = await json<[string]>(`${DDRAGON}/api/versions.json`)
+  const [version] = await json<[string]>('/api/versions.json')
   const names = async (locale: string) =>
-    (
-      await json<{ data: Data }>(
-        `${DDRAGON}/cdn/${version}/data/${locale}/champion.json`,
-      )
-    ).data
+    (await json<{ data: Data }>(`/cdn/${version}/data/${locale}/champion.json`))
+      .data
   const [fr, en] = await Promise.all([names('fr_FR'), names('en_US')])
   return {
     version,
@@ -44,30 +44,6 @@ async function load(): Promise<ChampionList> {
   }
 }
 
-/** Relit la liste toutes les 6 heures, et garde l'ancienne si Riot ne répond pas. */
-export function createChampions(read = load) {
-  let cached: { list: ChampionList; at: number } | undefined
-  let pending: Promise<ChampionList> | undefined
-  return () => {
-    if (cached && Date.now() - cached.at < TTL) {
-      return Promise.resolve(cached.list)
-    }
-    pending ??= read()
-      .then((list) => {
-        cached = { list, at: Date.now() }
-        return list
-      })
-      .catch((error) => {
-        if (cached) {
-          return cached.list
-        }
-        throw error
-      })
-      .finally(() => {
-        pending = undefined
-      })
-    return pending
-  }
-}
+export const createChampions = (read = load) => createCache(read)
 
 export type Champions = ReturnType<typeof createChampions>

@@ -16,6 +16,7 @@ import { SESSION } from '../../main/interfaces/http/cookies'
 import { buildServer } from '../../main/interfaces/http/server'
 import { CHAMPIONS } from './champions'
 import { createFakeRiot } from './riot'
+import { TFT_SET } from './tft'
 
 const config = loadConfig()
 if (!new URL(config.databaseUrl).pathname.endsWith('_test')) {
@@ -136,6 +137,7 @@ const testRoutes: FastifyPluginAsyncZod = (app) => {
           riotId: z.string(),
           icon: z.number().optional(),
           rank: rank.nullish(),
+          tftRank: rank.nullish(),
           isDown: z.boolean().optional(),
         }),
       },
@@ -163,6 +165,27 @@ const testRoutes: FastifyPluginAsyncZod = (app) => {
       },
     },
     ({ body: { riotId, ...game } }) => ({ matchId: riot.play(riotId, game) }),
+  )
+
+  /** Une partie TFT, où peuvent se croiser plusieurs joueurs. */
+  app.post(
+    '/tft-games',
+    {
+      schema: {
+        body: z.object({
+          queue: z.number().optional(),
+          set: z.number().optional(),
+          players: z.array(
+            z.object({
+              riotId: z.string(),
+              placement: z.number(),
+              trait: z.string().optional(),
+            }),
+          ),
+        }),
+      },
+    },
+    ({ body }) => ({ matchId: riot.playTft(body) }),
   )
 
   /** L'icône demandée au joueur, qu'il mettrait dans son client LoL. */
@@ -218,6 +241,7 @@ const testRoutes: FastifyPluginAsyncZod = (app) => {
         prisma.$executeRaw`UPDATE "Challenge" SET "startsAt" = "startsAt" - ${shift}::interval, "endsAt" = "endsAt" - ${shift}::interval, "triedAt" = NULL WHERE id = ${id}`,
         prisma.$executeRaw`UPDATE "Participant" SET "joinedAt" = "joinedAt" - ${shift}::interval WHERE "challengeId" = ${id}`,
         prisma.$executeRaw`UPDATE "RankReading" SET at = at - ${shift}::interval WHERE "accountId" = ANY(${accountIds})`,
+        prisma.$executeRaw`UPDATE "TftGame" SET "startedAt" = "startedAt" - ${shift}::interval, "endedAt" = "endedAt" - ${shift}::interval WHERE "accountId" = ANY(${accountIds})`,
         prisma.$executeRaw`UPDATE "RankedGame" SET "startedAt" = "startedAt" - ${shift}::interval, "endedAt" = "endedAt" - ${shift}::interval WHERE "accountId" = ANY(${accountIds})`,
       ])
       return {}
@@ -233,6 +257,7 @@ const app = await buildServer(
     prisma,
     oauth: { discord: fakeOAuth('discord'), google: fakeOAuth('google') },
     champions: () => Promise.resolve(CHAMPIONS),
+    tft: () => Promise.resolve(TFT_SET),
     riot: riot.nuzlol,
     riotElorace: riot.elorace,
   },

@@ -1,5 +1,5 @@
 import { type RiotClient, RiotError } from '@zychid/riot/client'
-import type { Match, Timeline } from '@zychid/riot/types'
+import type { Match, TftMatch, Timeline } from '@zychid/riot/types'
 
 export interface FakeRank {
   tier: string
@@ -18,11 +18,20 @@ export interface Play {
   deaths?: number
 }
 
+/** Une partie TFT : la place de chaque joueur connu, et de quoi composer sa table. */
+export interface TftPlay {
+  queue?: number
+  set?: number
+  players: { riotId: string; placement: number; trait?: string }[]
+}
+
 interface FakeAccount {
   icon: number
   rank: FakeRank | null
   isDown: boolean
   games: { match: Match; timeline: Timeline }[]
+  tftRank: FakeRank | null
+  tftGames: TftMatch[]
 }
 
 const ME = 1
@@ -30,7 +39,19 @@ const ENEMIES = 6
 const START_ICON = 1
 
 /** Le puuid n'est que le Riot ID ; Riot en donne un autre à chaque clé d'API. */
-const nameOf = (puuid: string) => puuid.replace(/^elorace:/, '')
+const nameOf = (puuid: string) => puuid.replace(/^(elorace|tft):/, '')
+
+const leaguesOf = (queueType: string, rank: FakeRank | null) =>
+  rank
+    ? [
+        {
+          queueType,
+          tier: rank.tier,
+          rank: rank.division,
+          leaguePoints: rank.leaguePoints,
+        },
+      ]
+    : []
 
 /** Un Riot en mémoire, piloté par les tests. Un pseudo qui commence par « Inconnu » n'existe pas. */
 export function createFakeRiot() {
@@ -42,6 +63,8 @@ export function createFakeRiot() {
       rank: null,
       isDown: false,
       games: [],
+      tftRank: null,
+      tftGames: [],
     }
     accounts.set(key, found)
     return found
@@ -52,6 +75,15 @@ export function createFakeRiot() {
       throw new RiotError(503)
     }
     return account
+  }
+  const tftGameOf = (id: string) => {
+    const game = [...accounts.values()]
+      .flatMap(({ tftGames }) => tftGames)
+      .find(({ metadata }) => metadata.match_id === id)
+    if (!game) {
+      throw new RiotError(404)
+    }
+    return game
   }
   const gameOf = (id: string) => {
     const game = [...accounts.values()]
@@ -64,7 +96,7 @@ export function createFakeRiot() {
   }
 
   /** Vu par une clé d'API : même jeu, puuid différents. */
-  const clientFor = (prefix: '' | 'elorace:'): RiotClient => {
+  const clientFor = (prefix: '' | 'elorace:' | 'tft:'): RiotClient => {
     const seen = (match: Match): Match => ({
       ...match,
       info: {
@@ -91,16 +123,7 @@ export function createFakeRiot() {
       leagues: (_, puuid) =>
         answer(() => {
           const { rank } = reach(puuid)
-          return rank
-            ? [
-                {
-                  queueType: 'RANKED_SOLO_5x5',
-                  tier: rank.tier,
-                  rank: rank.division,
-                  leaguePoints: rank.leaguePoints,
-                },
-              ]
-            : []
+          return leaguesOf('RANKED_SOLO_5x5', rank)
         }),
       matchIds: (_, puuid, queue) =>
         answer(() =>
@@ -110,6 +133,26 @@ export function createFakeRiot() {
         ),
       match: (_, id) => answer(() => seen(gameOf(id).match)),
       timeline: (_, id) => answer(() => gameOf(id).timeline),
+      tftLeagues: (_, puuid) =>
+        answer(() => leaguesOf('RANKED_TFT', reach(puuid).tftRank)),
+      tftMatchIds: (_, puuid) =>
+        answer(() =>
+          reach(puuid).tftGames.map(({ metadata }) => metadata.match_id),
+        ),
+      tftMatch: (_, id) =>
+        answer(() => {
+          const { metadata, info } = tftGameOf(id)
+          return {
+            metadata,
+            info: {
+              ...info,
+              participants: info.participants.map((one) => ({
+                ...one,
+                puuid: `${prefix}${one.puuid}`,
+              })),
+            },
+          }
+        }),
     }
   }
 
@@ -182,5 +225,62 @@ export function createFakeRiot() {
     return matchId
   }
 
-  return { get, play, nuzlol: clientFor(''), elorace: clientFor('elorace:') }
+  const playTft = ({ queue = 1100, set = 19, players }: TftPlay) => {
+    count += 1
+    const now = Date.now()
+    const match: TftMatch = {
+      metadata: { match_id: `EUW1_${count}` },
+      info: {
+        queue_id: queue,
+        gameCreation: now - 2,
+        game_datetime: now - 1,
+        game_length: 0,
+        tft_set_number: set,
+        participants: players.map(({ riotId, placement, trait }) => ({
+          puuid: riotId.toLowerCase(),
+          placement,
+          level: 8,
+          time_eliminated: 2100,
+          traits: [
+            { name: 'TFT19_Duelist', num_units: 2, style: 1, tier_current: 1 },
+            {
+              name: trait ?? 'TFT19_Bastion',
+              num_units: 6,
+              style: 3,
+              tier_current: 2,
+            },
+            { name: 'TFT19_Arcanist', num_units: 1, style: 0, tier_current: 0 },
+          ],
+          units: [
+            {
+              character_id: 'TFT19_Lux',
+              tier: 2,
+              rarity: 2,
+              itemNames: ['a'],
+            },
+            {
+              character_id: 'TFT19_Garen',
+              tier: 3,
+              rarity: 1,
+              itemNames: ['a', 'b', 'c'],
+            },
+            { character_id: 'TFT19_Ahri', tier: 1, rarity: 4 },
+          ],
+        })),
+      },
+    }
+    for (const { riotId } of players) {
+      get(riotId).tftGames.push(match)
+    }
+    return match.metadata.match_id
+  }
+
+  const elorace = clientFor('elorace:')
+  return {
+    get,
+    play,
+    playTft,
+    nuzlol: clientFor(''),
+    elorace: { lol: elorace, tft: clientFor('tft:') },
+  }
 }

@@ -29,6 +29,7 @@ services:
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
       - RIOT_KEY_NUZLOL=${RIOT_KEY_NUZLOL:-}
       - RIOT_KEY_ELORACE=${RIOT_KEY_ELORACE:-}
+      - RIOT_KEY_TFT=${RIOT_KEY_TFT:-}
     logging: *logging
     depends_on:
       postgres:

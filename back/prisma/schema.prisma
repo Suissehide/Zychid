@@ -70,6 +70,8 @@ model RiotAccount {
   puuid        String             @unique
   /// Le même compte, vu par la clé d'Elorace.
   puuidElorace String?            @unique
+  /// Le même compte, vu par la clé de TFT.
+  puuidTft     String?            @unique
   gameName     String
   tagLine      String
   region       String
@@ -81,6 +83,7 @@ model RiotAccount {
   runs         RunAccount[]
   challenges   ChallengeAccount[]
   rankedGames  RankedGame[]
+  tftGames     TftGame[]
   rankReadings RankReading[]
 
   @@index([userId])
@@ -193,7 +196,12 @@ model RunGame {
   @@index([runId, endedAt])
 }
 
-/// Partie classée d'un compte, lue pour Elorace et partagée entre ses défis.
+enum Game {
+  lol
+  tft
+}
+
+/// Partie classée de LoL d'un compte, lue pour Elorace et partagée entre ses défis.
 model RankedGame {
   accountId  String
   matchId    String
@@ -215,9 +223,33 @@ model RankedGame {
   @@index([accountId, endedAt])
 }
 
+/// Partie classée de TFT d'un compte, partagée entre ses défis.
+model TftGame {
+  accountId String
+  matchId   String
+  account   RiotAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// De 1 à 8.
+  placement Int
+  remake    Boolean
+  level     Int
+  set       Int
+  /// Secondes jusqu'à l'élimination du joueur.
+  duration  Int
+  /// TftTrait[] actifs, le principal d'abord.
+  traits    Json
+  /// TftUnit[], les plus importantes d'abord.
+  units     Json
+  startedAt DateTime
+  endedAt   DateTime
+
+  @@id([accountId, matchId])
+  @@index([accountId, endedAt])
+}
+
 /// Rang d'un compte à un moment donné : Riot ne donne que le rang actuel.
 model RankReading {
   accountId    String
+  game         Game        @default(lol)
   at           DateTime
   account      RiotAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
   /// Vide tant que le compte n'est pas classé.
@@ -225,7 +257,7 @@ model RankReading {
   division     String?
   leaguePoints Int?
 
-  @@id([accountId, at])
+  @@id([accountId, game, at])
 }
 
 enum RankBy {
@@ -236,6 +268,7 @@ enum RankBy {
 model Challenge {
   id              String        @id @default(uuid())
   name            String
+  game            Game          @default(lol)
   startsAt        DateTime
   endsAt          DateTime
   maxGames        Int

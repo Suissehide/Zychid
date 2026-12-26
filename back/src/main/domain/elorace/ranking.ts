@@ -12,36 +12,35 @@ export interface Reading extends Rank {
 
 export interface Played {
   matchId: string
-  championId: number
+  /** Sur TFT, un top 4. */
   win: boolean
   remake: boolean
-  kills: number
-  deaths: number
-  assists: number
-  cs: number
-  vision: number
   duration: number
-  teamId: number
   startedAt: number
   endedAt: number
+  /** Sur TFT, de 1 à 8. */
+  placement?: number
+  /** Sur TFT : chaque nouveau set fait baisser tous les rangs. */
+  set?: number
 }
 
 /** Lectures et parties de la plus ancienne à la plus récente. */
-interface Account {
+interface Account<G extends Played> {
   id: string
   readings: Reading[]
-  games: Played[]
+  games: G[]
 }
 
-export interface Racer {
+export interface Racer<G extends Played = Played> {
   id: string
   joinedAt: number
-  accounts: Account[]
+  accounts: Account<G>[]
 }
 
 export type RankBy = 'final' | 'progress'
 
 export interface Rules {
+  game: 'lol' | 'tft'
   startsAt: number
   endsAt: number
   maxGames: number
@@ -116,11 +115,19 @@ const byNumber = (a: number | null, b: number | null) =>
     ? 0
     : (b ?? Number.NEGATIVE_INFINITY) - (a ?? Number.NEGATIVE_INFINITY)
 
+/** Place moyenne, vide sur LoL ou tant que rien n'est joué. */
+const averageOf = (games: Played[]) => {
+  const places = games.flatMap(({ placement }) => placement ?? [])
+  return places.length
+    ? places.reduce((sum, one) => sum + one, 0) / places.length
+    : null
+}
+
 /** La course d'un compte : ses parties, son rang et son maximum à lui. */
-const raceOf = (
+const raceOf = <G extends Played>(
   rules: Rules,
-  { id: userId, joinedAt }: Racer,
-  account: Account,
+  { id: userId, joinedAt }: Racer<G>,
+  account: Account<G>,
   now: number,
 ) => {
   const { id, readings } = account
@@ -158,13 +165,17 @@ const raceOf = (
     games,
     wins,
     losses: games.length - wins,
+    average: averageOf(games),
     streak: streakOf(games),
     isFull,
   }
 }
 
 /** Un joueur sans compte garde une ligne vide, pour qu'on le voie encore. */
-const accountsOf = ({ id, accounts }: Racer): Account[] =>
+const accountsOf = <G extends Played>({
+  id,
+  accounts,
+}: Racer<G>): Account<G>[] =>
   accounts.length ? accounts : [{ id, readings: [], games: [] }]
 
 type Race = ReturnType<typeof raceOf>
@@ -172,12 +183,21 @@ type Race = ReturnType<typeof raceOf>
 const winrate = ({ wins, games }: Race) =>
   games.length ? wins / games.length : 0
 
-/** Classement des comptes à un moment donné. À égalité, le winrate, puis la même place. */
-export function standings(rules: Rules, racers: Racer[], now: number) {
+/** Classement des comptes à un moment donné. À égalité, le winrate ou la place moyenne, puis la même place. */
+export function standings<G extends Played>(
+  rules: Rules,
+  racers: Racer<G>[],
+  now: number,
+) {
+  // La plus petite place moyenne gagne ; sans partie, on passe derrière.
+  const tiebreak = (race: Race) =>
+    rules.game === 'tft'
+      ? -(race.average ?? Number.POSITIVE_INFINITY)
+      : winrate(race)
   const value = (race: Race) =>
     rules.rankBy === 'final' ? race.points : race.gain
   const compare = (a: Race, b: Race) =>
-    byNumber(value(a), value(b)) || winrate(b) - winrate(a)
+    byNumber(value(a), value(b)) || byNumber(tiebreak(a), tiebreak(b))
   const races = racers
     .flatMap((racer) =>
       accountsOf(racer).map((account) => raceOf(rules, racer, account, now)),
@@ -193,7 +213,11 @@ export function standings(rules: Rules, racers: Racer[], now: number) {
 }
 
 /** Le classement, et les places gagnées ou perdues depuis la veille. */
-export function withMoves(rules: Rules, racers: Racer[], now: number) {
+export function withMoves<G extends Played>(
+  rules: Rules,
+  racers: Racer<G>[],
+  now: number,
+) {
   const at = Math.min(now, rules.endsAt)
   const before = new Map(
     standings(rules, racers, Math.max(rules.startsAt, at - DAY_MS)).map(
@@ -218,9 +242,18 @@ export function gains(readings: Reading[], games: Played[]) {
         )
       : []
     const [only] = between
+    const last = only && games[games.indexOf(only) - 1]
+    // La baisse des rangs d'un nouveau set n'est pas une perte de LP.
+    const isReset = last && last.set !== only.set
     const points = pointsOf(after)
     const previous = before ? pointsOf(before) : null
-    if (only && between.length === 1 && points !== null && previous !== null) {
+    if (
+      only &&
+      !isReset &&
+      between.length === 1 &&
+      points !== null &&
+      previous !== null
+    ) {
       found.set(only.matchId, points - previous)
     }
   }

@@ -1,5 +1,6 @@
 import { createChampions } from '@zychid/riot/champions'
 import { createRiotClient } from '@zychid/riot/client'
+import { createTftSet } from '@zychid/riot/tft'
 
 import { loadConfig } from './application/config'
 import { syncOpenChallenges } from './domain/elorace/sync'
@@ -15,13 +16,15 @@ const nuzlolKey = client(config.riotKey)
 const eloraceKey = client(config.riotKeyElorace)
 // Riot demande une clé par site ; en développement, une seule sert aux deux.
 const riot = nuzlolKey ?? eloraceKey
-const riotElorace = eloraceKey ?? nuzlolKey
+const lol = eloraceKey ?? nuzlolKey
+const riotElorace = lol && { lol, tft: client(config.riotKeyTft) ?? lol }
 const app = await buildServer(
   {
     config,
     prisma,
     oauth: createOAuthClients(config.providers),
     champions: createChampions(),
+    tft: createTftSet(),
     riot,
     riotElorace,
   },

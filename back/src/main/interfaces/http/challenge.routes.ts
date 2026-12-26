@@ -9,6 +9,7 @@ import {
   removePlayer,
   renewInvite,
 } from '../../domain/elorace/challenges'
+import { readTftAccounts } from '../../domain/elorace/sources'
 import { refreshChallenge } from '../../domain/elorace/sync'
 import {
   canSee,
@@ -27,12 +28,16 @@ const accountIds = z.array(z.uuid()).min(1).max(10)
 const date = z.iso.datetime({ offset: true }).transform((day) => new Date(day))
 const body = z.object({
   name: z.string().trim().min(1).max(32),
+  game: z.enum(['lol', 'tft']).default('lol'),
   startsAt: date,
   endsAt: date,
   maxGames: z.int().min(1).max(1000),
   rankBy: z.enum(['final', 'progress']),
   isPublic: z.boolean(),
 })
+
+/** Sans valeur par défaut : un champ absent ne change rien. */
+const changes = body.extend({ game: z.enum(['lol', 'tft']) }).partial()
 
 /** Un défi que ce visiteur a le droit de voir. */
 const findVisible = async (
@@ -84,6 +89,7 @@ export const publicChallengeRoutes =
         )
         return {
           name: challenge.name,
+          game: challenge.game,
           owner: challenge.owner,
           startsAt: challenge.startsAt.toISOString(),
           endsAt: challenge.endsAt.toISOString(),
@@ -101,7 +107,7 @@ export const publicChallengeRoutes =
   }
 
 export const challengeRoutes =
-  ({ prisma, riotElorace: riot }: Deps): FastifyPluginAsyncZod =>
+  ({ prisma, riotElorace: clients }: Deps): FastifyPluginAsyncZod =>
   (app) => {
     app.get('/challenges', async (request) => {
       const userId = request.user.id
@@ -122,6 +128,13 @@ export const challengeRoutes =
       )
     })
 
+    /** Chaque appel interroge Riot : limité par adresse. */
+    app.get(
+      '/tft/accounts',
+      { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+      (request) => readTftAccounts(prisma, clients, request.user.id),
+    )
+
     app.post(
       '/challenges',
       { schema: { body: body.extend({ accountIds }) } },
@@ -129,16 +142,16 @@ export const challengeRoutes =
         const { id } = request.user
         return reply
           .code(201)
-          .send(await createChallenge(prisma, riot, id, request.body))
+          .send(await createChallenge(prisma, clients, id, request.body))
       },
     )
 
     app.patch(
       '/challenges/:id',
-      { schema: { params, body: body.partial() } },
+      { schema: { params, body: changes } },
       async (request, reply) => {
         const { id } = request.params
-        await editChallenge(prisma, id, request.user.id, request.body)
+        await editChallenge(prisma, clients, id, request.user.id, request.body)
         return reply.code(204).send()
       },
     )
@@ -187,10 +200,10 @@ export const challengeRoutes =
         if (!challenge.participants.some((one) => one.userId === userId)) {
           throw new Refusal(403, 'defi')
         }
-        if (!riot) {
+        if (!clients) {
           throw new Refusal(503, 'riot')
         }
-        await refreshChallenge(prisma, riot, challenge, (error) =>
+        await refreshChallenge(prisma, clients, challenge, (error) =>
           request.log.warn(error),
         )
         return toChallengePage(
@@ -232,7 +245,7 @@ export const challengeRoutes =
       (request) =>
         joinChallenge(
           prisma,
-          riot,
+          clients,
           request.user.id,
           request.params.code,
           request.body.accountIds,
