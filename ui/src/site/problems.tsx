@@ -7,6 +7,7 @@ import { ApiError, queryClient } from './api'
 import { HEROES, useChampions } from './champions'
 import { useLanguage } from './language'
 import { Page } from './page'
+import { useTitle } from './title'
 
 function Notice({
   title,
@@ -19,6 +20,7 @@ function Notice({
 }) {
   const { t } = useLanguage()
   const { art } = useChampions()
+  useTitle(title)
   return (
     <Versus
       className="items-start"

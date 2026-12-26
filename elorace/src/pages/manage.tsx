@@ -8,6 +8,7 @@ import { api, refresh } from '@zychid/ui/site/api'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
 import { useRankName } from '@zychid/ui/site/riot-account'
+import { useTitle } from '@zychid/ui/site/title'
 import { Pencil, RefreshCw, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 
@@ -21,6 +22,8 @@ import { useLanguage } from '../i18n'
 
 export function ManagePage({ id }: { id: string }) {
   const { data, error } = useQuery(queries.challenge(id))
+  const { t } = useLanguage()
+  useTitle(data && t.manage.title)
   if (error) {
     return <Problem error={error} />
   }

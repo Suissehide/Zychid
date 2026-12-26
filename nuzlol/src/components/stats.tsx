@@ -34,7 +34,9 @@ export function Stats({ run }: { run: Run }) {
     <div className="flex flex-col gap-10 lg:gap-15">
       <Totals stats={stats} />
       <StatSection title={t.stats.byGame}>
-        <ByGame stats={stats} />
+        <div className="flex flex-col gap-3.5 [--chart:130px] lg:[--chart:185px]">
+          <ByGame stats={stats} />
+        </div>
       </StatSection>
       <StatSection title={t.stats.champions}>
         <Champions stats={stats} />
@@ -111,6 +113,12 @@ function Totals({ stats }: { stats: RunStats }) {
   )
 }
 
+const scrollToEnd = (list: HTMLOListElement | null) => {
+  if (list) {
+    list.scrollLeft = list.scrollWidth
+  }
+}
+
 function ByGame({ stats }: { stats: RunStats }) {
   const { t } = useLanguage()
   const { name, tile } = useChampions()
@@ -121,17 +129,80 @@ function ByGame({ stats }: { stats: RunStats }) {
   const height = (value: number) => ({
     height: `calc(var(--chart) * ${value / highest})`,
   })
+  const bars = 'flex h-[calc(var(--chart)+6px)] w-full flex-col justify-end'
+  const figure = 'num text-[18px] leading-6 lg:text-[22px] lg:leading-7'
   return (
     <>
-      <div className="flex flex-wrap gap-x-6 gap-y-1 font-semibold text-sm">
-        <span className="flex items-center gap-1.5">
-          <span className="size-3.5 bg-ink" />
-          {t.stats.kills}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-3.5 border-2 border-ink" />
-          {t.stats.assists}
-        </span>
+      <div className="flex gap-2 lg:gap-4">
+        {/* Le nom des deux lignes de chiffres, avec leur dessin dans la barre. */}
+        <div aria-hidden className="shrink-0 font-semibold text-sm">
+          <div className="h-[calc(var(--chart)+6px)]" />
+          <span className="flex h-6 items-center gap-1.5 lg:h-7">
+            <span className="size-3 border-2 border-ink" />
+            {t.stats.assists}
+          </span>
+          <span className="flex h-6 items-center gap-1.5 lg:h-7">
+            <span className="size-3 bg-ink" />
+            {t.stats.kills}
+          </span>
+        </div>
+        <ol
+          aria-label={t.stats.byGame}
+          className="m-0 flex min-w-0 flex-1 list-none gap-[3px] overflow-x-auto p-0 lg:gap-4"
+          // Un long run dépasse du téléphone : on arrive sur les dernières parties.
+          ref={scrollToEnd}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: pour défiler au clavier.
+          tabIndex={0}
+        >
+          {stats.games.map((game) => {
+            const text = t.stats.gameBar(
+              game.number ?? 0,
+              name(game.championId),
+              game.win ? t.game.win : t.game.loss,
+              `${game.kills}/${game.deaths}/${game.assists}`,
+            )
+            return (
+              <li
+                aria-label={text}
+                className={`flex min-w-6 max-w-24 flex-1 flex-col items-center ${game.win ? 'text-win' : 'text-loss'}`}
+                key={game.matchId}
+                title={text}
+              >
+                <span aria-hidden className={bars}>
+                  {game.assists > 0 && (
+                    <span
+                      className="mb-0.5 shrink-0 border-2 border-current"
+                      style={height(game.assists)}
+                    />
+                  )}
+                  <span
+                    className="shrink-0 bg-current"
+                    style={height(game.kills)}
+                  />
+                </span>
+                <span aria-hidden className={figure}>
+                  {game.assists}
+                </span>
+                <span aria-hidden className={`${figure} text-ink`}>
+                  {game.kills}
+                </span>
+                <ChampionImage
+                  className="mt-1.5 aspect-square w-full max-w-10"
+                  name={name(game.championId)}
+                  src={tile(game.championId)}
+                />
+                <span
+                  aria-hidden
+                  className="num mt-1 text-[16px] text-muted leading-5"
+                >
+                  {game.number}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      </div>
+      <div className="flex flex-wrap gap-x-6 gap-y-1">
         <Note className="text-win" icon={Flag}>
           {t.game.win}
         </Note>
@@ -139,45 +210,6 @@ function ByGame({ stats }: { stats: RunStats }) {
           {t.game.loss}
         </Note>
       </div>
-      <ol className="m-0 flex list-none gap-1 overflow-x-auto p-0 [--chart:130px] lg:gap-4 lg:[--chart:185px]">
-        {stats.games.map((game) => (
-          <li
-            aria-label={t.stats.gameBar(
-              game.number ?? 0,
-              name(game.championId),
-              game.win ? t.game.win : t.game.loss,
-              `${game.kills}/${game.deaths}/${game.assists}`,
-            )}
-            className={`flex min-w-5 max-w-24 flex-1 flex-col items-center justify-end ${game.win ? 'text-win' : 'text-loss'}`}
-            key={game.matchId}
-          >
-            <span aria-hidden className="num text-[20px] text-ink leading-6">
-              {game.kills + game.assists}
-            </span>
-            {game.assists > 0 && (
-              <span
-                className="mb-0.5 w-full shrink-0 border-2 border-current"
-                style={height(game.assists)}
-              />
-            )}
-            <span
-              className="w-full shrink-0 bg-current"
-              style={height(game.kills)}
-            />
-            <ChampionImage
-              className="mt-2 aspect-square w-full max-w-10"
-              name={name(game.championId)}
-              src={tile(game.championId)}
-            />
-            <span
-              aria-hidden
-              className="num mt-1 text-[16px] text-muted leading-5"
-            >
-              {game.number}
-            </span>
-          </li>
-        ))}
-      </ol>
     </>
   )
 }
@@ -205,7 +237,7 @@ function Champions({ stats }: { stats: RunStats }) {
                 className="py-2 pr-3 font-semibold first:pl-5"
                 key={key}
                 scope="col"
-                style={{ width: `${[20, 10, 24, 17, 9, 10, 10][index]}%` }}
+                style={{ width: `${[20, 8, 24, 21, 8, 10, 9][index]}%` }}
               >
                 {label}
               </th>
@@ -227,10 +259,10 @@ function Champions({ stats }: { stats: RunStats }) {
                 </span>
               </th>
               <td>{one.games}</td>
-              <td className="pr-3">
+              <td className="pr-6">
                 <span className="flex items-center gap-3">
                   <Bar className="bg-win" part={one.winrate} />
-                  <span className="w-[62px]">{percent(one.winrate)}</span>
+                  <span className="shrink-0">{percent(one.winrate)}</span>
                 </span>
               </td>
               <td>

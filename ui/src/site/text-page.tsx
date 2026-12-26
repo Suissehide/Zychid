@@ -1,6 +1,7 @@
 import { PageTitle } from '../layout'
 import { useLanguage } from './language'
 import { Page } from './page'
+import { useTitle } from './title'
 
 type Section = readonly [title: string, text: string]
 
@@ -15,6 +16,7 @@ export function TextPage({
   sections: readonly Section[]
 }) {
   const { t } = useLanguage()
+  useTitle(title)
   return (
     <Page>
       <div className="flex flex-col gap-3">

@@ -81,10 +81,10 @@ test('ouvrir une invitation collée depuis la liste vide', async ({
   await page.getByRole('button', { name: /lien/ }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('textbox').fill('pas un lien !')
-  await dialog.getByRole('button').click()
+  await dialog.getByRole('button', { name: 'Ouvrir' }).click()
   await expect(dialog.getByRole('alert')).toBeVisible()
   await dialog.getByRole('textbox').fill(link)
-  await dialog.getByRole('button').click()
+  await dialog.getByRole('button', { name: 'Ouvrir' }).click()
   await expect(page).toHaveURL(link)
 })
 

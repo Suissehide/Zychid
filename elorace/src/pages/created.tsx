@@ -5,6 +5,7 @@ import { Versus } from '@zychid/ui/champion'
 import { Note } from '@zychid/ui/data'
 import { HEROES, useChampions } from '@zychid/ui/site/champions'
 import { Loading, Problem } from '@zychid/ui/site/problems'
+import { useTitle } from '@zychid/ui/site/title'
 import { ArrowRight, CircleCheck } from 'lucide-react'
 
 import { queries } from '../api'
@@ -17,6 +18,7 @@ export function CreatedPage({ id }: { id: string }) {
   const { t } = useLanguage()
   const { art } = useChampions()
   const { data, error } = useQuery(queries.challenge(id))
+  useTitle(data?.name)
   if (error) {
     return <Problem error={error} />
   }

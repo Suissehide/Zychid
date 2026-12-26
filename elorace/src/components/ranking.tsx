@@ -490,6 +490,10 @@ function Details({
   )
 }
 
+/** Sur téléphone, un pseudo long rapetisse avant d'être coupé. */
+const nameSize = ({ displayName }: Line) =>
+  displayName.length > 6 ? 'text-[20px]' : 'text-[28px]'
+
 function MobileRow({
   game,
   row,
@@ -528,12 +532,7 @@ function MobileRow({
               className={
                 isCrowded
                   ? 'truncate font-bold text-nav'
-                  : cn(
-                      'display truncate leading-[30px]',
-                      row.displayName.length > 6
-                        ? 'text-[20px]'
-                        : 'text-[28px]',
-                    )
+                  : cn('display truncate leading-[30px]', nameSize(row))
               }
             >
               {row.displayName}
@@ -559,8 +558,13 @@ function MobileRow({
                 : t.games(row.played)}
             </span>
           </span>
-          {row.gain !== null && !(isFresh || isCrowded) && (
-            <span className="num w-11 shrink-0 text-right text-[20px]">
+          {row.gain !== null && !isFresh && (
+            <span
+              className={cn(
+                'num w-11 shrink-0 text-right text-[20px]',
+                isCrowded && 'max-[359px]:hidden',
+              )}
+            >
               {signed(row.gain)}
             </span>
           )}

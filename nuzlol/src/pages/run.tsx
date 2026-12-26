@@ -10,6 +10,7 @@ import { useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
 import { useShare } from '@zychid/ui/site/share'
+import { useTitle } from '@zychid/ui/site/title'
 import {
   ArrowRight,
   ChartColumn,
@@ -52,6 +53,7 @@ export function RunPage({
   champion?: number
 }) {
   const { data, error } = useQuery(queries.run(id))
+  useTitle(data?.name)
   if (error && !data) {
     return <Problem error={error} />
   }
@@ -178,7 +180,7 @@ function Tabs({ run, tab }: { run: Run; tab?: RunTab }) {
   return (
     <nav
       aria-label={t.tabs.label}
-      className="flex gap-6 border-line border-b-2 max-lg:justify-between"
+      className="flex gap-3 overflow-x-auto border-line border-b-2 max-lg:justify-between sm:gap-6"
     >
       {tabs.map(([label, value]) => (
         <Link

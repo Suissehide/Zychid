@@ -77,7 +77,7 @@ function AccountRank({ tier, division, leaguePoints }: Partial<Ranked>) {
     leaguePoints: leaguePoints ?? null,
   }
   return (
-    <>
+    <span className="flex items-center gap-3 max-sm:order-last max-sm:w-full max-sm:pl-[60px]">
       <RankCrest tier={tier} />
       <span className="flex flex-col">
         <span className="num text-[22px] leading-6">{rankName(rank)}</span>
@@ -87,7 +87,7 @@ function AccountRank({ tier, division, leaguePoints }: Partial<Ranked>) {
           </span>
         )}
       </span>
-    </>
+    </span>
   )
 }
 
@@ -102,7 +102,7 @@ export function AccountRow({
 }) {
   const { t } = useLanguage()
   return (
-    <div className="flex items-center gap-3 bg-surface px-3.5 py-3">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-surface px-3.5 py-3 sm:flex-nowrap">
       <Avatar name={account.gameName} size={48} />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="font-bold [overflow-wrap:anywhere]">

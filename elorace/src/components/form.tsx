@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@zychid/ui/button'
 import { Banner } from '@zychid/ui/feedback'
-import { Checkbox, ChoiceCards, TextField } from '@zychid/ui/field'
+import { Checkbox, ChoiceCards, focusError, TextField } from '@zychid/ui/field'
 import type { RiotAccount } from '@zychid/ui/site/api'
 import { useRankName } from '@zychid/ui/site/riot-account'
 import { Lock } from 'lucide-react'
@@ -72,7 +72,7 @@ export function AccountChoice({
   const { t } = useLanguage()
   const ranks = useRanks(game, accounts)
   return (
-    <fieldset className="m-0 border-0 p-0">
+    <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="mb-1 p-0 font-bold text-sm">{t.form.accounts}</legend>
       {accounts.map((account) => (
         <Checkbox
@@ -264,10 +264,11 @@ export function ChallengeForm({
   const max = Number(maxGames)
   const errors = useErrors({ name, startsAt, endsAt, max })
   const accountsError = accounts && accountIds.length === 0
-  const send = (event: FormEvent) => {
+  const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setTried(true)
     if (accountsError || Object.values(errors).some(Boolean)) {
+      focusError(event.currentTarget)
       return
     }
     onSubmit(
