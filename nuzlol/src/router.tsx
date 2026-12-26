@@ -15,8 +15,9 @@ import { InvitePage } from './pages/invite'
 import { LinkPage } from './pages/link'
 import { LoginPage } from './pages/login'
 import { Loading, Missing, Problem } from './pages/problems'
+import { RoulettePage } from './pages/roulette'
 import { RulesPage } from './pages/rules'
-import { RunPage } from './pages/run'
+import { RunPage, type RunTab } from './pages/run'
 import { RunsPage } from './pages/runs'
 import { PrivacyPage, TermsPage } from './pages/texts'
 import { Shell } from './shell'
@@ -84,8 +85,27 @@ const privacy = createRoute({
 const run = createRoute({
   getParentRoute: () => root,
   path: '/runs/$runId',
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { onglet?: RunTab; champion?: number } => ({
+    onglet:
+      search.onglet === 'stats' || search.onglet === 'stockage'
+        ? search.onglet
+        : undefined,
+    champion: Number(search.champion) || undefined,
+  }),
   component: function OneRun() {
-    return <RunPage id={run.useParams().runId} />
+    const { onglet, champion } = run.useSearch()
+    return (
+      <RunPage champion={champion} id={run.useParams().runId} onglet={onglet} />
+    )
+  },
+})
+const roulette = createRoute({
+  getParentRoute: () => root,
+  path: '/runs/$runId/roulette/$matchId',
+  component: function OneRoulette() {
+    return <RoulettePage {...roulette.useParams()} />
   },
 })
 const group = createRoute({
@@ -139,6 +159,7 @@ export const router = createRouter({
     terms,
     privacy,
     run,
+    roulette,
     group,
     invite,
     members.addChildren([runs, groups, create, account, link]),

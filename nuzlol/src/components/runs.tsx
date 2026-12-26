@@ -7,7 +7,7 @@ import { Flag, X } from 'lucide-react'
 import type { RunCard as Card } from '../api'
 import { useChampions } from '../champions'
 import { useLanguage } from '../i18n'
-import { byUrgency, portraitState, useStatus } from './team'
+import { aliveCount, byUrgency, portraitState, useStatus } from './team'
 
 const SHOWN = 6
 
@@ -24,7 +24,7 @@ export function Figures({
   run,
   size,
 }: {
-  run: Pick<Card, 'wins' | 'captures' | 'team'>
+  run: Pick<Card, 'wins' | 'captures' | 'team' | 'storage'>
   size?: 'sm' | 'md' | 'page' | 'lg'
 }) {
   const { t } = useLanguage()
@@ -37,9 +37,9 @@ export function Figures({
         value={run.captures}
       />
       <KeyFigure
-        label={t.alive(run.team.length)}
+        label={t.alive(aliveCount(run))}
         size={size}
-        value={run.team.length}
+        value={aliveCount(run)}
       />
     </>
   )
@@ -61,7 +61,7 @@ function Portraits({ run }: { run: Card }) {
     : byUrgency(run.team).map((one) => ({
         ...one,
         state: portraitState(one),
-        text: status(one, run.team.length === 1).text,
+        text: status(one, aliveCount(run) === 1).text,
       }))
   const rest = portraits.length - SHOWN
   return (

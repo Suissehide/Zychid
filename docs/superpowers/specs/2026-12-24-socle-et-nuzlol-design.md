@@ -67,31 +67,26 @@ Chaque site appelle son API sur sa propre adresse (`/api`). La session est un co
 Le joueur crée un run : nom, comptes Riot, files comptées (SoloQ, Flex, normale draft, une ou plusieurs), capture sur les kills ou sur les assistances, public ou privé. Les parties commencées après la création comptent, dans l'ordre de leur fin.
 
 1. **Départ** : cinq champions différents tirés au hasard parmi tous. On suppose que le joueur les possède tous.
-2. **Victoire** : un champion tiré au hasard parmi ceux que le joueur a tués dans la partie, ou aidé à tuer selon l'option du run, rejoint son équipe. Les champions déjà vivants, morts ou partis sont exclus du tirage. S'il n'en reste aucun, pas de capture.
-3. **Défaite** : le champion joué meurt définitivement.
-4. **Remake** : ignoré.
-5. **Champion hors de l'équipe, ou verrouillé** : une défaite tue un champion vivant au hasard, une victoire ne rapporte rien.
-6. **Fin** : plus aucun champion vivant. Le but est d'aller le plus loin possible.
-7. **Énergie et loyauté** : voir ci-dessous.
+2. **Roulette** : une partie sur trois en moyenne la met en jeu, et le run l'annonce avant la partie. En cas de victoire, le gagnant est tiré au hasard parmi les champions que le joueur a tués, ou aidé à tuer selon l'option du run. Les champions déjà vivants, morts ou partis sont exclus. S'il n'en reste aucun, la roulette est vide. Le serveur tire le gagnant tout de suite et le garde caché jusqu'à ce que le joueur lance la roulette.
+3. **Équipe et stockage** : l'équipe compte cinq champions au plus, les suivants vont au stockage. Leurs jauges y sont en pause et ils ne peuvent pas être joués. Le joueur échange librement ; un échange fait pendant une partie compte pour la suivante.
+4. **Défaite** : le champion joué meurt définitivement.
+5. **Remake** : ignoré.
+6. **Champion hors de l'équipe, ou verrouillé** : une défaite tue un champion vivant au hasard, stockage compris, une victoire ne rapporte rien.
+7. **Fin** : plus aucun champion vivant, ni dans l'équipe ni au stockage. Le but est d'aller le plus loin possible.
+8. **Énergie et loyauté** : voir ci-dessous.
 
 ### Jauges
 
 - **Énergie** : 5 points. Chaque partie jouée avec le champion en retire 1. Elle revient à 5 dès qu'on joue un autre champion. À 0, le champion est verrouillé pendant 2 parties, puis revient à 5. Une défaite le tuant de toute façon, le verrou arrive après 5 victoires d'affilée avec lui.
 - **Loyauté** : 10 points. Une partie jouée avec le champion la remet à 10. Chaque partie jouée avec un autre lui retire 1 point. À 0, il part définitivement.
 - **Dernier vivant** : il ne perd pas d'énergie, et un verrou en cours est levé.
-- **Champion verrouillé joué quand même** : ses jauges ne bougent pas, et la règle 5 s'applique.
+- **Champion verrouillé joué quand même** : ses jauges ne bougent pas, et la règle 6 s'applique.
 - **Champion capturé** : il arrive avec 10 de loyauté et 5 d'énergie.
-- **Ordre dans une partie** : jauges et départs, puis résultat (mort ou capture), puis fin du run.
+- **Ordre dans une partie** : jauges et départs, puis résultat (mort ou roulette), puis fin du run.
 
 ### Durée attendue
 
-Simulation de 3 000 runs par cas, avec ces règles et un joueur qui fait toujours jouer le champion le moins loyal :
-
-| Taux de victoire | Durée médiane, capture dans 90 % des victoires | Durée médiane, capture dans 60 % des victoires |
-| --- | --- | --- |
-| 45 % | 21 parties | 14 parties |
-| 50 % | 37 parties | 18 parties |
-| 55 % | 80 parties | 26 parties |
+À 50 % de victoires, la simulation donne une durée médiane de 12 parties. C'est nettement moins qu'avec une capture possible à chaque victoire (18 à 37 parties). Le réglage est `ROULETTE_ODDS`, dans `back/src/main/domain/nuzlol/engine.ts`.
 
 ### Classement entre amis
 
@@ -108,7 +103,7 @@ Un groupe réunit plusieurs runs par lien d'invitation. Ordre : nombre de victoi
 
 ## Écrans de Nuzlol
 
-Accueil et règles, connexion, comptes Riot, mes runs, création d'un run, page d'un run (équipe vivante avec jauges, cimetière, historique des parties), groupe et classement, mentions légales.
+Accueil et règles, connexion, comptes Riot, mes runs, création d'un run, page d'un run (équipe avec jauges, stats, stockage, cimetière, historique des parties), roulette, groupe et classement, mentions légales.
 
 ```
 Run « Noël »            12 victoires   2 captures   4 vivants

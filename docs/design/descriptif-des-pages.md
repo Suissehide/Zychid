@@ -53,7 +53,7 @@ Base de travail pour les maquettes. Les règles sont celles validées le 24 déc
 
 ### N1. Accueil
 - **But** : faire comprendre le principe en quelques secondes et lancer un run.
-- **Contenu** : phrase d'accroche, bouton « Commencer un run », les règles en quatre temps (cinq champions au départ, une victoire capture, une défaite tue, plus personne et c'est fini), un exemple de run, les derniers runs publics (masqués avant l'approbation de Riot).
+- **Contenu** : phrase d'accroche, bouton « Commencer un run », les règles en quatre temps (cinq champions au départ, une victoire peut faire tourner la roulette, une défaite tue, plus personne et c'est fini), un exemple de run, les derniers runs publics (masqués avant l'approbation de Riot).
 - **Connecté** : le run en cours passe en premier, avec un accès direct.
 
 ### N2. Mes runs
@@ -61,7 +61,7 @@ Base de travail pour les maquettes. Les règles sont celles validées le 24 déc
 - **États** : aucun run, avec le bouton de création.
 
 ### N3. Créer un run
-- **Champs** : nom, comptes Riot (un ou plusieurs), files comptées (SoloQ, Flex, normale draft), capture sur les kills ou sur les assistances, public ou privé, groupe facultatif.
+- **Champs** : nom, comptes Riot (un ou plusieurs), files comptées (SoloQ, Flex, normale draft), roulette avec les kills ou avec les kills et les assistances, public ou privé, groupe facultatif.
 - **Contenu** : rappel court des règles.
 - **Fin** : tirage des cinq premiers champions. C'est le moment fort du site, à maquetter comme une révélation : avant, pendant, après.
 
@@ -69,20 +69,24 @@ Base de travail pour les maquettes. Les règles sont celles validées le 24 déc
 Page principale, consultée après chaque partie.
 
 - **En-tête** : nom, joueur, statut (en cours, terminé), victoires, captures, vivants, heure de la dernière lecture, boutons « Actualiser » et « Partager ».
-- **Équipe vivante** : une carte par champion.
+- **Onglets** : Équipe, Stats, Stockage. Le Parcours reste à décider.
+- **Stats** : winrate, KDA, séries, roulettes, détail par partie et par champion, awards, vivants au fil du run, horaires, bourreaux, comparaison avec les anciens runs.
+- **Stockage** : l'équipe (5 au plus) et les champions en réserve. On échange en glissant ou en touchant deux cartes, et on peut annuler.
+- **Roulette** : annoncée avant la partie où elle est en jeu. Une fois gagnée, elle attend que le joueur la lance, sur sa propre page.
+- **Équipe vivante** : une carte par champion, cinq au plus.
   - Portrait et nom.
   - Loyauté, de 10 à 0 : descend quand on joue quelqu'un d'autre. À 0, il part.
   - Énergie, de 5 à 0 : descend de 1 à chaque partie jouée avec lui, revient à 5 quand on joue un autre champion. À 0, il est verrouillé 2 parties.
   - États : disponible, bientôt parti (loyauté à 3 ou moins), bientôt verrouillé (énergie à 1), verrouillé avec le nombre de parties restantes, dernier vivant (jauge d'énergie suspendue).
 - **Cimetière** : champions morts (partie, durée de vie, victoires) et champions partis, à distinguer visuellement.
-- **Historique** : une ligne par partie. Résultat, champion joué, score, conséquence (capture, mort, départ, verrou), date.
-  - Cas à prévoir : victoire sans capture, remake ignoré, partie jouée hors équipe.
+- **Historique** : une ligne par partie. Résultat, champion joué, score, conséquence (roulette, mort, départ, verrou), date.
+  - Cas à prévoir : roulette vide ou perdue, remake ignoré, partie jouée hors équipe.
 - **Nouvelle partie** : annonce de ce qui vient de se passer (capture, mort, départ).
-- **États** : tout début de run sans partie, 1 champion vivant, 15 vivants ou plus, lecture en retard car Riot ne répond pas, vue d'un visiteur (sans actions).
+- **États** : tout début de run sans partie, 1 champion vivant, roulette à lancer, lecture en retard car Riot ne répond pas, vue d'un visiteur (sans actions).
 
 ### N5. Fin de run
 - **Contenu** : bilan. Victoires, captures, plus longue survie, champion le plus joué, champion qui a mis fin au run, place dans le groupe.
-- **Actions** : partager, recommencer.
+- **Actions** : partager, voir les stats, recommencer.
 - **À prévoir** : une image de partage au format 1200 × 630.
 
 ### N6. Groupe

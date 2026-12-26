@@ -61,7 +61,7 @@ export function RulesPage() {
   const { ahri, lux, yasuo } = HEROES
   const { rules } = t
   const examples: Record<number, ReactNode> = {
-    3: (
+    4: (
       <Example
         label={t.loyalty}
         max={10}
@@ -74,7 +74,7 @@ export function RulesPage() {
         title={rules.loyaltyExample}
       />
     ),
-    4: (
+    5: (
       <Example
         label={t.energy}
         max={5}

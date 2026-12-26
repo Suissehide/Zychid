@@ -1,13 +1,15 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Button } from '@zychid/ui/button'
-import { ChampionPortrait, Versus } from '@zychid/ui/champion'
+import { ChampionImage, ChampionPortrait, Versus } from '@zychid/ui/champion'
 import { KeyFigure, Note } from '@zychid/ui/data'
 import { EmptyBox, toast } from '@zychid/ui/feedback'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
 import {
   ArrowRight,
+  ChartColumn,
   CircleCheck,
+  Dices,
   Download,
   RefreshCw,
   Share2,
@@ -17,10 +19,13 @@ import type { ReactNode } from 'react'
 
 import { api, queries, queryClient, type Run, useMe } from '../api'
 import { useChampions } from '../champions'
-import { GameCard, History } from '../components/games'
+import { GameCard, History, SpinCard } from '../components/games'
 import { Page } from '../components/page'
 import { Figures, StatusTag } from '../components/runs'
+import { Stats } from '../components/stats'
+import { Storage } from '../components/storage'
 import {
+  aliveCount,
   Grave,
   HeroPanel,
   lasted,
@@ -32,7 +37,18 @@ import { useLanguage } from '../i18n'
 import { saveShareImage, useShareImage } from '../shareImage'
 import { Loading, Problem } from './problems'
 
-export function RunPage({ id }: { id: string }) {
+export type RunTab = 'stats' | 'stockage'
+
+export function RunPage({
+  id,
+  onglet,
+  champion,
+}: {
+  id: string
+  onglet?: RunTab
+  /** Déjà choisi pour un échange, en sortant de la roulette. */
+  champion?: number
+}) {
   const { data, error } = useQuery(queries.run(id))
   if (error && !data) {
     return <Problem error={error} />
@@ -40,7 +56,10 @@ export function RunPage({ id }: { id: string }) {
   if (!data) {
     return <Loading />
   }
-  return data.endedAt ? <FinishedRun run={data} /> : <OngoingRun run={data} />
+  if (data.endedAt && !onglet) {
+    return <FinishedRun run={data} />
+  }
+  return <OngoingRun champion={champion} run={data} tab={onglet} />
 }
 
 const isAbort = (error: unknown) =>
@@ -102,15 +121,18 @@ function Freshness({ run }: { run: Run }) {
   )
 }
 
-function OngoingRun({ run }: { run: Run }) {
+function OngoingRun({
+  run,
+  tab,
+  champion,
+}: {
+  run: Run
+  tab?: RunTab
+  champion?: number
+}) {
   const { t } = useLanguage()
   const me = useMe()
   const share = useShare(run)
-  const last = run.history.find((game) => !game.remake)
-  const hero = nextUp(run.team)
-  const isLarge = run.team.length >= 8
-  const listed =
-    last && !isLarge ? run.team.filter((member) => member !== hero) : run.team
   return (
     <Page className="gap-6 lg:gap-7">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -134,7 +156,7 @@ function OngoingRun({ run }: { run: Run }) {
             </span>
             <StatusTag run={run} />
           </div>
-          <Freshness run={run} />
+          {!run.endedAt && <Freshness run={run} />}
         </div>
         <div className="flex flex-col gap-4 lg:items-end">
           <div className="flex justify-between lg:gap-14">
@@ -147,6 +169,135 @@ function OngoingRun({ run }: { run: Run }) {
         </div>
       </header>
 
+      <Tabs run={run} tab={tab} />
+      {tab === undefined && <TeamTab run={run} />}
+      {tab === 'stats' && <Stats run={run} />}
+      {tab === 'stockage' && <Storage picked={champion} run={run} />}
+
+      {!me && (
+        <Button asChild className="lg:self-start">
+          <Link search={{ retour: '/commencer' }} to="/connexion">
+            {t.nav.start}
+            <ArrowRight aria-hidden />
+          </Link>
+        </Button>
+      )}
+    </Page>
+  )
+}
+
+const TAB =
+  'flex min-h-12 items-center whitespace-nowrap border-b-4 px-0.5 font-bold text-nav no-underline'
+
+function Tabs({ run, tab }: { run: Run; tab?: RunTab }) {
+  const { t } = useLanguage()
+  const tabs: [string, RunTab | undefined][] = [
+    [t.tabs.team, undefined],
+    [t.tabs.stats, 'stats'],
+    ...(run.endedAt ? [] : [[t.tabs.storage, 'stockage'] as [string, RunTab]]),
+  ]
+  return (
+    <nav
+      aria-label={t.tabs.label}
+      className="flex gap-6 border-line border-b-2 max-lg:justify-between"
+    >
+      {tabs.map(([label, value]) => (
+        <Link
+          aria-current={tab === value ? 'page' : undefined}
+          className={`${TAB} ${tab === value ? 'border-primary text-ink' : 'border-transparent text-muted hover:text-ink'}`}
+          key={label}
+          params={{ runId: run.id }}
+          replace
+          resetScroll={false}
+          search={{ onglet: value }}
+          to="/runs/$runId"
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+/** Une roulette à lancer passe avant l'annonce de la prochaine. */
+function Chance({ run }: { run: Run }) {
+  const { t } = useLanguage()
+  const waiting = run.history.filter(
+    ({ roulette }) => roulette?.candidates.length && !roulette.isSpun,
+  )
+  if (run.isMine && waiting.length > 0) {
+    return waiting.map((game) => (
+      <SpinCard game={game} key={game.matchId} runId={run.id} />
+    ))
+  }
+  return run.roulette ? (
+    <div className="flex items-center gap-3.5 bg-primary p-3.5 text-ground">
+      <span className="grid size-12 shrink-0 place-items-center bg-ground text-primary">
+        <Dices aria-hidden size={28} />
+      </span>
+      <span className="flex flex-col">
+        <span className="display text-[28px] leading-7">
+          {t.roulette.inPlay}
+        </span>
+        <span className="font-semibold text-sm">
+          {run.captureOn === 'kills'
+            ? t.roulette.inPlayKills
+            : t.roulette.inPlayAssists}
+        </span>
+      </span>
+    </div>
+  ) : null
+}
+
+function Stored({ run }: { run: Run }) {
+  const { t } = useLanguage()
+  const { name, tile } = useChampions()
+  return (
+    <section className="flex flex-col gap-4">
+      <SectionTitle
+        aside={
+          <span className="font-bold text-muted text-sm">
+            {t.storage.team(run.team.length)}
+          </span>
+        }
+      >
+        {t.storage.title}
+      </SectionTitle>
+      {run.storage.length > 0 ? (
+        <>
+          <ul className="m-0 grid list-none grid-cols-5 gap-2 p-0">
+            {run.storage.map(({ championId }) => (
+              <li className="flex min-w-0 flex-col gap-1" key={championId}>
+                <ChampionImage
+                  className="aspect-square w-full"
+                  name={name(championId)}
+                  src={tile(championId)}
+                />
+                <span className="truncate font-bold text-xs">
+                  {name(championId)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <span className="text-muted text-sm">{t.storage.pausedText}</span>
+        </>
+      ) : (
+        <p className="m-0 border-2 border-line border-dashed p-4 text-muted text-nav">
+          {run.team.length < 5 ? t.storage.free : t.storage.none}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function TeamTab({ run }: { run: Run }) {
+  const { t } = useLanguage()
+  const last = run.history.find((game) => !game.remake)
+  const hero = nextUp(run.team)
+  const isLast = aliveCount(run) === 1
+  const listed = last ? run.team.filter((member) => member !== hero) : run.team
+  return (
+    <>
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,850px)_minmax(0,1fr)] lg:gap-12">
         <div className="max-lg:-mx-5">
           <h2 className="sr-only">{t.run.team}</h2>
@@ -158,20 +309,22 @@ function OngoingRun({ run }: { run: Run }) {
               queues={run.queues}
             />
           )}
-          <Team team={listed} />
-          {run.team.length === 1 && (
+          <Team isLast={isLast} team={listed} />
+          {isLast && (
             <p className="m-0 px-5 pt-4 font-semibold lg:px-0">
               {t.hero.lastText}
             </p>
           )}
         </div>
         <div className="flex flex-col gap-9">
+          <Chance run={run} />
           {last && (
             <section className="flex flex-col gap-4">
               <SectionTitle>{t.run.lastGame}</SectionTitle>
               <GameCard game={last} />
             </section>
           )}
+          <Stored run={run} />
           <section className="flex flex-col gap-4">
             <SectionTitle>{t.grave.title}</SectionTitle>
             {run.fallen.length > 0 ? (
@@ -205,15 +358,7 @@ function OngoingRun({ run }: { run: Run }) {
           <Link to="/regles">{t.run.rules}</Link>
         </Button>
       )}
-      {!me && (
-        <Button asChild className="lg:self-start">
-          <Link search={{ retour: '/commencer' }} to="/connexion">
-            {t.nav.start}
-            <ArrowRight aria-hidden />
-          </Link>
-        </Button>
-      )}
-    </Page>
+    </>
   )
 }
 
@@ -287,6 +432,18 @@ function FinishedRun({ run }: { run: Run }) {
         <Share2 aria-hidden />
         {t.run.share}
       </Button>
+      {run.history.length > 0 && (
+        <Button asChild className="max-lg:w-full" variant="darkOutline">
+          <Link
+            params={{ runId: run.id }}
+            search={{ onglet: 'stats' }}
+            to="/runs/$runId"
+          >
+            <ChartColumn aria-hidden />
+            {t.run.seeStats}
+          </Link>
+        </Button>
+      )}
       {run.isMine && (
         <Button asChild className="max-lg:w-full" variant="darkOutline">
           <Link to="/commencer">

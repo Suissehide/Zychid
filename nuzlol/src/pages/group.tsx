@@ -27,6 +27,7 @@ import {
 import { useChampions } from '../champions'
 import { Page } from '../components/page'
 import { Ranking } from '../components/runs'
+import { aliveCount } from '../components/team'
 import { useLanguage } from '../i18n'
 import { Loading, Problem } from './problems'
 
@@ -57,7 +58,7 @@ export function GroupPage({ id }: { id: string }) {
       {group.runs.length > 0 && (
         <Ranking
           mine={me?.id}
-          runs={group.runs.map((run) => ({ ...run, alive: run.team.length }))}
+          runs={group.runs.map((run) => ({ ...run, alive: aliveCount(run) }))}
         />
       )}
       <Tie runs={group.runs} />

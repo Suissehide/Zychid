@@ -1,8 +1,8 @@
-import { CircleStop, Dices, Skull, UserPlus } from 'lucide-react'
+import { CircleStop, Dices, Skull } from 'lucide-react'
 
 import { useLanguage } from '../i18n'
 
-const ICONS = [Dices, UserPlus, Skull, CircleStop]
+const ICONS = [Dices, Dices, Skull, CircleStop]
 
 export function RulesRecap() {
   const { t } = useLanguage()

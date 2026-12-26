@@ -95,9 +95,21 @@ export interface Game {
   kills: number
   deaths: number
   assists: number
+  cs: number
+  /** Champions qui ont tué le joueur, une fois par mort. */
+  killedBy: number[]
+  /** Champions dans l'équipe au début de la partie. */
+  team: number[]
   duration: number
   endedAt: string
   events: RunEvent[]
+  /** Vide si la roulette n'était pas en jeu. */
+  roulette: {
+    candidates: { championId: number; kills: number }[]
+    /** Caché tant que le joueur ne l'a pas lancée. */
+    winner: number | null
+    isSpun: boolean
+  } | null
 }
 export interface RunCard {
   id: string
@@ -108,10 +120,15 @@ export interface RunCard {
   startedAt: string
   endedAt: string | null
   team: Member[]
+  storage: Member[]
   fallen: Fallen[]
   wins: number
   captures: number
   games: number
+  /** La prochaine partie met la roulette en jeu. */
+  roulette: boolean
+  /** Roulettes gagnées qui attendent d'être lancées. */
+  spins: number
   lastGame: Game | null
 }
 export interface Run extends RunCard {
@@ -123,6 +140,8 @@ export interface Run extends RunCard {
   readFailed: boolean
   groupRank: number | null
   history: Game[]
+  /** Runs finis du même joueur, du plus récent au plus ancien. */
+  past: { id: string; name: string; wins: number; endedAt: string }[]
 }
 export interface Group {
   id: string

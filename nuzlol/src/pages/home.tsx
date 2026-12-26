@@ -9,15 +9,16 @@ import { PageTitle, SectionTitle } from '@zychid/ui/layout'
 import {
   ArrowRight,
   CircleCheck,
+  Dices,
   DoorOpen,
   Flag,
   Link2,
   Lock,
   type LucideIcon,
   Minus,
+  Plus,
   Skull as SkullIcon,
   TriangleAlert,
-  UserPlus,
   X,
 } from 'lucide-react'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -26,6 +27,7 @@ import { queries, type RunCard, useMe } from '../api'
 import { HEROES, useChampions } from '../champions'
 import { FaceDown, Revealed, Turning } from '../components/draw'
 import { Page } from '../components/page'
+import { Reel } from '../components/reel'
 import { Questions } from '../components/rules'
 import { Figures, Ranking, RunGrid } from '../components/runs'
 import {
@@ -175,6 +177,7 @@ function Landing() {
     { championId: lux, loyalty: 8, energy: 0, rest: 2 },
     { championId: ahri, loyalty: 10, energy: 2, rest: 0 },
   ]
+  const spin = [yasuo, ahri, jinx, garen, zyra]
   const [danger, locked, ready] = t.landing.legend
   return (
     <>
@@ -208,7 +211,7 @@ function Landing() {
             <Trace
               champion={garen}
               game={6}
-              icon={UserPlus}
+              icon={Dices}
               score="6/1/9"
               text={t.landing.traceCapture}
               title={t.game.joins(name(zyra))}
@@ -246,9 +249,15 @@ function Landing() {
           </div>
         </Section>
 
+        <Section text={t.landing.spinText} title={t.landing.spinTitle}>
+          <div className="mx-[calc(50%-50vw)]">
+            <Reel champions={spin} />
+          </div>
+        </Section>
+
         <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,416px)] lg:gap-16">
           <div className="max-lg:-mx-5">
-            <HeroPanel run={{ team, games: 14 }} />
+            <HeroPanel run={{ team, storage: [] }} />
             <Team team={team.slice(1)} />
           </div>
           <div className="flex flex-col items-start gap-4 max-lg:order-first">
@@ -431,7 +440,7 @@ function News({ run }: { run: RunCard }) {
   const events = games.flatMap((game) => game.events)
   const next = nextUp(run.team)
   const lines = [
-    ['captured', UserPlus, 'text-ok'],
+    ['captured', Plus, 'text-ok'],
     ['died', SkullIcon, 'text-ink'],
     ['left', DoorOpen, 'text-ink'],
   ] as const
@@ -448,6 +457,11 @@ function News({ run }: { run: RunCard }) {
           icon={wins ? Flag : X}
         >
           {t.home.results(wins, games.length - wins)}
+        </Note>
+      )}
+      {run.spins > 0 && (
+        <Note className="text-primary" icon={Dices}>
+          {t.roulette.waiting}
         </Note>
       )}
       {lines.flatMap(([type, icon, tone]) =>
@@ -503,7 +517,7 @@ function Current({ run }: { run: RunCard }) {
           <HeroPanel run={run} />
         </div>
         <ul className="m-0 grid grid-cols-1 list-none grid-cols-2 gap-4 p-0 lg:grid-cols-4">
-          {others.slice(0, 8).map((member) => (
+          {others.map((member) => (
             <li
               className="flex min-w-0 items-center gap-3"
               key={member.championId}

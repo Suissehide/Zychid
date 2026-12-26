@@ -23,9 +23,10 @@
 | Souci | Conséquence | Réponse prévue |
 | --- | --- | --- |
 | Avec peu de vivants, ils peuvent être bannis ou pris | Le joueur est forcé de jouer hors équipe | Règle actuelle conservée, à revoir après les premiers runs |
-| Un support fait peu de kills | Peu de captures | Option de capture sur les assistances |
-| Une victoire sans kill, ou seulement des champions déjà connus | Pas de capture | Affiché clairement dans l'historique |
-| Une grande équipe ne peut pas être entretenue : au-delà d'une dizaine, des champions partent | L'équipe se stabilise d'elle-même | Voulu, valeurs à ajuster après les premiers runs |
+| Un support fait peu de kills | Roulette souvent vide | Option qui ajoute les assistances à la roulette |
+| Une victoire sans kill, ou seulement des champions déjà connus | Roulette vide | Affiché clairement dans l'historique |
+| La roulette n'est en jeu qu'une partie sur trois | Runs plus courts, 12 parties en médiane à 50 % de victoires | Fréquence à ajuster après les premiers runs |
+| Le stockage protège les champions de la perte de loyauté | Un joueur peut y mettre ses favoris à l'abri | Voulu, ils ne peuvent pas être joués tant qu'ils y sont |
 | Un joueur peut perdre sur un compte ou dans une file non engagés | Défaites cachées | Files et comptes du run affichés, confiance entre amis |
 | Un joueur peut recommencer jusqu'à un bon tirage | Départs avantageux | Afficher les runs abandonnés dans le groupe |
 | Le verrou ne sert qu'après 5 victoires d'affilée avec un champion | Règle rarement vue | À observer, puis ajuster |

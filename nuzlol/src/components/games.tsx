@@ -1,7 +1,8 @@
+import { Link } from '@tanstack/react-router'
 import { Button } from '@zychid/ui/button'
 import { ChampionImage } from '@zychid/ui/champion'
 import { Note } from '@zychid/ui/data'
-import { DoorOpen, Flag, Lock, Minus, Skull, UserPlus, X } from 'lucide-react'
+import { Dices, DoorOpen, Flag, Lock, Minus, Skull, X } from 'lucide-react'
 import { useState } from 'react'
 
 import type { Game, RunEvent } from '../api'
@@ -30,7 +31,7 @@ export function Result({ game, text }: { game: Game; text?: string }) {
 }
 
 const ICONS = {
-  captured: UserPlus,
+  captured: Dices,
   died: Skull,
   left: DoorOpen,
   locked: Lock,
@@ -39,6 +40,7 @@ const ICONS = {
 
 /** Ce que la partie a changé dans l'équipe. */
 export function Effects({ game }: { game: Game }) {
+  const chance = useRoulette(game)
   const { t } = useLanguage()
   const { name } = useChampions()
   const events = game.events.filter(
@@ -47,10 +49,10 @@ export function Effects({ game }: { game: Game }) {
     ): event is RunEvent & { type: 'captured' | 'died' | 'left' | 'locked' } =>
       event.type !== 'over',
   )
-  if (events.length === 0) {
+  if (events.length === 0 && !chance) {
     return (
       <Note className="text-muted" icon={Minus}>
-        {game.win && !game.remake ? t.game.noCapture : t.game.noEffect}
+        {t.game.noEffect}
       </Note>
     )
   }
@@ -65,8 +67,34 @@ export function Effects({ game }: { game: Game }) {
           {t.game[event.type](name(event.championId))}
         </Note>
       ))}
+      {chance && (
+        <Note className={chance.className} icon={Dices}>
+          {chance.text}
+        </Note>
+      )}
     </span>
   )
+}
+
+/** Une roulette pas encore lancée, vide ou perdue ; rien si elle a déjà donné. */
+function useRoulette({ roulette, win, kills, assists }: Game) {
+  const { t } = useLanguage()
+  if (!roulette || roulette.isSpun) {
+    return null
+  }
+  if (!win) {
+    return { text: t.roulette.lost, className: 'text-muted' }
+  }
+  if (roulette.candidates.length > 0) {
+    return { text: t.roulette.waiting, className: 'text-primary' }
+  }
+  return {
+    text: t.roulette.empty,
+    className: 'text-muted',
+    // Sans kill mais avec des assists, l'autre réglage aurait rempli la roulette.
+    detail: kills ? t.roulette.nobodyNew : t.roulette.noKill,
+    hint: kills === 0 && assists > 0 ? t.roulette.tryAssists : null,
+  }
 }
 
 function useHeadline() {
@@ -94,6 +122,7 @@ function useHeadline() {
 }
 
 export function GameCard({ game }: { game: Game }) {
+  const chance = useRoulette(game)
   const { t } = useLanguage()
   const { name, tile } = useChampions()
   const headline = useHeadline()
@@ -121,8 +150,57 @@ export function GameCard({ game }: { game: Game }) {
           {headline(game)}
         </span>
         <Effects game={game} />
+        {chance?.detail && (
+          <span className="text-muted text-xs">
+            {chance.detail}. {chance.hint}
+          </span>
+        )}
+        {chance && !game.win && (
+          <span className="text-muted text-xs">{t.roulette.lostText}</span>
+        )}
       </div>
     </article>
+  )
+}
+
+/** Une roulette gagnée attend d'être lancée. */
+export function SpinCard({ runId, game }: { runId: string; game: Game }) {
+  const { t } = useLanguage()
+  const { name, tile } = useChampions()
+  const candidates = game.roulette?.candidates ?? []
+  return (
+    <section className="flex flex-col gap-3.5 border-4 border-primary bg-surface p-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="display m-0 text-[32px] leading-8">
+          {t.roulette.waiting}
+        </h2>
+        <span className="font-semibold text-muted text-sm">
+          {t.roulette.inside(candidates.length)}
+        </span>
+      </div>
+      <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+        {candidates.map(({ championId }) => (
+          <li key={championId}>
+            <ChampionImage
+              className="size-11"
+              name={name(championId)}
+              src={tile(championId)}
+            />
+            <span className="sr-only">{name(championId)}</span>
+          </li>
+        ))}
+      </ul>
+      <Button asChild>
+        <Link
+          params={{ runId, matchId: game.matchId }}
+          to="/runs/$runId/roulette/$matchId"
+        >
+          <Dices aria-hidden />
+          {t.roulette.spin}
+        </Link>
+      </Button>
+      <span className="text-muted text-sm">{t.roulette.noRush}</span>
+    </section>
   )
 }
 

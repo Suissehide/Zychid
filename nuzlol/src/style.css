@@ -18,3 +18,33 @@
 .flip-in {
   animation: flip 260ms ease-out;
 }
+
+/* Roulette : la carte sous le repère s'allume, les autres s'éteignent à la fin. */
+.reel {
+  --card: 150px;
+  --gap: 10px;
+}
+
+@media (min-width: 64rem) {
+  .reel {
+    --card: 230px;
+  }
+}
+
+.reel-card[data-on] .reel-name {
+  background: var(--color-primary);
+  color: var(--color-ground);
+}
+
+.reel-track[data-done] .reel-card:not([data-on]) {
+  opacity: 0.35;
+}
+
+/* Stockage : le champion glissé garde sa place dans l'animation de l'échange. */
+:root {
+  view-transition-name: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: 260ms;
+}

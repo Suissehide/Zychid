@@ -13,16 +13,16 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 
-import type { Fallen, Game, Member, Run } from '../api'
+import type { Fallen, Game, Member, RunCard } from '../api'
 import { useChampions } from '../champions'
 import { useLanguage } from '../i18n'
 
-const MAX_LOYALTY = 10
-const MAX_ENERGY = 5
-const COMPACT_FROM = 8
+export const MAX_LOYALTY = 10
+export const MAX_ENERGY = 5
 
-const isLeaving = (member: Member) => member.loyalty <= 3
-const isLocking = (member: Member) => member.rest === 0 && member.energy === 1
+export const isLeaving = (member: Member) => member.loyalty <= 3
+export const isLocking = (member: Member) =>
+  member.rest === 0 && member.energy === 1
 export const isInDanger = (member: Member) =>
   isLeaving(member) || isLocking(member)
 
@@ -36,6 +36,10 @@ export const byUrgency = (team: Member[]) =>
 /** Le champion à jouer en premier : un verrouillé ne ferait rien gagner. */
 export const nextUp = (team: Member[]) =>
   byUrgency(team).find((member) => member.rest === 0) ?? byUrgency(team)[0]
+
+/** Champions en vie, équipe et stockage compris. */
+export const aliveCount = (run: Pick<RunCard, 'team' | 'storage'>) =>
+  run.team.length + run.storage.length
 
 export const portraitState = (member: Member): PortraitState => {
   if (member.rest > 0) {
@@ -84,19 +88,16 @@ export function useStatus() {
 function Gauges({
   member,
   flat,
-  compact,
   isLast = false,
 }: {
   member: Member
   flat?: boolean
-  compact?: boolean
   isLast?: boolean
 }) {
   const { t } = useLanguage()
   return (
-    <div className={compact ? 'flex flex-col' : 'flex flex-col gap-0.5'}>
+    <div className="flex flex-col gap-0.5">
       <Gauge
-        compact={compact}
         danger={isLeaving(member)}
         flat={flat}
         label={t.loyalty}
@@ -105,7 +106,6 @@ function Gauges({
         value={member.loyalty}
       />
       <Gauge
-        compact={compact}
         danger={isLocking(member)}
         flat={flat}
         label={t.energy}
@@ -120,7 +120,7 @@ function Gauges({
   )
 }
 
-export function HeroPanel({ run }: { run: Pick<Run, 'team' | 'games'> }) {
+export function HeroPanel({ run }: { run: Pick<RunCard, 'team' | 'storage'> }) {
   const { t } = useLanguage()
   const { name, art } = useChampions()
   const member = nextUp(run.team)
@@ -128,7 +128,7 @@ export function HeroPanel({ run }: { run: Pick<Run, 'team' | 'games'> }) {
   if (!member) {
     return null
   }
-  const isLast = run.team.length === 1
+  const isLast = aliveCount(run) === 1
   const danger = isLast || isInDanger(member)
   const { icon: Icon, text } = status(member, isLast)
   const advice = isLeaving(member)
@@ -200,61 +200,19 @@ function TeamRow({ member, isLast }: { member: Member; isLast: boolean }) {
   )
 }
 
-function TeamCard({ member }: { member: Member }) {
-  const { name, tile } = useChampions()
-  const { icon: Icon, text, className } = useStatus()(member)
-  const label = name(member.championId)
+export function Team({
+  team,
+  isLast = false,
+}: {
+  team: Member[]
+  isLast?: boolean
+}) {
   return (
-    <li className="flex min-w-0 items-center gap-2.5 bg-surface py-2 pr-2.5 pl-2">
-      <ChampionPortrait
-        name={label}
-        size={56}
-        src={tile(member.championId)}
-        state={portraitState(member)}
-      />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-1.5">
-          <span className="display truncate text-[24px] leading-6">
-            {label}
-          </span>
-          <Icon aria-label={text} className={className} role="img" size={15} />
-        </div>
-        <Gauges compact member={member} />
-      </div>
-    </li>
-  )
-}
-
-export function Team({ team }: { team: Member[] }) {
-  const { t } = useLanguage()
-  const sorted = byUrgency(team)
-  const danger = team.filter(isInDanger).length
-  if (team.length < COMPACT_FROM) {
-    return (
-      <ul className="m-0 list-none p-0">
-        {sorted.map((member) => (
-          <TeamRow
-            isLast={team.length === 1}
-            key={member.championId}
-            member={member}
-          />
-        ))}
-      </ul>
-    )
-  }
-  return (
-    <div className="flex flex-col gap-3 px-5 pt-5 lg:px-0">
-      {danger > 0 && (
-        <Note className="text-alert" icon={TriangleAlert}>
-          {t.inDanger(danger)}
-        </Note>
-      )}
-      <ul className="m-0 grid grid-cols-1 list-none grid-cols-2 gap-2 p-0 lg:grid-cols-3 lg:gap-3 xl:grid-cols-4">
-        {sorted.map((member) => (
-          <TeamCard key={member.championId} member={member} />
-        ))}
-      </ul>
-    </div>
+    <ul className="m-0 list-none p-0">
+      {byUrgency(team).map((member) => (
+        <TeamRow isLast={isLast} key={member.championId} member={member} />
+      ))}
+    </ul>
   )
 }
 

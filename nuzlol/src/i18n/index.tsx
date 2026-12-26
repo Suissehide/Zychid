@@ -36,10 +36,17 @@ const createLanguage = (locale: Locale) => {
     hour: 'numeric',
     minute: '2-digit',
   })
+  const decimal = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })
+  const percent = new Intl.NumberFormat(locale, { style: 'percent' })
   const t = locale === 'fr' ? fr : en
   return {
     locale,
     t,
+    decimal: (value: number) => decimal.format(value),
+    percent: (value: number) => percent.format(value),
     day: (date: string) => day.format(new Date(date)),
     time: (date: string) => time.format(new Date(date)),
     dateTime: (date: string) => full.format(new Date(date)),

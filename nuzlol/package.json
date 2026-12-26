@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json && vite build",
     "check": "tsc -p tsconfig.json",
+    "test": "node --test src/*.test.ts",
     "lint": "../back/node_modules/.bin/biome check . ../ui"
   },
   "dependencies": {

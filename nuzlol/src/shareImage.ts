@@ -103,9 +103,15 @@ export async function drawShareImage(run: ShareImage) {
   context.save()
   context.translate(54 + logo, 44)
   context.scale(34 / 36, 46 / 48)
-  context.fill(new Path2D(SKULL[0]))
-  context.fillStyle = '#F2EE3C'
-  context.fill(new Path2D(SKULL[1]))
+  context.translate(-5.48, -1.71)
+  context.scale(1.957, 2.143)
+  context.strokeStyle = INK
+  context.lineJoin = 'round'
+  context.lineWidth = 2.4
+  context.stroke(new Path2D(SKULL.outline))
+  context.lineWidth = 2
+  context.stroke(new Path2D(SKULL.nose))
+  context.fill(new Path2D(`${SKULL.nose}${SKULL.eyes}`))
   context.restore()
   write('L', DISPLAY, 58, 91 + logo, 88)
   context.textAlign = 'right'
