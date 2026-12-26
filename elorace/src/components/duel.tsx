@@ -76,12 +76,13 @@ export const Duel = ({
 export function usePlayerText() {
   const { t } = useLanguage()
   const rankName = useRankName()
-  return ({ id, place, rank }: Row, meId?: string) => {
+  return ({ userId, alias, place, rank }: Row, meId?: string) => {
     const parts = [
+      ...(alias ? [alias] : []),
       place === null ? t.unplaced : t.place(place),
       ...(rank ? [rankName(rank), t.lp(rank.leaguePoints ?? 0)] : []),
     ].join(', ')
-    return id === meId ? t.mine(parts) : parts
+    return userId === meId ? t.mine(parts) : parts
   }
 }
 

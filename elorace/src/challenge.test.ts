@@ -8,7 +8,10 @@ import {
   duelOf,
   hours,
   meetings,
+  mineOf,
+  nameOf,
   picks,
+  playersOf,
   pointsOf,
   rankAt,
   records,
@@ -50,7 +53,10 @@ const racer = (id: string, over: Partial<Racer> = {}): Racer => {
   const curve = over.curve ?? [read(4, 10)]
   return {
     id,
+    userId: id,
     displayName: id,
+    alias: null,
+    account: null,
     avatarUrl: null,
     place: 1,
     move: 0,
@@ -64,8 +70,6 @@ const racer = (id: string, over: Partial<Racer> = {}): Racer => {
     streak: 0,
     isFull: false,
     champion: null,
-    accountId: null,
-    accounts: [],
     games,
     curve,
     ...over,
@@ -96,6 +100,27 @@ test('le rival est juste devant moi, ou derrière si je suis premier', () => {
   assert.deepEqual(names('eliott'), ['mira', 'leo', 84, 'watch'])
   assert.equal(duelOf(rows, 'progress', 'leo')?.gap, 35)
   assert.equal(duelOf(rows.slice(0, 1), 'final', 'mira'), null)
+})
+
+test('mes deux comptes : le meilleur contre un autre joueur, jamais contre moi', () => {
+  const rows = [
+    racer('leo', { place: 1, points: 1500 }),
+    racer('soir', { place: 2, points: 1450, userId: 'leo', alias: 'soir#1' }),
+    racer('mira', { place: 3, points: 1400 }),
+  ]
+  const duel = duelOf(rows, 'final', 'leo')
+  assert.deepEqual(
+    [duel?.left.id, duel?.right.id, duel?.gap, duel?.kind],
+    ['mira', 'leo', 100, 'ahead'],
+  )
+  assert.equal(duelOf(rows.slice(0, 2), 'final', 'leo'), null)
+  assert.equal(mineOf(rows, 'leo')?.id, 'leo')
+  assert.deepEqual(
+    playersOf(rows).map(({ id }) => id),
+    ['leo', 'mira'],
+  )
+  assert.equal(rows[1] && nameOf(rows[1]), 'soir (soir#1)')
+  assert.equal(rows[2] && nameOf(rows[2]), 'mira')
 })
 
 test('une égalité se dit, tranchée au winrate ou parfaite', () => {

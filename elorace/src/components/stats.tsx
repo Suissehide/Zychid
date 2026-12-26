@@ -21,10 +21,19 @@ import {
 } from 'lucide-react'
 
 import type { Challenge, Racer } from '../api'
-import { dailyLp, hours, picks, records, winrate } from '../challenge'
+import {
+  dailyLp,
+  hours,
+  mineOf,
+  nameOf,
+  picks,
+  playersOf,
+  records,
+  winrate,
+} from '../challenge'
 import { useLanguage } from '../i18n'
 import { scoreOf } from './games'
-import { Portrait, signed } from './ranking'
+import { Alias, Portrait, signed } from './ranking'
 import { useDates } from './time'
 
 const WEEK = 7 * 24 * 60 * 60 * 1000
@@ -52,7 +61,7 @@ function Filled({ challenge }: { challenge: Challenge }) {
   const { players } = challenge
   const games = players.flatMap((player) => player.games)
   const found = useRecordsOf(challenge)
-  const followed = players.find(({ id }) => id === me?.id) ?? players[0]
+  const followed = mineOf(players, me?.id) ?? players[0]
   return (
     <div className="flex flex-col gap-10 lg:gap-15">
       <Totals challenge={challenge} />
@@ -64,9 +73,9 @@ function Filled({ challenge }: { challenge: Challenge }) {
       {followed && followed.curve.length > 1 && (
         <StatSection
           title={
-            followed.id === me?.id
+            followed.userId === me?.id
               ? t.stats.daily
-              : t.stats.dailyOf(followed.displayName)
+              : t.stats.dailyOf(nameOf(followed))
           }
         >
           <Daily player={followed} {...spanOf(challenge)} />
@@ -87,7 +96,7 @@ function Filled({ challenge }: { challenge: Challenge }) {
               {...pick}
               key={pick.championId}
               share={percent(pick.wins / pick.games)}
-              text={t.stats.gamesOf(pick.games, players.length)}
+              text={t.stats.gamesOf(pick.games, playersOf(players).length)}
             />
           ))}
         </ul>
@@ -110,7 +119,7 @@ function Totals({ challenge: { players } }: { challenge: Challenge }) {
     <div className={TILES}>
       <Tile
         icon={Swords}
-        label={t.stats.games(players.length)}
+        label={t.stats.games(playersOf(players).length)}
         value={wins + losses}
       />
       <Tile
@@ -123,7 +132,7 @@ function Totals({ challenge: { players } }: { challenge: Challenge }) {
         className="text-primary"
         icon={TrendingUp}
         label={t.stats.best}
-        text={best?.gain ? t.stats.bestText(best.displayName) : undefined}
+        text={best?.gain ? t.stats.bestText(nameOf(best)) : undefined}
         value={best?.gain ? signed(best.gain) : '–'}
       />
       <Tile
@@ -132,10 +141,7 @@ function Totals({ challenge: { players } }: { challenge: Challenge }) {
         label={t.stats.worst}
         text={
           worst &&
-          t.stats.worstText(
-            worst.player.displayName,
-            name(worst.game.championId),
-          )
+          t.stats.worstText(nameOf(worst.player), name(worst.game.championId))
         }
         value={worst ? signed(worst.game.lp ?? 0) : '–'}
       />
@@ -166,9 +172,15 @@ function useRecordsOf(challenge: Challenge) {
   const item = (
     icon: LucideIcon,
     title: string,
-    { displayName, champion }: Racer,
+    player: Racer,
     text: string,
-  ) => ({ icon, title, who: displayName, champion, text })
+  ) => ({
+    icon,
+    title,
+    who: nameOf(player),
+    champion: player.champion,
+    text,
+  })
   return [
     fire &&
       item(
@@ -338,12 +350,15 @@ function Winrates({ players, meId }: { players: Racer[]; meId?: string }) {
         {ranked.map((player) => (
           <li className="flex items-center gap-3" key={player.id}>
             <Portrait row={player} size={40} />
-            <span className="w-[72px] shrink-0 truncate font-bold text-nav lg:w-24">
-              {player.displayName}
+            <span className="flex w-[72px] shrink-0 flex-col lg:w-24">
+              <span className="truncate font-bold text-nav">
+                {player.displayName}
+              </span>
+              <Alias className="text-muted" row={player} />
             </span>
             <span className="relative flex flex-1">
               <Bar
-                className={player.id === meId ? 'bg-primary' : 'bg-win'}
+                className={player.userId === meId ? 'bg-primary' : 'bg-win'}
                 part={winrate(player)}
               />
               <span

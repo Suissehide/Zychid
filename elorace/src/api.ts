@@ -25,8 +25,13 @@ export interface Game {
   /** Inconnus si plusieurs parties ont fini entre deux lectures du rang. */
   lp: number | null
 }
-/** Une ligne du classement, sans ses parties. */
+/** Une ligne du classement, donc un compte, sans ses parties. */
 export interface Row extends Player {
+  /** Le joueur : la même valeur sur les lignes de tous ses comptes. */
+  userId: string
+  /** Le Riot ID, seulement si le joueur engage plusieurs comptes. */
+  alias: string | null
+  account: { gameName: string; tagLine: string; region: string } | null
   /** Vide tant que le joueur n'est pas classé. */
   place: number | null
   move: number
@@ -45,8 +50,6 @@ export interface Row extends Player {
 export interface Racer extends Row {
   games: Game[]
   curve: Reading[]
-  accountId: string | null
-  accounts: { id: string; gameName: string; tagLine: string; region: string }[]
 }
 export type RankBy = 'final' | 'progress'
 export interface Rules {

@@ -29,7 +29,10 @@ import { useState } from 'react'
 import { type Challenge, queries, type Racer } from '../api'
 import {
   duelOf,
+  mineOf,
+  nameOf,
   picks,
+  playersOf,
   type Status,
   statusOf,
   tie,
@@ -42,6 +45,7 @@ import { GameRow } from '../components/games'
 import { InviteLink } from '../components/invite-link'
 import { PlayerPanel } from '../components/player'
 import {
+  Alias,
   Crest,
   type Line,
   MeTag,
@@ -117,7 +121,7 @@ export function ChallengePage({
       {player && status !== 'upcoming' && (
         <PlayerPanel
           challenge={data}
-          isMe={player.id === me?.id}
+          isMe={player.userId === me?.id}
           key={player.id}
           onClose={() =>
             navigate({
@@ -361,6 +365,7 @@ function Winner({ challenge }: { challenge: Challenge }) {
   const rankName = useRankName()
   const winners = challenge.players.filter(({ place }) => place === 1)
   const [first] = winners
+  const names = [...new Set(winners.map(({ displayName }) => displayName))]
   const again = (
     <Button asChild className="mt-5" variant="dark">
       <Link search={{ reprendre: challenge.id }} to="/creer">
@@ -398,11 +403,12 @@ function Winner({ challenge }: { challenge: Challenge }) {
       width="52%"
     >
       <Note className="font-bold text-lead" icon={Trophy} size={22}>
-        {winners.length > 1 ? t.challenge.winners : t.challenge.winner}
+        {names.length > 1 ? t.challenge.winners : t.challenge.winner}
       </Note>
       <h2 className="display m-0 mt-2 break-words lg:mt-6 text-[clamp(56px,9cqw,136px)] leading-[0.94]">
-        {winners.map(({ displayName }) => displayName).join(' + ')}
+        {names.join(' + ')}
       </h2>
+      {winners.length === 1 && <Alias className="text-lead" row={first} />}
       <p className="m-0 mt-2 font-bold text-lead">
         {t.challenge.winnerText(
           `${rankName(first.rank)}, ${t.lp(first.rank.leaguePoints ?? 0)}`,
@@ -434,14 +440,14 @@ function Remarks({
       {unranked.length > 0 && !isDone && challenge.readAt && (
         <p className="m-0 text-muted text-nav">
           {t.challenge.unranked(
-            names.format(unranked.map(({ displayName }) => displayName)),
+            names.format(unranked.map(nameOf)),
             unranked.length > 1,
           )}
         </p>
       )}
       {!isDone &&
-        full.map(({ id, displayName }) => (
-          <Banner key={id} title={t.challenge.full(displayName, maxGames)}>
+        full.map((row) => (
+          <Banner key={row.id} title={t.challenge.full(nameOf(row), maxGames)}>
             {t.challenge.fullText}
           </Banner>
         ))}
@@ -449,7 +455,7 @@ function Remarks({
         tie(players, rankBy).map(({ first, second, isPerfect }) => (
           <Banner
             key={second.id}
-            title={t.challenge.tie(first.displayName, second.displayName)}
+            title={t.challenge.tie(nameOf(first), nameOf(second))}
           >
             {rankBy === 'final'
               ? t.challenge.tieFinal
@@ -457,9 +463,9 @@ function Remarks({
             {isPerfect
               ? t.challenge.tiePerfect
               : t.challenge.tieBroken(
-                  first.displayName,
+                  nameOf(first),
                   percent(winrate(first)),
-                  second.displayName,
+                  nameOf(second),
                   percent(winrate(second)),
                 )}
           </Banner>
@@ -504,7 +510,7 @@ function RankingTab({
             <RankCurve
               empty={isFresh ? t.challenge.curveEmpty : undefined}
               from={new Date(challenge.startsAt).getTime()}
-              meId={me?.id}
+              meId={mineOf(players, me?.id)?.id}
               players={players}
               rivalId={duel?.left.id}
               to={new Date(challenge.endsAt).getTime()}
@@ -518,7 +524,7 @@ function RankingTab({
                   <GameRow
                     game={game}
                     key={`${player.id}${game.matchId}`}
-                    who={player.displayName}
+                    who={nameOf(player)}
                   />
                 ))}
               </ul>
@@ -541,6 +547,7 @@ function Upcoming({ challenge, now }: { challenge: Challenge; now: number }) {
   const rankName = useRankName()
   const me = useMe()
   const { players, invite } = challenge
+  const count = playersOf(players).length
   const free = invite
     ? Array.from(
         { length: Math.max(0, SLOTS - players.length) },
@@ -552,11 +559,11 @@ function Upcoming({ challenge, now }: { challenge: Challenge; now: number }) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,688px)_minmax(0,1fr)] lg:gap-20">
         <section className="flex flex-col gap-3 max-lg:order-last">
           <h2 className="m-0 font-bold text-lead">
-            {t.challenge.entered(players.length)}
+            {t.challenge.entered(count)}
           </h2>
           <ol className="m-0 list-none p-0">
             {players.map((player, index) => {
-              const isMe = player.id === me?.id
+              const isMe = player.userId === me?.id
               return (
                 <li
                   className={cn(
@@ -569,8 +576,11 @@ function Upcoming({ challenge, now }: { challenge: Challenge; now: number }) {
                     {index + 1}
                   </span>
                   <Portrait row={player} size={44} />
-                  <span className="display min-w-0 truncate text-[28px] leading-[34px] lg:text-[34px]">
-                    {player.displayName}
+                  <span className="flex min-w-0 flex-col">
+                    <span className="display truncate text-[28px] leading-[34px] lg:text-[34px]">
+                      {player.displayName}
+                    </span>
+                    <Alias row={player} />
                   </span>
                   {isMe && <MeTag isFlat />}
                   <span className="ml-auto flex items-center gap-3">
@@ -619,14 +629,10 @@ function Upcoming({ challenge, now }: { challenge: Challenge; now: number }) {
           {invite && (
             <>
               <h2 className="display m-0 text-[44px] leading-[42px] lg:text-[60px] lg:leading-[58px]">
-                {players.length < 2
-                  ? t.challenge.alone
-                  : t.challenge.inviteSomeone}
+                {count < 2 ? t.challenge.alone : t.challenge.inviteSomeone}
               </h2>
               <p className="m-0">
-                {players.length < 2
-                  ? t.challenge.aloneText
-                  : t.challenge.moreText}
+                {count < 2 ? t.challenge.aloneText : t.challenge.moreText}
               </p>
               <InviteLink invite={invite} />
             </>

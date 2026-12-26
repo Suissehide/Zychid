@@ -51,7 +51,7 @@ const racer = (
   readings: Reading[],
   games: Played[] = [],
   joinedAt = -DAY,
-): Racer => ({ id, joinedAt, accounts: [{ id: `c-${id}`, readings, games }] })
+): Racer => ({ id, joinedAt, accounts: [{ id, readings, games }] })
 
 test('un rang devient un nombre de LP, du Fer au Challenger', () => {
   expect(pointsOf(read(0, 0, 'IV', 'IRON'))).toBe(0)
@@ -181,26 +181,31 @@ describe('classement', () => {
     expect(row?.gain).toBe(60)
   })
 
-  test('avec deux comptes, le meilleur compte et le maximum est commun', () => {
-    const [row] = standings(
-      rules({ maxGames: 3 }),
-      [
-        {
-          id: 'leo',
-          joinedAt: -1,
-          accounts: [
-            { id: 'a', readings: [read(1, 10)], games: [game(HOUR)] },
-            {
-              id: 'b',
-              readings: [read(1, 10, 'I')],
-              games: [game(2 * HOUR), game(3 * HOUR, false), game(4 * HOUR)],
-            },
-          ],
-        },
-      ],
+  test('chaque compte a sa ligne et son maximum de parties', () => {
+    const accounts = [
+      { id: 'soir', readings: [read(1, 10)], games: [game(HOUR)] },
+      {
+        id: 'main',
+        readings: [read(1, 10, 'I')],
+        games: [game(2 * HOUR), game(3 * HOUR, false), game(4 * HOUR)],
+      },
+    ]
+    const rows = standings(
+      rules({ maxGames: 2 }),
+      [{ id: 'leo', joinedAt: -1, accounts }],
       now,
     )
-    expect(row).toMatchObject({ accountId: 'b', wins: 2, losses: 1 })
+    expect(rows).toMatchObject([
+      { id: 'main', userId: 'leo', place: 1, wins: 1, losses: 1, isFull: true },
+      { id: 'soir', userId: 'leo', place: 2, wins: 1, losses: 0 },
+    ])
+  })
+
+  test('un joueur sans compte garde une ligne vide', () => {
+    const lost = { id: 'leo', joinedAt: -1, accounts: [] }
+    expect(standings(rules(), [lost], now)).toMatchObject([
+      { id: 'leo', userId: 'leo', place: null, wins: 0 },
+    ])
   })
 
   test('les remakes ne comptent pas et la série suit les dernières parties', () => {

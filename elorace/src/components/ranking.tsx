@@ -275,7 +275,7 @@ function TableRow({
   isFresh,
 }: Shared & { row: Line }) {
   const { t } = useLanguage()
-  const isMe = row.id === meId
+  const isMe = row.userId === meId
   const soft = isMe ? '' : 'text-muted'
   return (
     <tr
@@ -293,11 +293,19 @@ function TableRow({
       <th className="pr-3" scope="row">
         <span className="flex min-w-0 items-center gap-3">
           <Portrait row={row} size={isCrowded ? 36 : 48} />
-          <PlayerName
-            challengeId={challengeId}
-            className="truncate text-[34px] leading-[38px]"
-            row={row}
-          />
+          <span className="flex min-w-0 flex-col">
+            <PlayerName
+              challengeId={challengeId}
+              className={cn(
+                'truncate',
+                row.alias
+                  ? 'text-[30px] leading-[30px]'
+                  : 'text-[34px] leading-[38px]',
+              )}
+              row={row}
+            />
+            <Alias className={soft} row={row} />
+          </span>
           {isMe && <MeTag isFlat />}
         </span>
       </th>
@@ -361,6 +369,20 @@ const PlayerName = ({
     <span className={cn('display', className)}>{row.displayName}</span>
   )
 
+/** Le compte de la ligne, quand son joueur en engage plusieurs. */
+export const Alias = ({
+  row: { alias },
+  className,
+}: {
+  row: Pick<Row, 'alias'>
+  className?: string
+}) =>
+  alias && (
+    <span className={cn('truncate font-semibold text-xs', className)}>
+      {alias}
+    </span>
+  )
+
 function Details({
   row,
   maxGames,
@@ -422,7 +444,7 @@ function MobileRow({
 }: Shared & { row: Line }) {
   const { t } = useLanguage()
   const rankName = useRankName()
-  const isMe = row.id === meId
+  const isMe = row.userId === meId
   const soft = isMe ? '' : 'text-muted'
   return (
     <li className="border-line border-t-2">
@@ -453,6 +475,7 @@ function MobileRow({
             >
               {row.displayName}
             </span>
+            <Alias className={soft} row={row} />
             {!isCrowded &&
               (isFresh ? (
                 <span className={cn('font-semibold text-xs', soft)}>

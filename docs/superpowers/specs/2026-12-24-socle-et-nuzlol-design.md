@@ -136,10 +136,10 @@ Partie 14  Victoire avec Ahri, sans capture
 **Retiré** : e-mail et mot de passe, saisie libre du nom d'invocateur, ajout des joueurs par l'organisateur, mise à jour forcée ouverte à tous. Dans l'ancien code, n'importe qui pouvait aussi supprimer un défi sans être connecté.
 
 **Ajouté** :
-- Invitation et compte lié. Le meilleur compte du joueur compte s'il en engage plusieurs.
+- Invitation et compte lié. Chaque compte engagé a sa propre ligne, son rang et ses stats. Le pseudo du joueur relie ses lignes, le Riot ID les distingue.
 - Rang de départ enregistré à l'inscription, nécessaire au classement par progression.
 - Relevé du rang après chaque partie, au lieu d'une fois par jour.
-- Parties comptées à partir du début du défi, avec arrêt au nombre maximal, tous comptes du joueur confondus. Un joueur qui rejoint en route compte à partir de son inscription.
+- Parties comptées à partir du début du défi, avec arrêt au nombre maximal, compté séparément pour chaque compte (à confirmer par Léo). Un joueur qui rejoint en route compte à partir de son inscription.
 - Règle d'égalité : le meilleur taux de victoire, puis la même place.
 - Classement figé à la fin, plus haut rang atteint, séries et champions les plus joués.
 - Fuseau horaire affiché pour les dates.

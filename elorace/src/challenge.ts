@@ -55,10 +55,29 @@ export const rankAt = (points: number) =>
 export const scoreBy = (row: Row, rankBy: RankBy) =>
   rankBy === 'final' ? row.points : row.gain
 
+/** Le pseudo relie les comptes d'un joueur, le Riot ID les distingue. */
+export const nameOf = ({
+  displayName,
+  alias,
+}: Pick<Row, 'displayName' | 'alias'>) =>
+  alias ? `${displayName} (${alias})` : displayName
+
+/** La mieux placée des lignes d'un joueur. */
+export const mineOf = <T extends Row>(rows: T[], userId?: string) =>
+  rows.find((row) => row.userId === userId)
+
+/** Une ligne par joueur, la mieux placée. */
+export const playersOf = <T extends Row>(rows: T[]) =>
+  rows.filter((row) => mineOf(rows, row.userId) === row)
+
 /** Moi contre le joueur à rattraper, ou contre celui qui me suit si je mène. */
-export function duelOf<T extends Row>(rows: T[], rankBy: RankBy, id?: string) {
-  const ranked = rows.filter(({ place }) => place !== null)
-  const mine = ranked.findIndex((row) => row.id === id)
+export function duelOf<T extends Row>(
+  rows: T[],
+  rankBy: RankBy,
+  userId?: string,
+) {
+  const ranked = playersOf(rows.filter(({ place }) => place !== null))
+  const mine = ranked.findIndex((row) => row.userId === userId)
   const left = ranked[mine > 0 ? mine - 1 : mine === 0 ? 1 : 0]
   const right = ranked[mine >= 0 ? mine : 1]
   if (!(left && right)) {

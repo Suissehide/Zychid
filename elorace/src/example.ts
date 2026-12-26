@@ -23,7 +23,10 @@ const line = (
   [wins, losses]: [number, number],
 ): Line => ({
   id: displayName,
+  userId: displayName,
   displayName,
+  alias: null,
+  account: null,
   avatarUrl: null,
   place,
   move,
@@ -63,6 +66,7 @@ export const CURVES: Curved[] = [
   {
     id: 'Mira',
     displayName: 'Mira',
+    alias: null,
     curve: curve([
       1152, 1150, 1155, 1190, 1188, 1220, 1226, 1262, 1290, 1296, 1288, 1330,
       1336, 1340, 1335, 1376, 1415, 1450, 1490, 1478, 1485, 1512, 1550, 1572,
@@ -72,6 +76,7 @@ export const CURVES: Curved[] = [
   {
     id: ME,
     displayName: ME,
+    alias: null,
     curve: curve([
       1125, 1163, 1184, 1165, 1209, 1209, 1226, 1288, 1252, 1237, 1278, 1298,
       1258, 1258, 1354, 1332, 1350, 1385, 1368, 1410, 1390, 1408, 1430, 1420,
@@ -81,6 +86,7 @@ export const CURVES: Curved[] = [
   {
     id: 'Sacha',
     displayName: 'Sacha',
+    alias: null,
     curve: curve([
       1131, 1128, 1150, 1152, 1142, 1140, 1138, 1168, 1158, 1184, 1176, 1210,
       1250, 1284, 1305, 1300, 1322, 1320, 1315, 1312, 1310, 1318, 1335, 1385,

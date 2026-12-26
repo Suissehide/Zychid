@@ -26,11 +26,17 @@ export interface Played {
   endedAt: number
 }
 
+/** Lectures et parties de la plus ancienne à la plus récente. */
+interface Account {
+  id: string
+  readings: Reading[]
+  games: Played[]
+}
+
 export interface Racer {
   id: string
   joinedAt: number
-  /** Lectures et parties de la plus ancienne à la plus récente. */
-  accounts: { id: string; readings: Reading[]; games: Played[] }[]
+  accounts: Account[]
 }
 
 export type RankBy = 'final' | 'progress'
@@ -110,56 +116,45 @@ const byNumber = (a: number | null, b: number | null) =>
     ? 0
     : (b ?? Number.NEGATIVE_INFINITY) - (a ?? Number.NEGATIVE_INFINITY)
 
-const raceOf = (rules: Rules, racer: Racer, now: number) => {
-  const from = Math.max(rules.startsAt, racer.joinedAt)
+/** La course d'un compte : ses parties, son rang et son maximum à lui. */
+const raceOf = (
+  rules: Rules,
+  { id: userId, joinedAt }: Racer,
+  account: Account,
+  now: number,
+) => {
+  const { id, readings } = account
+  const from = Math.max(rules.startsAt, joinedAt)
   const end = Math.min(rules.endsAt, now)
-  const isCounted = (game: Played) =>
-    !game.remake && game.startedAt >= from && game.endedAt <= end
-  const games = racer.accounts
-    .flatMap((account) => account.games.filter(isCounted))
+  const played = account.games.filter(({ remake }) => !remake)
+  const games = played
+    .filter(({ startedAt, endedAt }) => startedAt >= from && endedAt <= end)
     .sort((a, b) => a.endedAt - b.endedAt)
     .slice(0, rules.maxGames)
   const isFull = games.length === rules.maxGames
   const limit = isFull ? (games.at(-1)?.endedAt ?? end) : end
 
-  const accounts = racer.accounts.map(({ id, readings, games: all }) => {
-    const played = all.filter((game) => !game.remake)
-    const rank = rankAt(readings, played, limit)
-    const start = startOf(readings, all.filter(isCounted), from)
-    const points = rank ? pointsOf(rank) : null
-    const startPoints = start ? pointsOf(start) : null
-    const isPlaced = points !== null && startPoints !== null
-    const curve =
-      start && rank
-        ? readings.filter(
-            ({ at, tier }) => tier && at >= start.at && at <= rank.at,
-          )
-        : []
-    return {
-      accountId: id,
-      rank: points === null ? null : (rank ?? null),
-      points,
-      start: start ?? null,
-      gain: isPlaced ? points - startPoints : null,
-      best: highest(curve) ?? null,
-      curve,
-    }
-  })
-  const [counted] = accounts.sort((a, b) =>
-    rules.rankBy === 'final'
-      ? byNumber(a.points, b.points)
-      : byNumber(a.gain, b.gain),
-  )
+  const rank = rankAt(readings, played, limit)
+  const start = startOf(readings, games, from)
+  const points = rank ? pointsOf(rank) : null
+  const startPoints = start ? pointsOf(start) : null
+  const isPlaced = points !== null && startPoints !== null
+  const curve =
+    start && rank
+      ? readings.filter(
+          ({ at, tier }) => tier && at >= start.at && at <= rank.at,
+        )
+      : []
   const wins = games.filter(({ win }) => win).length
   return {
-    id: racer.id,
-    accountId: counted?.accountId ?? null,
-    rank: counted?.rank ?? null,
-    points: counted?.points ?? null,
-    start: counted?.start ?? null,
-    best: counted?.best ?? null,
-    gain: counted?.gain ?? null,
-    curve: counted?.curve ?? [],
+    id,
+    userId,
+    rank: points === null ? null : (rank ?? null),
+    points,
+    start: start ?? null,
+    best: highest(curve) ?? null,
+    gain: isPlaced ? points - startPoints : null,
+    curve,
     games,
     wins,
     losses: games.length - wins,
@@ -168,18 +163,26 @@ const raceOf = (rules: Rules, racer: Racer, now: number) => {
   }
 }
 
+/** Un joueur sans compte garde une ligne vide, pour qu'on le voie encore. */
+const accountsOf = ({ id, accounts }: Racer): Account[] =>
+  accounts.length ? accounts : [{ id, readings: [], games: [] }]
+
 type Race = ReturnType<typeof raceOf>
 
 const winrate = ({ wins, games }: Race) =>
   games.length ? wins / games.length : 0
 
-/** Classement à un moment donné. À égalité, le winrate, puis la même place. */
+/** Classement des comptes à un moment donné. À égalité, le winrate, puis la même place. */
 export function standings(rules: Rules, racers: Racer[], now: number) {
   const value = (race: Race) =>
     rules.rankBy === 'final' ? race.points : race.gain
   const compare = (a: Race, b: Race) =>
     byNumber(value(a), value(b)) || winrate(b) - winrate(a)
-  const races = racers.map((racer) => raceOf(rules, racer, now)).sort(compare)
+  const races = racers
+    .flatMap((racer) =>
+      accountsOf(racer).map((account) => raceOf(rules, racer, account, now)),
+    )
+    .sort(compare)
   return races.map((race) => ({
     ...race,
     place:

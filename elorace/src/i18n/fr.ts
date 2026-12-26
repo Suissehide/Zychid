@@ -244,11 +244,11 @@ export const fr = {
     endError: 'La fin est avant le début',
     endPast: 'Cette date est déjà passée',
     max: 'Nombre maximal de parties',
-    maxHint: 'Au-delà, ça compte plus.',
+    maxHint: 'Pour chaque compte. Au-delà, ça compte plus.',
     maxError: 'Entre 1 et 1000',
     accounts: 'Avec quel compte ?',
     accountsHint:
-      'Plusieurs comptes ? C’est le mieux classé qui compte, et les parties s’additionnent.',
+      'Plusieurs comptes ? Chacun a sa ligne au classement, sous ton pseudo.',
     accountsError: 'Choisis au moins un compte',
     rankBy: 'Comment on gagne',
     final: 'Rang final',
@@ -401,6 +401,7 @@ export const fr = {
     allGames: (n: number) => `Voir les ${n} parties`,
     placements: (n: number) => `${n} partie${s(n)} de placement sur 5`,
     placementsText: (n: number) => `Encore ${n} et il a son rang.`,
+    see: 'Voir',
     accounts: (n: number): string =>
       n > 1 ? 'Comptes engagés' : 'Compte engagé',
   },

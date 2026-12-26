@@ -241,11 +241,11 @@ export const en: Dictionary = {
     endError: 'The end is before the start',
     endPast: 'This date has already passed',
     max: 'Maximum number of games',
-    maxHint: 'Past that, they don’t count.',
+    maxHint: 'For each account. Past that, they don’t count.',
     maxError: 'Between 1 and 1000',
     accounts: 'With which account?',
     accountsHint:
-      'Several accounts? The best ranked one counts, and games add up.',
+      'Several accounts? Each gets its own line in the ranking, under your nickname.',
     accountsError: 'Pick at least one account',
     rankBy: 'How to win',
     final: 'Final rank',
@@ -394,6 +394,7 @@ export const en: Dictionary = {
     allGames: (n) => `See all ${n} games`,
     placements: (n) => `${n} of 5 placement games`,
     placementsText: (n) => `${n} more and they get a rank.`,
+    see: 'View',
     accounts: (n) => (n > 1 ? 'Accounts in play' : 'Account in play'),
   },
 

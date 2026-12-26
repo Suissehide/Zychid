@@ -28,6 +28,7 @@
 | La roulette n'est en jeu qu'une partie sur trois | Runs plus courts, 12 parties en médiane à 50 % de victoires | Fréquence à ajuster après les premiers runs |
 | Le stockage protège les champions de la perte de loyauté | Un joueur peut y mettre ses favoris à l'abri | Voulu, ils ne peuvent pas être joués tant qu'ils y sont |
 | Un joueur peut perdre sur un compte ou dans une file non engagés | Défaites cachées | Files et comptes du run affichés, confiance entre amis |
+| Chaque compte engagé a sa ligne et son maximum de parties sur Elorace | Engager plusieurs comptes donne plus de chances de gagner | Lignes reliées par le pseudo, confiance entre amis |
 | Un joueur peut recommencer jusqu'à un bon tirage | Départs avantageux | Afficher les runs abandonnés dans le groupe |
 | Le verrou ne sert qu'après 5 victoires d'affilée avec un champion | Règle rarement vue | À observer, puis ajuster |
 | On suppose que le joueur possède tous les champions | Un tirage peut être injouable | Accepté, voir « Relancer un tirage » plus bas |

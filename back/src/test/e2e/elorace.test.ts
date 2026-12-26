@@ -175,7 +175,14 @@ describe('créer', () => {
     const { body } = await visitor(`/challenges/${id}`)
     expect(body).toMatchObject({ isIn: false, isOwner: false, invite: null })
     expect(body.players).toMatchObject([
-      { id: leo.id, place: 1, start: { tier: 'GOLD', leaguePoints: 10 } },
+      {
+        id: leo.accountId,
+        userId: leo.id,
+        alias: null,
+        account: { gameName: 'leo', tagLine: 'EUW', region: 'euw1' },
+        place: 1,
+        start: { tier: 'GOLD', leaguePoints: 10 },
+      },
     ])
     // Le puuid propre à la clé d'Elorace ne remplace pas celui de Nuzlol.
     expect(
@@ -233,6 +240,36 @@ describe('rejoindre', () => {
       body: { error: 'defi-fini' },
     })
   })
+})
+
+test('deux comptes engagés : deux lignes au pseudo du joueur', async () => {
+  const leo = await player('leo')
+  const { id: second } = await prisma.riotAccount.create({
+    data: {
+      gameName: 'leo du soir',
+      tagLine: 'EUW',
+      region: 'euw1',
+      puuid: 'p-soir',
+      userId: leo.id,
+    },
+  })
+  const { id } = await newChallenge(leo, {
+    accountIds: [leo.accountId, second],
+  })
+  const { body } = await visitor(`/challenges/${id}`)
+  const rows = body.players.map((row: Record<string, unknown>) => [
+    row.id,
+    row.userId,
+    row.displayName,
+    row.alias,
+  ])
+  expect(rows).toHaveLength(2)
+  expect(rows).toEqual(
+    expect.arrayContaining([
+      [leo.accountId, leo.id, 'leo', 'leo#EUW'],
+      [second, leo.id, 'leo', 'leo du soir#EUW'],
+    ]),
+  )
 })
 
 describe('lire les parties', () => {

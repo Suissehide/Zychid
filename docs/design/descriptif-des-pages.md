@@ -124,7 +124,7 @@ Page principale.
   - Sur mobile : place, joueur, rang et progression. Le reste s'ouvre au toucher.
 - **Courbe** : évolution du rang des joueurs. Prévoir 2 et 15 joueurs, et la sélection de quelques-uns.
 - **Dernières parties** du défi.
-- **États** : à venir (inscrits et compte à rebours), en cours, terminé (classement figé), joueur non classé, joueur arrivé au maximum de parties, égalité, lecture en retard.
+- **États** : à venir (inscrits et compte à rebours), en cours, terminé (classement figé), joueur non classé, joueur à plusieurs comptes (une ligne par compte, sous le même pseudo), compte arrivé au maximum de parties, égalité, lecture en retard.
 
 ### E5. Un joueur dans un défi
 - **Contenu** : rang actuel, de départ et le plus haut, courbe, historique des parties, champions joués avec leur taux de victoire, comptes engagés.

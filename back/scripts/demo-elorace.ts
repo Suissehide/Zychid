@@ -5,6 +5,8 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 const LOSS_LP = 16
+/** Le deuxième compte de Léo, avec sa propre ligne. */
+const SECOND = 'Léo du soir'
 
 const TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM']
 const DIVISIONS = ['IV', 'III', 'II', 'I']
@@ -129,7 +131,7 @@ export async function addChallenges(
 ) {
   const now = Date.now()
   const user = (name: string) => {
-    const found = users[name]
+    const found = users[name === SECOND ? 'Léo' : name]
     if (!found) {
       throw new Error(`Joueur inconnu : ${name}`)
     }
@@ -163,6 +165,7 @@ export async function addChallenges(
     Sacha: season(1131, 290, [28, 24, -1], 'Jinx Ashe Vi', 21),
     Noé: season(935, 240, [50, 50, 1], 'Yasuo Thresh Leona', 14),
     Inès: season(855, 185, [22, 19, 2], 'Ahri Lux Soraka', 0),
+    [SECOND]: season(745, 105, [18, 12, 2], 'Lux Ahri', 23),
     Tom: season(710, 120, [30, 31, -2], 'Teemo Yasuo Annie', 17),
     Jade: season(665, 90, [14, 12, 1], 'Leona Soraka Braum', 13),
     Eliott: season(null, 0, [2, 1, 1], 'Teemo Garen', 18),
@@ -178,7 +181,10 @@ export async function addChallenges(
   for (const name of Object.keys(seasons)) {
     const { id: accountId } =
       (await prisma.riotAccount.findFirst({
-        where: { userId: user(name) },
+        where: {
+          userId: user(name),
+          ...(name === SECOND && { gameName: SECOND }),
+        },
         orderBy: { puuid: 'asc' },
       })) ??
       (await prisma.riotAccount.create({
@@ -244,6 +250,7 @@ export async function addChallenges(
       isPublic?: boolean
       maxGames?: number
       favourite?: boolean
+      second?: boolean
     } = {},
   ) =>
     prisma.challenge.create({
@@ -270,7 +277,12 @@ export async function addChallenges(
             joinedAt: new Date(
               Math.min(startsAt.getTime(), now) - DAY + index * MINUTE,
             ),
-            accounts: { create: { accountId: accountOf(one) } },
+            accounts: {
+              create: [
+                one,
+                ...(more.second && one === 'Léo' ? [SECOND] : []),
+              ].map((account) => ({ accountId: accountOf(account) })),
+            },
           })),
         },
       },
@@ -281,7 +293,7 @@ export async function addChallenges(
     ['Léo', 'Mira', 'Sacha', 'Noé', 'Inès', 'Tom', 'Jade', 'Eliott'],
     start,
     dayAt(6, 23),
-    { favourite: true },
+    { favourite: true, second: true },
   )
   await add('Duel de décembre', ['Noé', 'Léo'], start, dayAt(9, 23), {
     rankBy: 'progress',

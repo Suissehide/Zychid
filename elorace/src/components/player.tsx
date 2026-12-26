@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { Button } from '@zychid/ui/button'
 import { ChampionImage } from '@zychid/ui/champion'
 import { KeyFigure } from '@zychid/ui/data'
@@ -9,11 +10,18 @@ import { X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import type { Challenge, Racer, Reading } from '../api'
-import { picks } from '../challenge'
+import { nameOf, picks } from '../challenge'
 import { useLanguage } from '../i18n'
 import { RankCurve } from './curve'
 import { GameRow } from './games'
-import { Crest, MeTag, Portrait, placementsLeft, signed } from './ranking'
+import {
+  Alias,
+  Crest,
+  MeTag,
+  Portrait,
+  placementsLeft,
+  signed,
+} from './ranking'
 
 const FIRST_GAMES = 3
 const CELLS = 10
@@ -36,6 +44,9 @@ export function PlayerPanel({
     ref.current?.showModal()
   }, [])
   const { games, rank, start, best, gain } = player
+  const lines = challenge.players.filter(
+    ({ userId }) => userId === player.userId,
+  )
   const place = player.place === null ? null : t.place(player.place)
   const where = () => {
     if (!place) {
@@ -48,7 +59,7 @@ export function PlayerPanel({
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: Échap ferme déjà la fenêtre.
     <dialog
-      aria-label={player.displayName}
+      aria-label={nameOf(player)}
       className="panel overflow-y-auto border-0 bg-surface p-0 text-ink backdrop:bg-ground/80"
       onClick={(event) => {
         if (event.target === ref.current) {
@@ -68,6 +79,7 @@ export function PlayerPanel({
               </h2>
               {isMe && <MeTag />}
             </span>
+            <Alias className="text-sm" row={player} />
             <span className="font-semibold text-muted text-nav">{where()}</span>
           </div>
           <button
@@ -133,17 +145,26 @@ export function PlayerPanel({
             <Games player={player} />
           </Block>
         )}
-        <Block title={t.player.accounts(player.accounts.length)}>
-          {player.accounts.map((account) => (
-            <AccountRow
-              account={{
-                ...account,
-                // Seul le compte qui compte a un rang dans ce classement.
-                ...(account.id === player.accountId && rank),
-              }}
-              key={account.id}
-            />
-          ))}
+        <Block title={t.player.accounts(lines.length)}>
+          {lines.map(
+            ({ id, account, rank: reached }) =>
+              account && (
+                <AccountRow account={{ ...account, ...reached }} key={id}>
+                  {id !== player.id && (
+                    <Button asChild size="sm" variant="ghost">
+                      <Link
+                        from="/defis/$challengeId"
+                        resetScroll={false}
+                        search={(old) => ({ ...old, joueur: id })}
+                        to="."
+                      >
+                        {t.player.see}
+                      </Link>
+                    </Button>
+                  )}
+                </AccountRow>
+              ),
+          )}
         </Block>
       </div>
     </dialog>

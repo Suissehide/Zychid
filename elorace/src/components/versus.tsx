@@ -10,7 +10,15 @@ import { Crown } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 
 import type { Challenge, Racer } from '../api'
-import { compare, duelOf, meetings, picks, type StatKey } from '../challenge'
+import {
+  compare,
+  duelOf,
+  meetings,
+  mineOf,
+  nameOf,
+  picks,
+  type StatKey,
+} from '../challenge'
 import { useLanguage } from '../i18n'
 import { Duel, usePlayerText } from './duel'
 import { GameRow, scoreOf } from './games'
@@ -30,7 +38,7 @@ export function FaceToFace({
   const textOf = usePlayerText()
   const { players } = challenge
   const duel = duelOf(players, challenge.rankBy, me?.id)
-  const mine = players.find(({ id }) => id === me?.id)
+  const mine = mineOf(players, me?.id)
   const second = duel?.right ?? mine ?? players[1]
   const first = duel?.left ?? players.find((one) => one !== second)
   const [ids, setIds] = useState([first?.id, second?.id])
@@ -52,9 +60,9 @@ export function FaceToFace({
     >
       {players
         .filter(({ id }) => id !== (side ? a.id : b.id))
-        .map(({ id, displayName }) => (
-          <option key={id} value={id}>
-            {displayName}
+        .map((one) => (
+          <option key={one.id} value={one.id}>
+            {nameOf(one)}
           </option>
         ))}
     </SelectField>
@@ -82,7 +90,7 @@ export function FaceToFace({
         idle ? (
           <EmptyBox
             text={t.versus.noGamesText}
-            title={t.versus.noGames(idle.displayName)}
+            title={t.versus.noGames(nameOf(idle))}
           />
         ) : (
           <>
@@ -102,7 +110,7 @@ export function FaceToFace({
               <Meetings
                 a={a}
                 b={b}
-                isMine={[a.id, b.id].includes(me?.id ?? '')}
+                isMine={[a.userId, b.userId].includes(me?.id ?? '')}
               />
             </div>
           </>
@@ -222,7 +230,7 @@ function Mains({ player, tone }: { player: Racer; tone: string }) {
   return (
     <section className="flex flex-col gap-2.5">
       <h2 className="m-0 font-bold text-nav">
-        {t.versus.mains(player.displayName)}
+        {t.versus.mains(nameOf(player))}
       </h2>
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
         {picks(player.games, MAINS).map(({ championId, games, wins }) => (
@@ -273,7 +281,7 @@ function Meetings({ a, b, isMine }: { a: Racer; b: Racer; isMine: boolean }) {
             {won === lost
               ? t.versus.even(won)
               : t.versus.leads(
-                  lead.displayName,
+                  nameOf(lead),
                   Math.max(won, lost),
                   Math.min(won, lost),
                 )}
@@ -287,7 +295,7 @@ function Meetings({ a, b, isMine }: { a: Racer; b: Racer; isMine: boolean }) {
             game={other}
             key={game.matchId}
             note={t.versus.facing(name(game.championId), scoreOf(game))}
-            who={b.displayName}
+            who={nameOf(b)}
           />
         ))}
       </ul>

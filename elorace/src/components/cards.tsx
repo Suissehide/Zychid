@@ -7,7 +7,14 @@ import { api, refresh, useMe } from '@zychid/ui/site/api'
 import { Star, Users } from 'lucide-react'
 
 import type { Card, Head } from '../api'
-import { duelOf, type Status, statusOf } from '../challenge'
+import {
+  duelOf,
+  mineOf,
+  nameOf,
+  playersOf,
+  type Status,
+  statusOf,
+} from '../challenge'
 import { useLanguage } from '../i18n'
 import { daysTo, useDates, useNow } from './time'
 
@@ -53,13 +60,13 @@ export function StarButton({
 function Standing({ card, isDone }: { card: Card; isDone: boolean }) {
   const { t } = useLanguage()
   const me = useMe()
-  const mine = card.players.find(({ id }) => id === me?.id)
+  const mine = mineOf(card.players, me?.id)
   if (!mine) {
     const [first] = card.players.filter(({ place }) => place === 1)
     return (
       <span className="font-bold text-nav">
         {first
-          ? (isDone ? t.card.winner : t.card.leader)(first.displayName)
+          ? (isDone ? t.card.winner : t.card.leader)(nameOf(first))
           : t.card.nobody}
       </span>
     )
@@ -73,10 +80,8 @@ function Standing({ card, isDone }: { card: Card; isDone: boolean }) {
     if (!(duel && isPodium) || duel.kind === 'watch') {
       return t.card.outOf(card.players.length)
     }
-    const { displayName } = duel.left
-    return duel.gap
-      ? t.card[duel.kind](duel.gap, displayName)
-      : t.card.tie(displayName)
+    const rival = nameOf(duel.left)
+    return duel.gap ? t.card[duel.kind](duel.gap, rival) : t.card.tie(rival)
   }
   return (
     <span className="flex min-w-0 items-center gap-3">
@@ -128,7 +133,7 @@ function ChallengeCard({ card }: { card: Card }) {
             {card.name}
           </Link>
           <span className="font-semibold text-muted text-sm">
-            {range(card)}, {t.players(card.players.length)}
+            {range(card)}, {t.players(playersOf(card.players).length)}
           </span>
         </div>
         <span className="-mt-1.5 -mr-2.5">

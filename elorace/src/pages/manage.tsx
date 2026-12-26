@@ -11,7 +11,7 @@ import { Pencil, RefreshCw, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { type Challenge, queries, type Racer } from '../api'
-import { statusOf } from '../challenge'
+import { playersOf, statusOf } from '../challenge'
 import { StatusTag } from '../components/cards'
 import { InviteLink } from '../components/invite-link'
 import { Crest, Portrait } from '../components/ranking'
@@ -47,7 +47,7 @@ function Manage({ challenge }: { challenge: Challenge }) {
         <PageTitle>{t.manage.title}</PageTitle>
         <div className="flex flex-wrap items-center gap-3 font-semibold text-muted text-nav">
           <StatusTag status={status} />
-          {challenge.name}, {t.players(challenge.players.length)}
+          {challenge.name}, {t.players(playersOf(challenge.players).length)}
         </div>
       </div>
       {isDone && <Banner title={t.manage.done}>{t.manage.doneText}</Banner>}
@@ -103,7 +103,8 @@ function Players({
     onSuccess: () => refresh('challenges'),
     onError: (error) => toast(errorText(error), 'error'),
   })
-  const { players, owner } = challenge
+  const { owner } = challenge
+  const players = playersOf(challenge.players)
   return (
     <section className="flex flex-col gap-4">
       <SectionTitle>{t.manage.players}</SectionTitle>
@@ -117,8 +118,11 @@ function Players({
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="font-bold">{player.displayName}</span>
               <span className="truncate font-semibold text-muted text-xs">
-                {player.accounts
-                  .map(({ gameName, tagLine }) => `${gameName}#${tagLine}`)
+                {challenge.players
+                  .filter(({ userId }) => userId === player.userId)
+                  .flatMap(({ account }) =>
+                    account ? `${account.gameName}#${account.tagLine}` : [],
+                  )
                   .join(', ')}
               </span>
             </span>
@@ -127,7 +131,7 @@ function Players({
               {player.rank ? rankName(player.rank) : t.account.unranked}
             </span>
             <span className="flex w-[116px] justify-end">
-              {player.id === owner.id ? (
+              {player.userId === owner.id ? (
                 <span className="font-semibold text-muted text-sm">
                   {t.manage.organiser}
                 </span>
@@ -156,7 +160,7 @@ function Players({
         confirm={t.manage.remove}
         danger
         onClose={() => setChosen(undefined)}
-        onConfirm={() => chosen && remove.mutate(chosen.id)}
+        onConfirm={() => chosen && remove.mutate(chosen.userId)}
         open={Boolean(chosen)}
         text={t.manage.removeText}
         title={t.manage.removeAsk(chosen?.displayName ?? '')}
@@ -202,7 +206,7 @@ function Delete({ challenge }: { challenge: Challenge }) {
   const { t, errorText } = useLanguage()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
-  const count = challenge.players.length
+  const count = playersOf(challenge.players).length
   const remove = useMutation({
     mutationFn: () => api(`/challenges/${challenge.id}`, 'DELETE'),
     onSuccess: async () => {

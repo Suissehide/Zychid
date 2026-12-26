@@ -3,11 +3,11 @@ import { useRankName } from '@zychid/ui/site/riot-account'
 import { type PointerEvent, useState } from 'react'
 
 import type { Racer, Reading } from '../api'
-import { APEX, pointsOf, rankAt } from '../challenge'
+import { APEX, nameOf, pointsOf, rankAt } from '../challenge'
 import { useLanguage } from '../i18n'
 import { useDates } from './time'
 
-export type Curved = Pick<Racer, 'id' | 'displayName' | 'curve'>
+export type Curved = Pick<Racer, 'id' | 'displayName' | 'alias' | 'curve'>
 
 const STEPS = [100, 200, 400, 800, 1600]
 /** Écart entre deux noms en bout de courbe, en % de la hauteur. */
@@ -59,6 +59,7 @@ export function RankCurve({
   players: Curved[]
   from: number
   to: number
+  /** Ma ligne. */
   meId?: string
   /** Suivi au départ, à la place du premier. */
   rivalId?: string
@@ -127,9 +128,7 @@ export function RankCurve({
             </div>
           ))}
           <svg
-            aria-label={t.challenge.curveOf(
-              drawn.map(({ displayName }) => displayName).join(', '),
-            )}
+            aria-label={t.challenge.curveOf(drawn.map(nameOf).join(', '))}
             className="absolute inset-0 size-full overflow-visible"
             preserveAspectRatio="none"
             role="img"
@@ -165,7 +164,13 @@ export function RankCurve({
                 className="absolute max-w-[84px] -translate-y-1/2 truncate pl-3 font-bold text-nav lg:max-w-[130px] lg:text-base"
                 style={{ left: `${left}%`, top: `${nameTop}%` }}
               >
-                {player.displayName}
+                {names.some(
+                  (one) =>
+                    one.player !== player &&
+                    one.player.displayName === player.displayName,
+                )
+                  ? (player.alias ?? player.displayName)
+                  : player.displayName}
               </span>
             </span>
           ))}
@@ -212,15 +217,15 @@ export function RankCurve({
           </legend>
           {drawn
             .filter(({ id }) => id !== meId)
-            .map(({ id, displayName }) => (
+            .map((player) => (
               <button
-                aria-pressed={id === lead}
+                aria-pressed={player.id === lead}
                 className="min-h-11 border border-line bg-transparent px-3 font-semibold text-muted text-sm hover:text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-ground lg:min-h-9"
-                key={id}
-                onClick={() => setPicked(id)}
+                key={player.id}
+                onClick={() => setPicked(player.id)}
                 type="button"
               >
-                {displayName}
+                {nameOf(player)}
               </button>
             ))}
         </fieldset>
@@ -274,7 +279,7 @@ function Tooltip({
       }}
     >
       <span className="font-bold">
-        {player.displayName}, {day(reading.at)}
+        {nameOf(player)}, {day(reading.at)}
       </span>
       <span className="font-semibold text-muted">
         {rankName(reading)}, {t.lp(reading.leaguePoints ?? 0)}

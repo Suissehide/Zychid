@@ -24,7 +24,7 @@ const mostPlayed = (games: Played[]) => {
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
 }
 
-/** Joueurs dans l'ordre du classement, avec leurs parties comptées et leur courbe. */
+/** Une ligne par compte dans l'ordre du classement, avec leurs parties comptées et leur courbe. */
 async function playersOf(prisma: PrismaClient, challenge: FullChallenge) {
   const racers = await loadRacers(prisma, challenge)
   const rules = {
@@ -34,22 +34,27 @@ async function playersOf(prisma: PrismaClient, challenge: FullChallenge) {
     rankBy: challenge.rankBy,
   }
   return withMoves(rules, racers, Date.now()).map((row) => {
-    const accounts = racers.find(({ id }) => id === row.id)?.accounts ?? []
-    const lp = new Map(
-      accounts.flatMap(({ readings, games }) => [...gains(readings, games)]),
-    )
-    const user = challenge.participants.find((one) => one.userId === row.id)
+    const accounts = racers.find(({ id }) => id === row.userId)?.accounts ?? []
+    const account = accounts.find(({ id }) => id === row.id)
+    const lp = gains(account?.readings ?? [], account?.games ?? [])
+    const user = challenge.participants.find((one) => one.userId === row.userId)
     return {
       ...row,
       displayName: user?.user.displayName ?? '',
       avatarUrl: user?.user.avatarUrl ?? null,
       champion: mostPlayed(row.games),
-      accounts: accounts.map(({ id, gameName, tagLine, region }) => ({
-        id,
-        gameName,
-        tagLine,
-        region,
-      })),
+      account: account
+        ? {
+            gameName: account.gameName,
+            tagLine: account.tagLine,
+            region: account.region,
+          }
+        : null,
+      // De quoi distinguer les lignes d'un joueur qui engage plusieurs comptes.
+      alias:
+        account && accounts.length > 1
+          ? `${account.gameName}#${account.tagLine}`
+          : null,
       games: row.games.map((game) => ({
         ...game,
         lp: lp.get(game.matchId) ?? null,
@@ -82,7 +87,7 @@ export async function toChallengeCard(
   const players = await playersOf(prisma, challenge)
   return {
     ...headOf(challenge, viewerId),
-    players: players.map(({ games, curve: _, accounts: __, ...row }) => ({
+    players: players.map(({ games, curve: _, ...row }) => ({
       ...row,
       played: games.length,
     })),
