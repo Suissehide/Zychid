@@ -8,13 +8,36 @@ export interface Span {
   to: number
 }
 
-const TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM']
+const TIERS = [
+  'IRON',
+  'BRONZE',
+  'SILVER',
+  'GOLD',
+  'PLATINUM',
+  'EMERALD',
+  'DIAMOND',
+]
 const DIVISIONS = ['IV', 'III', 'II', 'I']
-export const rankOf = (points: number) => ({
-  tier: TIERS[Math.floor(points / 400)] ?? 'IRON',
-  division: DIVISIONS[Math.floor((points % 400) / 100)] ?? 'IV',
-  leaguePoints: points % 100,
-})
+/** À partir de Maître, plus de divisions : les LP s'accumulent. */
+const APEX = TIERS.length * 400
+const apexOf = (leaguePoints: number) => {
+  if (leaguePoints >= 1000) {
+    return 'CHALLENGER'
+  }
+  return leaguePoints >= 500 ? 'GRANDMASTER' : 'MASTER'
+}
+export const rankOf = (points: number) =>
+  points >= APEX
+    ? {
+        tier: apexOf(points - APEX),
+        division: 'I',
+        leaguePoints: points - APEX,
+      }
+    : {
+        tier: TIERS[Math.floor(points / 400)] ?? 'IRON',
+        division: DIVISIONS[Math.floor((points % 400) / 100)] ?? 'IV',
+        leaguePoints: points % 100,
+      }
 
 /** Tirage toujours identique d'un lancement à l'autre. */
 export const createDraw = (seed: number) => {
@@ -55,7 +78,8 @@ export function momentOf(
   { from, to }: Span,
   draw: () => number,
 ) {
-  const days = Math.max(1, Math.floor((to - from) / DAY))
+  // Aujourd'hui compte dès 2 h du matin, mais pas l'heure en trop d'un changement d'heure.
+  const days = Math.max(1, Math.ceil((to - from) / DAY - 0.08))
   const day = Math.floor((index * days) / count)
   const first = Math.ceil((day * count) / days)
   const at = new Date(from)

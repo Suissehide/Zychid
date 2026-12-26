@@ -61,11 +61,20 @@ const line = (
 
 export const ME = 'Léo'
 export const LINES = [
-  line(1, 'Mira', [zyra, lux, morgana], 0, 4, ['GOLD', 'I', 64], 412, [31, 22]),
+  line(
+    1,
+    'Nyxelle',
+    [zyra, lux, morgana],
+    0,
+    4,
+    ['GOLD', 'I', 64],
+    412,
+    [31, 22],
+  ),
   line(2, ME, [garen, yasuo, ahri], 1, 1, ['GOLD', 'II', 80], 355, [40, 35]),
   line(
     3,
-    'Sacha',
+    'Torvak',
     [jinx, ashe, lux],
     -1,
     -1,
@@ -75,7 +84,7 @@ export const LINES = [
   ),
   line(
     4,
-    'Noé',
+    'Kaelvyr',
     [lux, thresh, leona],
     0,
     1,
@@ -83,7 +92,16 @@ export const LINES = [
     240,
     [50, 50],
   ),
-  line(5, 'Inès', [ahri, lux, sona], 1, 2, ['SILVER', 'II', 40], 185, [22, 19]),
+  line(
+    5,
+    'Soraline',
+    [ahri, lux, sona],
+    1,
+    2,
+    ['SILVER', 'II', 40],
+    185,
+    [22, 19],
+  ),
 ]
 
 const DIVISIONS = ['IV', 'III', 'II', 'I']
@@ -103,8 +121,8 @@ const curve = (all: number[]): Reading[] =>
 
 export const CURVES: Curved[] = [
   {
-    id: 'Mira',
-    displayName: 'Mira',
+    id: 'Nyxelle',
+    displayName: 'Nyxelle',
     alias: null,
     curve: curve([
       1152, 1150, 1155, 1190, 1188, 1220, 1226, 1262, 1290, 1296, 1288, 1330,
@@ -123,8 +141,8 @@ export const CURVES: Curved[] = [
     ]),
   },
   {
-    id: 'Sacha',
-    displayName: 'Sacha',
+    id: 'Torvak',
+    displayName: 'Torvak',
     alias: null,
     curve: curve([
       1131, 1128, 1150, 1152, 1142, 1140, 1138, 1168, 1158, 1184, 1176, 1210,

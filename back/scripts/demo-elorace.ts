@@ -15,8 +15,6 @@ import {
 } from './demo-tools'
 
 const LOSS_LP = 16
-/** Le deuxième compte de Léo, avec sa propre ligne. */
-const SECOND = 'Léo du soir'
 
 interface Season {
   /** Points au départ (Or IV = 1200) ; vide tant que le joueur n'est pas classé. */
@@ -93,21 +91,64 @@ function meet(mine: Game[], theirs: Game[], count: number) {
   }
 }
 
+const season = (
+  start: number | null,
+  gain: number,
+  [wins, losses, streak]: [number, number, number],
+  champions: string,
+  hour: number,
+): Season => ({
+  start,
+  gain,
+  wins,
+  losses,
+  streak,
+  champions: champions.split(' '),
+  hour,
+})
+
+/** Par compte Riot. Du Fer au Challenger, avec deux égalités : Oxalys et MidOuAfk au rang, Oxalys et Wardeur Fou en tout. */
+const CURRENT: Record<string, Season> = {
+  Nyxelle: season(1152, 412, [31, 22, 4], 'Zyra Lux Morgana Sona', 20),
+  'Léo Nexus': season(1125, 355, [40, 35, 1], 'Garen Yasuo Ahri Lux', 19),
+  Torvak: season(1131, 290, [28, 24, -1], 'Jinx Ashe Vi', 21),
+  Kaelvyr: season(935, 240, [50, 50, 1], 'Yasuo Thresh Leona', 14),
+  Soraline: season(855, 185, [22, 19, 2], 'Ahri Lux Soraka', 0),
+  'Léo du soir': season(745, 105, [18, 12, 2], 'Lux Ahri', 23),
+  Pikalune: season(710, 139, [30, 31, -5], 'Teemo Yasuo Annie', 17),
+  Oxalys: season(665, 90, [14, 12, 1], 'Leona Soraka Braum', 13),
+  MidOuAfk: season(575, 180, [24, 22, -1], 'Zed Syndra Katarina', 22),
+  'Wardeur Fou': season(190, 90, [14, 12, 3], 'Thresh Braum Nautilus', 18),
+  Brumeval: season(null, 0, [2, 1, 1], 'Teemo Garen', 18),
+  JungleDiff42: season(1390, 0, [0, 0, 0], 'LeeSin', 20),
+  Tanukiro: season(2130, -85, [33, 41, -6], 'Kaisa Ezreal Caitlyn', 22),
+  Drakhen: season(2690, 270, [44, 33, 7], 'Aatrox Darius Camille', 21),
+  'Zephyrion le Vif': season(3620, 310, [58, 41, 2], 'LeeSin Viego Graves', 15),
+}
+/** Léo gagne. */
+const AUTUMN: Record<string, Season> = {
+  'Léo Nexus': season(905, 298, [36, 29, 3], 'Garen Ahri Yasuo', 19),
+  Nyxelle: season(960, 192, [24, 21, -1], 'Zyra Lux Sona', 20),
+  Torvak: season(1010, 71, [19, 18, -2], 'Jinx Vi', 21),
+  Pikalune: season(702, -36, [12, 15, 1], 'Teemo Annie', 17),
+}
+/** Deux vainqueurs à égalité parfaite, Léo finit troisième. */
+const SUMMER: Record<string, Season> = {
+  Kaelvyr: season(720, 210, [22, 18, 2], 'Yasuo Yone', 14),
+  Soraline: season(640, 210, [22, 18, -1], 'Ahri Lux', 21),
+  'Léo Nexus': season(790, 115, [25, 23, -3], 'Garen Lux', 19),
+  Brumeval: season(410, -60, [9, 14, -4], 'Teemo', 18),
+}
+
 /** Les défis de démonstration, vus par le premier joueur. */
 export async function addChallenges(
   prisma: PrismaClient,
-  users: Record<string, User>,
+  userOf: (name: string) => User,
+  accountOf: (gameName: string) => string,
   id: (key: string) => number,
   tftSet: TftSet,
 ) {
   const now = Date.now()
-  const user = (name: string) => {
-    const found = users[name === SECOND ? 'Léo' : name]
-    if (!found) {
-      throw new Error(`Joueur inconnu : ${name}`)
-    }
-    return found.id
-  }
   const dayAt = (days: number, hour = 0) => {
     const date = new Date(now + days * DAY)
     date.setHours(hour, 0, 0, 0)
@@ -115,65 +156,12 @@ export async function addChallenges(
   }
   const current = { from: dayAt(-22).getTime(), to: now - 12 * MINUTE }
   const past = { from: dayAt(-75).getTime(), to: dayAt(-48).getTime() }
-  const season = (
-    start: number | null,
-    gain: number,
-    [wins, losses, streak]: [number, number, number],
-    champions: string,
-    hour: number,
-  ): Season => ({
-    start,
-    gain,
-    wins,
-    losses,
-    streak,
-    champions: champions.split(' '),
-    hour,
-  })
-  const seasons: Record<string, Season> = {
-    Mira: season(1152, 412, [31, 22, 4], 'Zyra Lux Morgana Sona', 20),
-    Léo: season(1125, 355, [40, 35, 1], 'Garen Yasuo Ahri Lux', 19),
-    Sacha: season(1131, 290, [28, 24, -1], 'Jinx Ashe Vi', 21),
-    Noé: season(935, 240, [50, 50, 1], 'Yasuo Thresh Leona', 14),
-    Inès: season(855, 185, [22, 19, 2], 'Ahri Lux Soraka', 0),
-    [SECOND]: season(745, 105, [18, 12, 2], 'Lux Ahri', 23),
-    Tom: season(710, 120, [30, 31, -2], 'Teemo Yasuo Annie', 17),
-    Jade: season(665, 90, [14, 12, 1], 'Leona Soraka Braum', 13),
-    Eliott: season(null, 0, [2, 1, 1], 'Teemo Garen', 18),
-  }
-  const autumn: Record<string, Season> = {
-    Léo: season(905, 298, [36, 29, 3], 'Garen Ahri Yasuo', 19),
-    Mira: season(960, 192, [24, 21, -1], 'Zyra Lux Sona', 20),
-    Sacha: season(1010, 71, [19, 18, -2], 'Jinx Vi', 21),
-    Tom: season(702, -36, [12, 15, 1], 'Teemo Annie', 17),
-  }
-
-  const accounts: Record<string, string> = {}
-  for (const name of Object.keys(seasons)) {
-    const { id: accountId } =
-      (await prisma.riotAccount.findFirst({
-        where: {
-          userId: user(name),
-          ...(name === SECOND && { gameName: SECOND }),
-        },
-        orderBy: { puuid: 'asc' },
-      })) ??
-      (await prisma.riotAccount.create({
-        data: {
-          puuid: `demo-${name}`,
-          gameName: name,
-          tagLine: 'DEMO',
-          region: 'euw1',
-          userId: user(name),
-        },
-      }))
-    accounts[name] = accountId
-  }
-  const accountOf = (name: string) => accounts[name] ?? ''
+  const older = { from: dayAt(-140).getTime(), to: dayAt(-119).getTime() }
 
   for (const [all, span] of [
-    [autumn, past],
-    [seasons, current],
+    [SUMMER, older],
+    [AUTUMN, past],
+    [CURRENT, current],
   ] as const) {
     const played = Object.entries(all).map(([name, one]) => ({
       name,
@@ -182,10 +170,11 @@ export async function addChallenges(
     }))
     const gamesBy = (name: string) =>
       played.find((one) => one.name === name)?.games ?? []
-    meet(gamesBy('Léo'), gamesBy('Mira'), 5)
+    meet(gamesBy('Léo Nexus'), gamesBy('Nyxelle'), 5)
+    meet(gamesBy('Zephyrion le Vif'), gamesBy('Drakhen'), 4)
     for (const { name, start, games } of played) {
       const accountId = accountOf(name)
-      const last = games.at(-1)?.points ?? null
+      const last = games.length ? (games.at(-1)?.points ?? null) : start
       const none = { tier: null, division: null, leaguePoints: null }
       const reading = (at: number, points: number | null) => ({
         accountId,
@@ -215,6 +204,8 @@ export async function addChallenges(
 
   const add = (
     name: string,
+    inviteCode: string,
+    /** L'organisateur en premier. */
     names: string[],
     startsAt: Date,
     endsAt: Date,
@@ -224,7 +215,11 @@ export async function addChallenges(
       isPublic?: boolean
       maxGames?: number
       favourite?: boolean
-      second?: boolean
+      readFailed?: boolean
+      /** L'organisateur regarde sans jouer. */
+      isReferee?: boolean
+      /** Comptes engagés, quand ce n'est pas seulement le principal. */
+      accounts?: Record<string, string[]>
     } = {},
   ) =>
     prisma.challenge.create({
@@ -236,71 +231,172 @@ export async function addChallenges(
         maxGames: more.maxGames ?? 100,
         rankBy: more.rankBy ?? 'final',
         isPublic: more.isPublic ?? true,
-        inviteCode: `demo-${name.toLowerCase().replaceAll(/[^a-z]+/g, '-')}`,
+        inviteCode: `demo-${inviteCode}`,
         inviteExpiresAt: new Date(now + 30 * DAY),
-        ownerId: user(names[0] ?? ''),
-        readAt: new Date(now - 2 * MINUTE),
+        ownerId: userOf(names[0] ?? '').id,
+        readAt: new Date(now - (more.readFailed ? 5 * HOUR : 2 * MINUTE)),
         triedAt: new Date(now - 2 * MINUTE),
+        readFailed: more.readFailed ?? false,
         // Fermé pour que le serveur ne cherche pas ces faux comptes chez Riot.
         closedAt: new Date(),
         favourites: more.favourite
-          ? { create: { userId: user('Léo') } }
+          ? { create: { userId: userOf('Léo').id } }
           : undefined,
         participants: {
-          create: names.map((one, index) => ({
-            userId: user(one),
+          create: names.slice(more.isReferee ? 1 : 0).map((one, index) => ({
+            userId: userOf(one).id,
             joinedAt: new Date(
               Math.min(startsAt.getTime(), now) - DAY + index * MINUTE,
             ),
             accounts: {
-              create: [
-                one,
-                ...(more.second && one === 'Léo' ? [SECOND] : []),
-              ].map((account) => ({ accountId: accountOf(account) })),
+              create: (
+                more.accounts?.[one] ?? [one === 'Léo' ? 'Léo Nexus' : one]
+              ).map((account) => ({ accountId: accountOf(account) })),
             },
           })),
         },
       },
     })
   const start = new Date(current.from)
+  const everyone = [
+    'Léo',
+    'Nyxelle',
+    'Torvak',
+    'Kaelvyr',
+    'Soraline',
+    'Pikalune',
+    'Oxalys',
+    'Brumeval',
+    'MidOuAfk',
+    'JungleDiff42',
+    'Vesperine',
+  ]
+
+  // En cours.
   await add(
-    'Course de Noël',
-    ['Léo', 'Mira', 'Sacha', 'Noé', 'Inès', 'Tom', 'Jade', 'Eliott'],
+    'La grande course',
+    'grande-course',
+    everyone,
     start,
     dayAt(6, 23),
-    { favourite: true, second: true },
+    {
+      favourite: true,
+      // Vesperine a retiré son compte Riot depuis son inscription.
+      accounts: { Léo: ['Léo Nexus', 'Léo du soir'], Vesperine: [] },
+    },
   )
-  await add('Duel de décembre', ['Noé', 'Léo'], start, dayAt(9, 23), {
-    rankBy: 'progress',
-    isPublic: false,
-    maxGames: 200,
-  })
+  await add(
+    'Duel sans pitié',
+    'duel',
+    ['Kaelvyr', 'Léo'],
+    start,
+    dayAt(9, 23),
+    { rankBy: 'progress', isPublic: false, maxGames: 200 },
+  )
+  await add(
+    'Sprint de 25 parties',
+    'sprint',
+    ['Léo', 'Torvak', 'Nyxelle', 'Pikalune', 'Oxalys'],
+    dayAt(-12),
+    dayAt(2, 20),
+    // Riot n'a pas répondu à la dernière lecture.
+    { rankBy: 'progress', maxGames: 25, readFailed: true },
+  )
+  await add(
+    'Le tournoi des petits nouveaux !',
+    'arbitre',
+    ['Léo', 'Brumeval', 'Wardeur Fou', 'Oxalys'],
+    start,
+    dayAt(15, 23),
+    { isPublic: false, isReferee: true },
+  )
+  // Léo les suit sans y jouer.
+  await add(
+    'Coup d’envoi',
+    'coup-d-envoi',
+    ['Torvak', 'Soraline', 'MidOuAfk'],
+    new Date(now - 5 * MINUTE),
+    dayAt(28, 23),
+    { favourite: true },
+  )
   await add(
     'Les bronzes debout',
-    ['Tom', 'Jade', 'Eliott'],
+    'bronzes-debout',
+    ['Pikalune', 'Oxalys', 'Wardeur Fou', 'MidOuAfk', 'Brumeval'],
     start,
     dayAt(12, 23),
     { rankBy: 'progress', favourite: true },
   )
-  await add('Janvier à fond', ['Léo', 'Mira'], dayAt(4, 18), dayAt(32), {
-    isPublic: false,
+  await add(
+    'Objectif Challenger',
+    'challenger',
+    ['Zephyrion le Vif', 'Drakhen', 'Tanukiro'],
+    start,
+    dayAt(20, 23),
+    { favourite: true, maxGames: 300 },
+  )
+
+  // À venir.
+  await add(
+    'La revanche',
+    'revanche',
+    ['Léo', 'Nyxelle', 'Kaelvyr'],
+    dayAt(4, 18),
+    dayAt(32),
+    { isPublic: false },
+  )
+  await add('Qui me suit ?', 'qui-me-suit', ['Léo'], dayAt(9, 20), dayAt(23), {
+    rankBy: 'progress',
+    maxGames: 50,
   })
+
+  // Terminés.
   await add(
     'Course d’automne',
-    ['Mira', 'Léo', 'Sacha', 'Tom'],
+    'course-d-automne',
+    ['Nyxelle', 'Léo', 'Torvak', 'Pikalune'],
     new Date(past.from),
     new Date(past.to + HOUR),
   )
   await add(
-    'Course TFT',
-    ['Mira', 'Léo', 'Sacha', 'Noé', 'Inès', 'Tom', 'Jade', 'Eliott'],
+    'La montée de l’été',
+    'ete',
+    ['Kaelvyr', 'Léo', 'Soraline', 'Brumeval'],
+    new Date(older.from),
+    new Date(older.to + HOUR),
+    { rankBy: 'progress' },
+  )
+
+  // TFT.
+  await add(
+    'Petits stratèges',
+    'strateges',
+    everyone.slice(0, 8),
     start,
     dayAt(6, 23),
     { game: 'tft', maxGames: 60 },
   )
   await add(
-    'TFT à cheval sur deux sets',
-    ['Léo', 'Noé', 'Inès'],
+    'La table des grands',
+    'table-des-grands',
+    ['Tanukiro', 'Drakhen', 'Nyxelle', 'Léo'],
+    start,
+    dayAt(10, 23),
+    { game: 'tft', rankBy: 'progress', isPublic: false, maxGames: 200 },
+  )
+  await add(
+    'Top 4 ou rien',
+    'top-4',
+    ['Soraline', 'Léo', 'Oxalys'],
+    dayAt(7, 19),
+    dayAt(35),
+    { game: 'tft', maxGames: 80 },
+  )
+  // Un nouveau set est sorti au milieu.
+  await add(
+    'Entre deux sets',
+    'deux-sets',
+    ['Léo', 'Kaelvyr', 'Soraline'],
     new Date(past.from),
     new Date(past.to + HOUR),
     { game: 'tft', maxGames: 60 },
