@@ -14,6 +14,10 @@ test('le parcours suit le run, partie par partie', async ({
   const after = page.getByRole('button', { name: 'Partie d’après' })
   await expect(before).toBeDisabled()
   await expect(after).toBeDisabled()
+  // Le décor 3D n'apparaît qu'une fois sa première image dessinée.
+  await expect(page.locator('canvas')).toHaveCSS('opacity', '1', {
+    timeout: 30_000,
+  })
 
   const [first, second] = await starters(page, id)
   await world.play(riotId, { championId: first, win: true })

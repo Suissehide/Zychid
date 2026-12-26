@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@zychid/ui/button'
 import { ChampionImage } from '@zychid/ui/champion'
 import { cn } from '@zychid/ui/cn'
+import { queries } from '@zychid/ui/site/api'
 import { HEROES, useChampions } from '@zychid/ui/site/champions'
 import { ArrowLeft, ArrowRight, Flag, Play, Skull } from 'lucide-react'
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
@@ -8,6 +10,7 @@ import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import type { Run } from '../api'
 import { useLanguage } from '../i18n'
 import { routeOf, type Step } from '../route'
+import { loadScene } from '../scene'
 import type { RouteScene } from '../vendor/nuzroute.js'
 import { Effects, Result, Score } from './games'
 import { isCalm } from './reel'
@@ -225,8 +228,8 @@ function Scene({
   useEffect(() => {
     const element = canvas.current
     let isGone = false
-    import('../vendor/nuzroute.js')
-      .then(({ default: NuzRoute }) => {
+    loadScene()
+      .then((NuzRoute) => {
         if (isGone || !element) {
           return
         }
@@ -250,9 +253,11 @@ function Scene({
           start,
           onstep: (index) => latest.current.onStep(index),
           ongrab: () => latest.current.onGrab(),
+          onready: () => {
+            element.style.opacity = '1'
+          },
         })
         scene.current.fog(last, true)
-        element.style.opacity = '1'
       })
       // Appareil sans 3D, ou décor pas chargé.
       .catch(() => undefined)
@@ -289,6 +294,8 @@ function Scene({
 export function Route({ run }: { run: Run }) {
   const { t, locale } = useLanguage()
   const { tile } = useChampions()
+  // Le décor porte les noms et les visages : on les attend pour ne le poser qu'une fois.
+  const { isPending } = useQuery(queries.champions)
   // Relu toutes les minutes : tant que rien n'a changé, le décor reste en place.
   const played = JSON.stringify([run.history, run.endedAt, run.starters])
   // biome-ignore lint/correctness/useExhaustiveDependencies: voir au-dessus
@@ -349,27 +356,29 @@ export function Route({ run }: { run: Run }) {
       className="relative mx-[calc(50%-50vw)] flex flex-col bg-ground lg:h-[800px]"
     >
       <div className="h-[520px] bg-[#24204a] lg:absolute lg:inset-0 lg:h-full">
-        <Scene
-          key={`${locale} ${tile(run.starters[0] ?? 0)} ${played}`}
-          last={last}
-          onGrab={() => {
-            aim.current = null
-            if (isReplaying) {
-              stop()
-            }
-          }}
-          onMove={(by) => go(at + by)}
-          onStep={(index) => {
-            if (aim.current === null) {
-              setAt(Math.min(last, index))
-            } else if (aim.current === index) {
+        {!isPending && (
+          <Scene
+            key={`${locale} ${tile(run.starters[0] ?? 0)} ${played}`}
+            last={last}
+            onGrab={() => {
               aim.current = null
-            }
-          }}
-          scene={scene}
-          start={at}
-          steps={steps}
-        />
+              if (isReplaying) {
+                stop()
+              }
+            }}
+            onMove={(by) => go(at + by)}
+            onStep={(index) => {
+              if (aim.current === null) {
+                setAt(Math.min(last, index))
+              } else if (aim.current === index) {
+                aim.current = null
+              }
+            }}
+            scene={scene}
+            start={at}
+            steps={steps}
+          />
+        )}
       </div>
       <div className="flex w-full flex-col gap-[18px] px-5 pt-4 lg:absolute lg:top-10 lg:left-14 lg:w-[400px] lg:gap-[22px] lg:bg-surface lg:p-6">
         <div

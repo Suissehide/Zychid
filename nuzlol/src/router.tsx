@@ -12,6 +12,7 @@ import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
 import { loginSearch, withReturn } from '@zychid/ui/site/search'
 import { NoticesPage } from '@zychid/ui/site/text-page'
 
+import { queries } from './api'
 import { EngagedRun } from './components/runs'
 import { CreatePage } from './pages/create'
 import { GroupPage } from './pages/group'
@@ -23,6 +24,7 @@ import { RulesPage } from './pages/rules'
 import { RunPage, type RunTab } from './pages/run'
 import { RunsPage } from './pages/runs'
 import { PrivacyPage, TermsPage } from './pages/texts'
+import { loadScene } from './scene'
 import { Shell } from './shell'
 
 const root = createRootRoute({
@@ -87,6 +89,14 @@ const run = createRoute({
         : undefined,
     champion: Number(search.champion) || undefined,
   }),
+  // Tout part en même temps, sans attendre : la page s'affiche au fil des réponses.
+  beforeLoad: ({ params, search }) => {
+    queryClient.prefetchQuery(queries.run(params.runId))
+    queryClient.prefetchQuery(common.champions)
+    if (search.onglet === 'parcours') {
+      loadScene().catch(() => undefined)
+    }
+  },
   component: function OneRun() {
     const { onglet, champion } = run.useSearch()
     return (

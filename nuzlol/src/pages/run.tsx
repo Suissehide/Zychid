@@ -188,6 +188,7 @@ function Tabs({ run, tab }: { run: Run; tab?: RunTab }) {
           className={tabLink(tab === value)}
           key={label}
           params={{ runId: run.id }}
+          preload="intent"
           replace
           resetScroll={false}
           search={{ onglet: value }}
