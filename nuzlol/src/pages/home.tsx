@@ -104,12 +104,12 @@ const EXAMPLE = [
 ] as const
 
 function ShareExample() {
-  const { t } = useLanguage()
+  const { locale } = useLanguage()
   const { art, name } = useChampions()
   const image = useShareImage()
   const garen = art(HEROES.garen)
   const { data } = useQuery({
-    queryKey: ['exemple', t.languageName, garen.image],
+    queryKey: ['exemple', locale, garen.image],
     queryFn: async () => {
       const canvas = await drawShareImage(
         image({

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Button } from '@zychid/ui/button'
+import { RankCrest } from '@zychid/ui/data'
 import { Banner, Confirm, EmptyBox, toast } from '@zychid/ui/feedback'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
 import { api, refresh } from '@zychid/ui/site/api'
@@ -14,7 +15,7 @@ import { type Challenge, queries, type Racer } from '../api'
 import { playersOf, statusOf } from '../challenge'
 import { StatusTag } from '../components/cards'
 import { InviteLink } from '../components/invite-link'
-import { Crest, Portrait } from '../components/ranking'
+import { Portrait } from '../components/ranking'
 import { useNow } from '../components/time'
 import { useLanguage } from '../i18n'
 
@@ -128,7 +129,7 @@ function Players({
               </span>
             </span>
             <span className="num flex items-center gap-3 text-[20px] max-sm:hidden sm:w-[150px]">
-              <Crest rank={player.rank} />
+              <RankCrest tier={player.rank?.tier ?? null} />
               {player.rank ? rankName(player.rank) : t.account.unranked}
             </span>
             <span className="flex w-[116px] justify-end">

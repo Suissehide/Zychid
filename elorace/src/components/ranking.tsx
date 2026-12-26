@@ -14,7 +14,7 @@ import {
   Minus,
 } from 'lucide-react'
 
-import type { GameId, Reading, Row } from '../api'
+import type { GameId, Row } from '../api'
 import { winrate } from '../challenge'
 import { useLanguage } from '../i18n'
 import { useFaces } from './faces'
@@ -55,25 +55,6 @@ export function Portrait({
     />
   ) : (
     <Avatar name={row.displayName} size={size} url={row.avatarUrl} />
-  )
-}
-
-export function Crest({
-  rank,
-  isFlat,
-}: {
-  rank: Reading | null
-  isFlat?: boolean
-}) {
-  return (
-    <span
-      className={cn(
-        'grid shrink-0 place-items-center',
-        isFlat && 'bg-ground p-1',
-      )}
-    >
-      <RankCrest division={rank?.division ?? null} tier={rank?.tier ?? null} />
-    </span>
   )
 }
 
@@ -163,7 +144,7 @@ function RankCell({ row, isMe }: { row: Line; isMe: boolean }) {
   const soft = isMe ? '' : 'text-muted'
   return (
     <span className="flex items-center gap-3">
-      <Crest isFlat={isMe} rank={row.rank} />
+      <RankCrest tier={row.rank?.tier ?? null} />
       <span className="flex flex-col">
         <span className="num text-[22px] leading-6 lg:text-[24px] lg:leading-[26px]">
           {row.rank ? rankName(row.rank) : t.account.unranked}
@@ -562,7 +543,7 @@ function MobileRow({
                 <Move isDone={isDone} isMe={isMe} row={row} />
               ))}
           </span>
-          <Crest isFlat={isMe} rank={row.rank} />
+          <RankCrest tier={row.rank?.tier ?? null} />
           <span className="flex shrink-0 flex-col">
             <span className="num text-[20px] leading-[22px]">
               {row.rank ? rankName(row.rank) : t.account.unranked}

@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '@zychid/ui/button'
 import { ChampionImage } from '@zychid/ui/champion'
-import { KeyFigure } from '@zychid/ui/data'
+import { KeyFigure, RankCrest } from '@zychid/ui/data'
 import { Banner, EmptyBox } from '@zychid/ui/feedback'
 import { SectionTitle } from '@zychid/ui/layout'
 import { useChampions } from '@zychid/ui/site/champions'
@@ -23,14 +23,7 @@ import { useLanguage } from '../i18n'
 import { newSetAt, traitsOf, unitsOf } from '../tft'
 import { RankCurve } from './curve'
 import { GameRow } from './games'
-import {
-  Alias,
-  Crest,
-  MeTag,
-  Portrait,
-  placementsLeft,
-  signed,
-} from './ranking'
+import { Alias, MeTag, Portrait, placementsLeft, signed } from './ranking'
 import { PlaceTile, Spread, TftGameRow, UsedList } from './tft'
 import { useDates } from './time'
 
@@ -308,7 +301,7 @@ function RankBox({ label, rank }: { label: string; rank: Reading | null }) {
     <div className="flex min-w-0 flex-col gap-1.5">
       <span className="font-semibold text-muted text-sm">{label}</span>
       <span className="flex items-center gap-2 lg:gap-3">
-        <Crest rank={rank} />
+        <RankCrest tier={rank?.tier ?? null} />
         <span className="flex min-w-0 flex-col">
           <span className="num whitespace-normal text-[20px] leading-[22px] lg:text-[24px] lg:leading-[26px]">
             {rank ? rankName(rank) : t.account.unranked}

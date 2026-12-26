@@ -78,7 +78,7 @@ function AccountRank({ tier, division, leaguePoints }: Partial<Ranked>) {
   }
   return (
     <>
-      <RankCrest division={rank.division} tier={tier} />
+      <RankCrest tier={tier} />
       <span className="flex flex-col">
         <span className="num text-[22px] leading-6">{rankName(rank)}</span>
         {rank.leaguePoints !== null && (

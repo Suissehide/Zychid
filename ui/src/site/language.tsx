@@ -7,16 +7,24 @@ import {
   useState,
 } from 'react'
 
-import { ApiError, api, type Locale, queries, queryClient, useMe } from './api'
+import {
+  ApiError,
+  api,
+  isLocale,
+  type Locale,
+  queries,
+  queryClient,
+  useMe,
+} from './api'
 import type { CommonTexts } from './texts'
 
 const KEY = 'langue'
 const guess = (): Locale => {
-  const saved = localStorage.getItem(KEY)
-  if (saved === 'fr' || saved === 'en') {
-    return saved
-  }
-  return navigator.language.startsWith('fr') ? 'fr' : 'en'
+  const wanted = [
+    localStorage.getItem(KEY) ?? '',
+    ...navigator.languages.map((language) => language.slice(0, 2)),
+  ]
+  return wanted.find(isLocale) ?? 'en'
 }
 
 const UNITS = [

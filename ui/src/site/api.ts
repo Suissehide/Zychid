@@ -38,7 +38,15 @@ export const queryClient = new QueryClient({
 })
 
 export type Provider = 'discord' | 'google'
-export type Locale = 'fr' | 'en'
+/**
+ * Langues proposées, chacune dans sa propre langue. Pour en ajouter une : la mettre ici
+ * et dans l'enum Locale de back/prisma/schema.prisma, puis `npm run check` liste
+ * les textes à traduire.
+ */
+export const LANGUAGES = { fr: 'Français', en: 'English' }
+export type Locale = keyof typeof LANGUAGES
+export const isLocale = (value: string): value is Locale =>
+  Object.keys(LANGUAGES).includes(value)
 
 export interface Me {
   id: string

@@ -3,7 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { Button } from '@zychid/ui/button'
 import { Versus } from '@zychid/ui/champion'
 import { cn } from '@zychid/ui/cn'
-import { Note } from '@zychid/ui/data'
+import { Note, RankCrest } from '@zychid/ui/data'
 import { Banner, Confirm, EmptyBox, toast } from '@zychid/ui/feedback'
 import { PageTitle, SectionTitle, tabLink } from '@zychid/ui/layout'
 import { api, queryClient, refresh, useMe } from '@zychid/ui/site/api'
@@ -48,7 +48,6 @@ import { InviteLink } from '../components/invite-link'
 import { PlayerPanel, useSetCut } from '../components/player'
 import {
   Alias,
-  Crest,
   type Line,
   MeTag,
   Portrait,
@@ -484,7 +483,7 @@ function Remarks({
   challenge: Challenge
   isFresh: boolean
 }) {
-  const { t, percent, decimal } = useLanguage()
+  const { t, percent, decimal, locale } = useLanguage()
   const { day } = useDates()
   const { rankBy, maxGames } = challenge
   const players: Row[] = challenge.players
@@ -495,7 +494,7 @@ function Remarks({
   const isDone = statusOf(challenge) === 'done'
   const breaker = (row: Row) =>
     isTft ? decimal(row.average ?? 0) : percent(winrate(row))
-  const names = new Intl.ListFormat(t.languageName === 'English' ? 'en' : 'fr')
+  const names = new Intl.ListFormat(locale)
   return (
     <>
       {cut && (
@@ -640,7 +639,7 @@ function Upcoming({ challenge, now }: { challenge: Challenge; now: number }) {
                   </span>
                   {isMe && <MeTag isFlat />}
                   <span className="ml-auto flex items-center gap-3">
-                    <Crest isFlat={isMe} rank={player.rank} />
+                    <RankCrest tier={player.rank?.tier ?? null} />
                     <span className="flex flex-col">
                       <span className="num text-[22px] leading-6">
                         {player.rank

@@ -23,6 +23,7 @@ import { useLanguage } from './language'
 import { PROVIDERS, providerUrl } from './login'
 import { Page } from './page'
 import { AccountRow } from './riot-account'
+import { LanguageOptions } from './shell'
 
 /** `link` mène au run ou au défi qui retient le compte, s'il est sur ce site. */
 export function AccountPage({
@@ -88,13 +89,10 @@ function Profile({ me }: { me: Me }) {
       />
       <SelectField
         label={t.account.language}
-        onChange={(event) =>
-          setChosen(event.target.value === 'en' ? 'en' : 'fr')
-        }
+        onChange={(event) => setChosen(event.target.value as Locale)}
         value={locale}
       >
-        <option value="fr">Français</option>
-        <option value="en">English</option>
+        <LanguageOptions />
       </SelectField>
       <Button block pending={save.isPending && t.sending} type="submit">
         {t.account.save}
