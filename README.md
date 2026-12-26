@@ -1,24 +1,43 @@
 # Zychid
 
-Des défis autour des jeux Riot, un site par défi et un socle commun.
+Des défis entre amis autour des jeux Riot. Un site par défi, sur un socle commun : mêmes comptes, même design, même lecture des parties. Personne ne saisit de résultat, tout vient des parties lues chez Riot.
 
-- **Nuzlol** (`nuzlol.qwetle.fr`) : les règles d'un Nuzlocke sur League of Legends.
-- **Elorace** (`elorace.qwetle.fr`) : un SoloQ Challenge entre amis, sur League of Legends.
+| Site | Le défi | Adresse prévue |
+| --- | --- | --- |
+| **Nuzlol** | Un Nuzlocke sur League of Legends : tu perds, ton champion meurt | `nuzlol.qwetle.fr` |
+| **Elorace** | Une course au classement sur League of Legends | `elorace.qwetle.fr` |
 
-| Dossier | Contenu |
-| --- | --- |
-| `back/` | API Fastify, Prisma et PostgreSQL. Comptes, sessions, règles de Nuzlol et d'Elorace |
-| `riot/` | API Riot commune : comptes, rangs, parties, liste des champions |
-| `ui/` | Couleurs, polices et composants communs à tous les sites |
-| `nuzlol/` | Site Nuzlol, en React |
-| `elorace/` | Site Elorace, en React |
-| `e2e/` | Parcours des deux sites, dans un vrai navigateur |
-| `deploy/` | Base de données et adresses locales, images Docker et déploiement Dokploy |
-| `docs/` | Conception, descriptif des pages, soucis et améliorations |
+Les deux sites sont prêts mais pas encore en ligne. Ils existent en français et en anglais.
+
+**Sommaire** : [Nuzlol](#nuzlol) · [Elorace](#elorace) · [Lancer en local](#lancer-en-local) · [Réglages](#réglages) · [Tester](#tester) · [Déployer](#déployer-avec-dokploy) · [Organisation](#organisation)
+
+## Nuzlol
+
+![La route d'un run : une étape par partie, avec le champion joué et le résultat](docs/images/nuzlol.jpg)
+
+- **Départ** : cinq champions tirés au hasard, et on ne joue qu'avec eux.
+- **Mort** : une défaite tue le champion joué.
+- **Roulette** : certaines parties en cachent une, sans prévenir. En cas de victoire, elle fait gagner un des champions tués pendant la partie.
+- **Loyauté** : un champion trop longtemps délaissé quitte l'équipe.
+- **Énergie** : un champion joué trop souvent d'affilée doit se reposer.
+- **Fin** : plus personne en vie. Le score est le nombre de victoires, puis de captures.
+
+Les règles complètes sont sur la page « Règles » du site.
+
+## Elorace
+
+![Le classement d'un défi : rang, progression, bilan et champions les plus joués](docs/images/elorace.jpg)
+
+- **Inscription** : l'organisateur fixe les dates et envoie un lien, chacun vient avec son compte Riot.
+- **Victoire** : au meilleur rang final, ou à la plus grande progression. L'organisateur choisit à la création.
+- **Équité** : un nombre maximum de parties par compte. En cas d'égalité, le taux de victoires tranche.
+- **Suivi** : classement, courbes et statistiques, mis à jour au fil des parties.
 
 ## Lancer en local
 
-Il faut Node 24 ou plus et Docker.
+Il faut [Node](https://nodejs.org/) 24 ou plus et Docker. Chaque bloc part de la racine du dépôt.
+
+**1. La base et l'API**
 
 ```shell
 docker compose -f deploy/compose.dev.yaml up -d --wait
@@ -30,7 +49,9 @@ npm run db:deploy
 npm run dev
 ```
 
-L'API répond sur http://localhost:3020/health. Dans un second terminal, le site voulu, `nuzlol` ou `elorace` :
+http://localhost:3020/health répond `{"status":"ok"}`.
+
+**2. Un site**, dans un autre terminal. Pour Elorace, remplace `nuzlol` par `elorace`.
 
 ```shell
 cd nuzlol
@@ -40,96 +61,144 @@ npm run dev
 
 Nuzlol s'ouvre sur http://localhost:4390, Elorace sur http://localhost:4391.
 
+**3. Se connecter.** Le plus simple est le compte de démonstration, sans aucun identifiant. Mets `DEV_LOGIN=true` dans `back/.env`, relance l'API, puis :
+
+```shell
+cd back
+npm run demo
+```
+
+La commande crée des joueurs, un groupe, des runs et des défis. Le bouton « Compte de démonstration » apparaît sur la page de connexion. La relancer remet la démonstration à zéro.
+
 ### Adresses en .localhost
 
-Avec Caddy, les sites s'ouvrent aussi sur https://nuzlol.localhost et https://elorace.localhost. À faire une fois :
+Facultatif. Avec [Caddy](https://caddyserver.com/), les sites s'ouvrent aussi sur https://nuzlol.localhost et https://elorace.localhost. À faire une fois, sur un Mac avec Homebrew :
 
 ```shell
 brew install caddy
-echo "import $PWD/deploy/local/Caddyfile" >> /opt/homebrew/etc/Caddyfile   # depuis la racine du dépôt
-brew services start caddy   # déjà lancé : caddy reload --config /opt/homebrew/etc/Caddyfile
+echo "import $PWD/deploy/local/Caddyfile" >> /opt/homebrew/etc/Caddyfile
+brew services start caddy
 ```
 
-Si le navigateur refuse le certificat, `caddy trust` l'installe sur le poste.
+Si Caddy tournait déjà, recharge-le avec `caddy reload --config /opt/homebrew/etc/Caddyfile`. Si le navigateur refuse le certificat, `caddy trust` l'installe sur le poste.
 
-Pour lier un compte et lire les parties, colle une clé du [portail Riot](https://developer.riotgames.com/) sur la ligne `RIOT_KEY_NUZLOL=` de `back/.env`, puis relance l'API. Elorace a sa propre ligne, `RIOT_KEY_ELORACE=` : Riot demande une clé par site en ligne. En local, une seule des deux suffit aux deux sites.
+## Réglages
 
-### Données de démonstration
+En local, ils sont dans `back/.env`, qui n'entre jamais dans le dépôt. [`back/.env.example`](back/.env.example) les décrit tous. Relance l'API après un changement.
 
-Avec `DEV_LOGIN=true` dans `back/.env`, `npm run demo` crée des joueurs, un groupe, des runs et des défis. Le bouton « Compte de démonstration » de la page de connexion ouvre ensuite celui de Léo. Relancer la commande remet tout à zéro. Ces défis ne sont jamais relus chez Riot : leurs comptes n'existent pas.
+### Clés Riot
 
-Créer un code d'invitation pour 5 personnes, valable 30 jours :
+Sans clé, on ne peut ni lier un compte Riot ni lire les parties. Une clé s'obtient sur le [portail Riot](https://developer.riotgames.com/) ; celle de développement expire chaque jour.
+
+| Variable | Site |
+| --- | --- |
+| `RIOT_KEY_NUZLOL` | Nuzlol |
+| `RIOT_KEY_ELORACE` | Elorace |
+
+En ligne, Riot demande une clé par site. En local, une seule des deux suffit aux deux sites.
+
+### Connexion Discord et Google
+
+Crée une application chez [Discord](https://discord.com/developers/applications) ou [Google](https://console.cloud.google.com/apis/credentials), puis remplis `DISCORD_CLIENT_ID` et `DISCORD_CLIENT_SECRET`, ou `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`. Un fournisseur sans identifiants est masqué.
+
+Déclare chez le fournisseur une adresse de retour par site : l'adresse du site, suivie de `/api/auth/discord/callback` ou de `/api/auth/google/callback`.
+
+| | Nuzlol | Elorace |
+| --- | --- | --- |
+| Local | `http://localhost:4390` | `http://localhost:4391` |
+| Local avec Caddy, Discord seulement | `https://nuzlol.localhost` | `https://elorace.localhost` |
+| En ligne | `https://nuzlol.qwetle.fr` | `https://elorace.qwetle.fr` |
+
+Google semble refuser les adresses en `.localhost` : pour cette connexion, passe par `localhost:4390` ou `localhost:4391`.
+
+### Codes d'invitation
+
+L'inscription demande un code, sauf avec `OPEN_SIGNUP=true`. Pour en créer un, ici pour 5 personnes et 30 jours :
 
 ```shell
+cd back
 npm run invite -- 5 30
 ```
 
-## Connexion Discord et Google
+## Tester
 
-Les identifiants se placent dans `back/.env`, jamais dans le dépôt. Un fournisseur sans identifiants est masqué.
+Dans `back/`, `nuzlol/` ou `elorace/` :
 
-Adresses de retour à déclarer chez chaque fournisseur, une par site. En local, la connexion Google se fait sur `localhost:4390` et `localhost:4391` : Google semble refuser les adresses en `.localhost`.
+```shell
+npm run lint
+npm run check
+npm test
+```
 
-| | Discord | Google |
-| --- | --- | --- |
-| Local, `.localhost` | `https://nuzlol.localhost/api/auth/discord/callback` | |
-| Local, `.localhost`, Elorace | `https://elorace.localhost/api/auth/discord/callback` | |
-| Local | `http://localhost:4390/api/auth/discord/callback` | `http://localhost:4390/api/auth/google/callback` |
-| Local, Elorace | `http://localhost:4391/api/auth/discord/callback` | `http://localhost:4391/api/auth/google/callback` |
-| En ligne | `https://nuzlol.qwetle.fr/api/auth/discord/callback` | `https://nuzlol.qwetle.fr/api/auth/google/callback` |
-| En ligne, Elorace | `https://elorace.qwetle.fr/api/auth/discord/callback` | `https://elorace.qwetle.fr/api/auth/google/callback` |
+Pour les deux sites, `npm run build` vérifie aussi la version de production. Les tests de l'API ont besoin de la base locale : ils vident `zychid_test`, jamais celle de développement.
+
+### Dans un vrai navigateur
+
+```shell
+cd e2e
+npm install
+npx playwright install chromium
+npm test
+```
+
+Playwright construit les deux sites, lance l'API et joue les parcours complets, sur ordinateur et en taille téléphone. Il faut la base locale et les dépendances de `back/`, `nuzlol/` et `elorace/`, mais aucune clé : Riot, Discord et Google sont simulés. La base `zychid_e2e_test` est créée au premier lancement et vidée à chaque fois.
+
+| Commande | Effet |
+| --- | --- |
+| `npm test -- --project=nuzlol` | Un seul site, sur ordinateur |
+| `npm test -- -g "roulette"` | Un seul parcours |
+| `npm run ui` | Montre chaque étape |
+| `npx playwright show-report report` | Ouvre les captures après un échec |
 
 ## Déployer avec Dokploy
 
-1. Créer un service « Compose » sur ce dépôt, avec le chemin `./deploy/dokploy/docker-compose.dokploy.yml`.
-2. Dans « Environment », coller `deploy/.env.example` rempli. Seul `POSTGRES_PASSWORD` est obligatoire, mais il faut Discord ou Google pour se connecter, et une clé Riot par site.
-3. Dans « Domains », ajouter `nuzlol.qwetle.fr` (service `nuzlol`, port 80) et `elorace.qwetle.fr` (service `elorace`, port 80), en HTTPS.
-4. Déployer. La base se met à jour toute seule à chaque démarrage de l'API.
+1. Crée un service « Compose » sur ce dépôt, avec le chemin `./deploy/dokploy/docker-compose.dokploy.yml`.
+2. Dans « Environment », colle [`deploy/.env.example`](deploy/.env.example) rempli. `POSTGRES_PASSWORD` est obligatoire. Il faut aussi Discord ou Google pour se connecter, et une clé Riot par site.
+3. Dans « Domains », ajoute les deux domaines en HTTPS :
 
-Créer un code d'invitation, dans le terminal du service `zychid-api` :
+   | Domaine | Service | Port |
+   | --- | --- | --- |
+   | `nuzlol.qwetle.fr` | `nuzlol` | 80 |
+   | `elorace.qwetle.fr` | `elorace` | 80 |
+
+4. Déploie. La base se met à jour toute seule à chaque démarrage de l'API.
+
+Pour créer un code d'invitation, dans le terminal du service `zychid-api` :
 
 ```shell
 npx tsx scripts/create-invite.ts 5 30
 ```
 
-La base est sauvegardée chaque nuit dans le volume `postgres-backups`, sur le même serveur : une copie ailleurs reste à prévoir.
+**Sauvegardes** : la base est copiée chaque nuit dans le volume `postgres-backups`, sur le même serveur. Prévois une copie ailleurs.
 
-Essayer les mêmes images sur son poste :
+Pour vérifier que les images se construisent, sur ton poste :
 
 ```shell
-cp deploy/.env.example deploy/.env   # puis remplir POSTGRES_PASSWORD
+cp deploy/.env.example deploy/.env
+# remplis POSTGRES_PASSWORD dans deploy/.env, puis :
 docker compose --env-file deploy/.env -f deploy/dokploy/docker-compose.dokploy.yml build
 ```
 
-## Vérifier
+## Organisation
 
-```shell
-cd back
-npm run lint
-npm run check
-npm test
+Une seule API et une seule base servent les deux sites. Chaque site l'appelle sur sa propre adresse, sous `/api`, et garde sa propre session.
 
-cd ../nuzlol
-npm run lint
-npm run check
-npm test
-npm run build
-```
+| Dossier | Contenu |
+| --- | --- |
+| [`back/`](back) | API : comptes, sessions, règles de Nuzlol et d'Elorace. Fastify, Prisma, PostgreSQL |
+| [`riot/`](riot) | Lecture de l'API Riot : comptes, rangs, parties, champions |
+| [`ui/`](ui) | Couleurs, polices et composants communs |
+| [`nuzlol/`](nuzlol), [`elorace/`](elorace) | Les deux sites. React, TanStack, Tailwind, Vite |
+| [`e2e/`](e2e) | Parcours des deux sites dans un vrai navigateur. Playwright |
+| [`deploy/`](deploy) | Base et adresses locales, images Docker, Dokploy |
+| [`docs/`](docs) | Conception et suivi |
 
-Mêmes commandes dans `elorace/`. Les tests vident la base `zychid_test`, jamais celle de développement.
+Pour aller plus loin :
 
-### Les parcours
+- [Conception du socle et de Nuzlol](docs/superpowers/specs/2026-12-24-socle-et-nuzlol-design.md)
+- [Descriptif des pages](docs/design/descriptif-des-pages.md)
+- [Soucis actuels et améliorations futures](docs/soucis-et-ameliorations.md)
 
-```shell
-cd e2e
-npm install
-npx playwright install chromium   # la première fois
-npm test
-```
+## Riot Games
 
-Playwright construit les deux sites, lance l'API et joue les parcours sur ordinateur et sur téléphone : connexion, compte Riot, run, roulette, groupe, défi, invitation, classement. Il faut PostgreSQL et les dépendances de `back/`, `nuzlol/` et `elorace/`, rien d'autre : ni clé, ni Internet.
-
-- Riot, Discord et Google sont simulés par `back/src/test/browser/server.ts`. Les vrais ne sont jamais appelés.
-- La base `zychid_e2e_test` est créée au premier lancement et vidée à chaque fois.
-- Un seul site : `npm test -- --project=nuzlol`. Un seul parcours : `npm test -- -g "roulette"`.
-- `npm run ui` montre chaque étape. Après un échec, `npx playwright show-report report` ouvre les captures.
+Zychid n'est pas approuvé par Riot Games et ne reflète pas ses opinions. Riot Games et League of Legends sont des marques de Riot Games, Inc., à qui appartiennent aussi les images des champions.
