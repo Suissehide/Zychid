@@ -20,7 +20,13 @@ import {
   TrendingUp,
 } from 'lucide-react'
 
-import type { Challenge, LolChallenge, Racer, TftChallenge } from '../api'
+import type {
+  Challenge,
+  Emblem,
+  LolChallenge,
+  Racer,
+  TftChallenge,
+} from '../api'
 import {
   dailyLp,
   feederOf,
@@ -38,6 +44,8 @@ import { useTftSet } from '../tft-set'
 import { useFaces } from './faces'
 import { scoreOf } from './games'
 import { Alias, Portrait, signed } from './ranking'
+import { EmblemTile } from './team'
+import { TeamStats } from './team-stats'
 import { TraitIcon } from './tft'
 import { useDates } from './time'
 
@@ -71,6 +79,12 @@ function Filled({ challenge }: { challenge: Challenge }) {
   return (
     <div className="flex flex-col gap-10 lg:gap-15">
       <Totals challenge={challenge} />
+      {challenge.teamSize !== null && (
+        <TeamStats
+          challenge={challenge}
+          records={(items) => <Records items={items} />}
+        />
+      )}
       {found.length > 0 && (
         <StatSection title={t.stats.records}>
           <Records items={found} />
@@ -237,6 +251,8 @@ export interface RecordItem {
   title: string
   who: string
   image?: string
+  /** Pour une équipe, à la place de l'image. */
+  emblem?: Emblem
   text: string
 }
 
@@ -322,13 +338,20 @@ function useRecordsOf(challenge: Challenge) {
 export function Records({ items }: { items: RecordItem[] }) {
   return (
     <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2 lg:grid-cols-3 lg:gap-4">
-      {items.map(({ icon, title, who, image, text }) => (
+      {items.map(({ icon, title, who, image, emblem, text }) => (
         <li className="flex gap-3.5 bg-surface" key={title}>
-          <ChampionImage
-            className="w-[88px] shrink-0 self-stretch lg:h-[130px] lg:w-[130px]"
-            name={who}
-            src={image}
-          />
+          {emblem ? (
+            <EmblemTile
+              className="h-auto! w-[88px]! self-stretch lg:w-[130px]!"
+              emblem={emblem}
+            />
+          ) : (
+            <ChampionImage
+              className="w-[88px] shrink-0 self-stretch lg:h-[130px] lg:w-[130px]"
+              name={who}
+              src={image}
+            />
+          )}
           <div className="flex min-h-[104px] min-w-0 flex-col justify-center gap-0.5 py-2.5 pr-3.5">
             <Note className="font-bold text-primary" icon={icon} size={18}>
               {title}

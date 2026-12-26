@@ -13,10 +13,12 @@ import { HEROES, useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
 import { Link2, Plus } from 'lucide-react'
+import { useState } from 'react'
 
-import { type Challenge, queries, type Rules } from '../api'
+import { type Challenge, type Plan, queries, type TeamsInput } from '../api'
 import { ChallengeForm } from '../components/form'
 import { useLanguage } from '../i18n'
+import { inputOf } from '../teams'
 
 const DAY = 24 * 60 * 60 * 1000
 const WEEKS_4 = 27
@@ -28,8 +30,19 @@ const dayAt = (days: number, hours: number, minutes: number) => {
   return date
 }
 
+/** Les mêmes équipes, vides. */
+const teamsFrom = (source: Challenge): TeamsInput | null => {
+  const teams = inputOf(source)
+  return (
+    teams && {
+      ...teams,
+      list: teams.list.map(({ name, emblem }) => ({ name, emblem })),
+    }
+  )
+}
+
 /** Demain soir pour quatre semaines, ou les règles et la durée d'un défi fini. */
-function startingFrom(source?: Challenge): Rules {
+function startingFrom(source?: Challenge): Plan {
   const start = dayAt(1, 18, 0)
   if (!source) {
     return {
@@ -40,6 +53,7 @@ function startingFrom(source?: Challenge): Rules {
       maxGames: 100,
       rankBy: 'final',
       isPublic: false,
+      teams: null,
     }
   }
   const length = Math.max(
@@ -53,6 +67,7 @@ function startingFrom(source?: Challenge): Rules {
     maxGames,
     rankBy,
     isPublic,
+    teams: teamsFrom(source),
     startsAt: start.toISOString(),
     endsAt: new Date(start.getTime() + length).toISOString(),
   }
@@ -100,8 +115,10 @@ function Create({
   const { t } = useLanguage()
   const { art } = useChampions()
   const navigate = useNavigate()
+  const initial = startingFrom(source)
+  const [isTeamed, setIsTeamed] = useState(Boolean(initial.teams))
   const create = useMutation({
-    mutationFn: (body: Partial<Rules> & { accountIds: string[] }) =>
+    mutationFn: (body: Partial<Plan> & { accountIds: string[] }) =>
       api<{ id: string }>('/challenges', 'POST', body),
     onSuccess: ({ id }) => {
       refresh('challenges')
@@ -121,8 +138,9 @@ function Create({
         <ChallengeForm
           accounts={accounts}
           error={create.error}
-          initial={startingFrom(source)}
+          initial={initial}
           isPending={create.isPending}
+          onMode={setIsTeamed}
           onSubmit={(rules, accountIds) =>
             create.mutate({ ...rules, accountIds })
           }
@@ -148,8 +166,10 @@ function Create({
             )}
           </span>
           <SectionTitle>{t.form.after}</SectionTitle>
-          <p className="m-0">{t.form.afterText}</p>
-          <p className="m-0 text-muted">{t.form.afterRules}</p>
+          <p className="m-0">{(isTeamed ? t.teams : t.form).afterText}</p>
+          <p className="m-0 text-muted">
+            {(isTeamed ? t.teams : t.form).afterRules}
+          </p>
         </aside>
       </div>
     </Page>

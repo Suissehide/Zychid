@@ -7,6 +7,7 @@ import { createPrisma } from '../src/main/infra/orm/prisma'
 import { DEMO_SUBJECT } from '../src/main/interfaces/http/auth.routes'
 import { addChallenges } from './demo-elorace'
 import { addRuns } from './demo-nuzlol'
+import { addTeamChallenges } from './demo-teams'
 import { DAY } from './demo-tools'
 
 if (process.env.DEV_LOGIN !== 'true') {
@@ -150,6 +151,7 @@ await addChallenges(
   },
   await createTftSet()(),
 )
+await addTeamChallenges(prisma, userOf, (name) => get(accounts, name))
 
 console.log(`Prêt :
   Nuzlol  http://localhost:4390/api/auth/dev

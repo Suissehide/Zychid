@@ -5,6 +5,7 @@ import { Versus } from '@zychid/ui/champion'
 import { Avatar, KeyFigure } from '@zychid/ui/data'
 import { Banner, toast } from '@zychid/ui/feedback'
 import {
+  ApiError,
   api,
   queries as common,
   type RiotAccount,
@@ -16,10 +17,18 @@ import { Loading, Problem } from '@zychid/ui/site/problems'
 import { ArrowRight, Link2, Plus } from 'lucide-react'
 import { useState } from 'react'
 
-import { type GameId, type Invite, queries } from '../api'
+import { type Invite, queries } from '../api'
 import { statusOf } from '../challenge'
 import { AccountChoice } from '../components/form'
 import { GameTag } from '../components/game-tag'
+import {
+  AllFull,
+  placesIn,
+  TakenBanner,
+  TeamChoice,
+  TeamList,
+  Uneven,
+} from '../components/team-invite'
 import { useDates } from '../components/time'
 import { useLanguage } from '../i18n'
 
@@ -38,10 +47,6 @@ export function InvitePage({ code }: { code: string }) {
   if (!data) {
     return <Loading />
   }
-  const names = data.players.map(({ displayName }) => displayName)
-  const days = Math.round(
-    (new Date(data.endsAt).getTime() - new Date(data.startsAt).getTime()) / DAY,
-  )
   return (
     <Versus
       className="items-stretch"
@@ -51,50 +56,90 @@ export function InvitePage({ code }: { code: string }) {
       tone="ground"
       width="53.5%"
     >
-      <div className="flex max-w-[520px] flex-col gap-4">
+      <div className="flex max-w-[600px] flex-col gap-4">
         <div>
           <span className="mb-2 flex flex-wrap items-center gap-x-3.5 gap-y-2 font-semibold text-lead">
             <GameTag game={data.game} size="lg" />
-            {t.invite.invites(data.owner.displayName)}
+            {(data.teamSize === null ? t.invite : t.teams).invites(
+              data.owner.displayName,
+            )}
           </span>
           <h1 className="display m-0 break-words text-[60px] leading-[58px] lg:text-[92px] lg:leading-[88px]">
             {data.name}
           </h1>
         </div>
         <span className="font-semibold text-muted text-nav">{range(data)}</span>
-        <div className="flex justify-between gap-4">
+        <Terms invite={data} />
+        <Answer code={code} invite={data} />
+      </div>
+    </Versus>
+  )
+}
+
+/** La durée, le maximum, et comment on gagne. */
+function Terms({ invite: data }: { invite: Invite }) {
+  const { t } = useLanguage()
+  const isTeamed = data.teamSize !== null
+  const isFinal = data.rankBy === 'final'
+  const { final, progress } = isTeamed
+    ? { final: t.teams.finalText, progress: t.teams.progressText }
+    : t.invite
+  const days = Math.round(
+    (new Date(data.endsAt).getTime() - new Date(data.startsAt).getTime()) / DAY,
+  )
+  return (
+    <>
+      <div className="flex justify-between gap-4">
+        <KeyFigure
+          label={t.invite.dates}
+          size="sm"
+          value={t.days(Math.max(1, days))}
+        />
+        <KeyFigure
+          label={isTeamed ? t.teams.maxEach : t.invite.max}
+          size="sm"
+          value={data.maxGames}
+        />
+        {isTeamed ? (
           <KeyFigure
-            label={t.invite.dates}
+            label={isFinal ? t.teams.averages : t.teams.adds}
             size="sm"
-            value={t.days(Math.max(1, days))}
+            value={isFinal ? t.table.rank : 'LP'}
           />
-          <KeyFigure label={t.invite.max} size="sm" value={data.maxGames} />
+        ) : (
           <KeyFigure
             label={t.invite.queue[data.game]}
             size="sm"
             value={data.game === 'tft' ? 'Solo' : 'SoloQ'}
           />
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {data.players.slice(0, SHOWN).map((player) => (
-            <Avatar
-              key={player.id}
-              name={player.displayName}
-              size={40}
-              url={player.avatarUrl}
-            />
-          ))}
-          <span className="font-semibold text-sm">
-            {t.invite.members(names.slice(0, NAMED), names.length - NAMED)}
-          </span>
-        </div>
-        <p className="m-0 font-semibold">
-          {data.rankBy === 'final' ? t.invite.final : t.invite.progress}{' '}
-          {t.form.tie[data.game]}
-        </p>
-        <Answer code={code} invite={data} />
+        )}
       </div>
-    </Versus>
+      {!isTeamed && <Entered players={data.players} />}
+      <p className="m-0 font-semibold">
+        {isFinal ? final : progress}{' '}
+        {(isTeamed ? t.teams : t.form).tie[data.game]}
+      </p>
+    </>
+  )
+}
+
+function Entered({ players }: Pick<Invite, 'players'>) {
+  const { t } = useLanguage()
+  const names = players.map(({ displayName }) => displayName)
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {players.slice(0, SHOWN).map((player) => (
+        <Avatar
+          key={player.id}
+          name={player.displayName}
+          size={40}
+          url={player.avatarUrl}
+        />
+      ))}
+      <span className="font-semibold text-sm">
+        {t.invite.members(names.slice(0, NAMED), names.length - NAMED)}
+      </span>
+    </div>
   )
 }
 
@@ -104,6 +149,7 @@ function Answer({ code, invite }: { code: string; invite: Invite }) {
   const accounts = useQuery({ ...common.accounts, enabled: Boolean(me) })
   const here = `/i/${code}`
   const status = statusOf(invite)
+  const isTeamed = invite.teamSize !== null
   if (invite.challengeId && invite.players.some(({ id }) => id === me?.id)) {
     return (
       <>
@@ -145,12 +191,16 @@ function Answer({ code, invite }: { code: string; invite: Invite }) {
       </>
     )
   }
+  if (isTeamed && invite.teams.every((team) => placesIn(team, invite) === 0)) {
+    return <AllFull invite={invite} />
+  }
   if (!me) {
     return (
       <>
+        {isTeamed && <TeamList invite={invite} />}
         <Button asChild>
           <Link search={{ invitation: code, retour: here }} to="/connexion">
-            {t.invite.signIn}
+            {isTeamed ? t.teams.signIn : t.invite.signIn}
             <ArrowRight aria-hidden />
           </Link>
         </Button>
@@ -161,6 +211,7 @@ function Answer({ code, invite }: { code: string; invite: Invite }) {
   if (accounts.data?.length === 0) {
     return (
       <>
+        {isTeamed && <TeamList invite={invite} />}
         <Banner title={t.invite.need}>{t.invite.needText}</Banner>
         <Button asChild>
           <Link search={{ retour: here }} to="/lier">
@@ -173,37 +224,25 @@ function Answer({ code, invite }: { code: string; invite: Invite }) {
   }
   return (
     accounts.data && (
-      <Join
-        accounts={accounts.data}
-        code={code}
-        game={invite.game}
-        isLate={status === 'active'}
-      />
+      <Join accounts={accounts.data} code={code} invite={invite} />
     )
   )
 }
 
 function Join({
   code,
-  game,
+  invite,
   accounts,
-  isLate,
 }: {
   code: string
-  game: GameId
+  invite: Invite
   accounts: RiotAccount[]
-  isLate: boolean
 }) {
   const { t, errorText } = useLanguage()
   const navigate = useNavigate()
-  const [accountIds, setAccountIds] = useState(
-    accounts.slice(0, 1).map(({ id }) => id),
-  )
   const join = useMutation({
-    mutationFn: () =>
-      api<{ id: string }>(`/challenge-invites/${code}/join`, 'POST', {
-        accountIds,
-      }),
+    mutationFn: (choice: { accountIds: string[]; teamId?: string }) =>
+      api<{ id: string }>(`/challenge-invites/${code}/join`, 'POST', choice),
     onSuccess: ({ id }) => {
       refresh('challenges')
       refresh('challenge-invites')
@@ -211,26 +250,106 @@ function Join({
       toast(t.invite.joined)
       navigate({ to: '/defis/$challengeId', params: { challengeId: id } })
     },
+    onError: () => refresh('challenge-invites'),
   })
+  const isTaken =
+    join.error instanceof ApiError && join.error.code === 'equipe-pleine'
+  const props = {
+    invite,
+    accounts,
+    isPending: join.isPending,
+    onJoin: join.mutate,
+  }
   return (
     <>
-      {isLate && <p className="m-0 text-muted text-nav">{t.invite.late}</p>}
+      {isTaken && join.variables?.teamId && (
+        <TakenBanner invite={invite} teamId={join.variables.teamId} />
+      )}
+      {invite.teamSize === null ? (
+        <JoinSolo {...props} />
+      ) : (
+        <JoinTeam {...props} />
+      )}
+      {join.error && !isTaken && (
+        <Banner title={errorText(join.error)} tone="error" />
+      )}
+    </>
+  )
+}
+
+interface JoinProps {
+  invite: Invite
+  accounts: RiotAccount[]
+  isPending: boolean
+  onJoin: (choice: { accountIds: string[]; teamId?: string }) => void
+}
+
+const firstOf = (accounts: RiotAccount[]) =>
+  accounts.slice(0, 1).map(({ id }) => id)
+
+function JoinSolo({ invite, accounts, isPending, onJoin }: JoinProps) {
+  const { t } = useLanguage()
+  const [accountIds, setAccountIds] = useState(firstOf(accounts))
+  return (
+    <>
+      {statusOf(invite) === 'active' && (
+        <p className="m-0 text-muted text-nav">{t.invite.late}</p>
+      )}
       <AccountChoice
         accounts={accounts}
         error={accountIds.length === 0 && t.form.accountsError}
-        game={game}
+        game={invite.game}
         onChange={setAccountIds}
         value={accountIds}
       />
-      {join.error && <Banner title={errorText(join.error)} tone="error" />}
       <Button
         block
         disabled={accountIds.length === 0}
-        onClick={() => join.mutate()}
-        pending={join.isPending && t.sending}
+        onClick={() => onJoin({ accountIds })}
+        pending={isPending && t.sending}
       >
         {t.invite.join}
         <ArrowRight aria-hidden />
+      </Button>
+    </>
+  )
+}
+
+function JoinTeam({ invite, accounts, isPending, onJoin }: JoinProps) {
+  const { t } = useLanguage()
+  const { day } = useDates()
+  const isLate = statusOf(invite) === 'active'
+  const [accountIds, setAccountIds] = useState(firstOf(accounts))
+  const [picked, setPicked] = useState<string>()
+  const open = invite.teams.filter((one) => placesIn(one, invite) > 0)
+  const [only] = open.length === 1 ? open : []
+  // L'équipe choisie a pu se remplir pendant la lecture.
+  const team = open.find(({ id }) => id === picked) ?? only
+  return (
+    <>
+      {isLate && (
+        <Banner title={t.teams.started(day(invite.startsAt))}>
+          {t.teams.startedText}
+        </Banner>
+      )}
+      <TeamChoice invite={invite} onChange={setPicked} value={team?.id} />
+      <AccountChoice
+        accounts={accounts}
+        game={invite.game}
+        isSingle
+        onChange={setAccountIds}
+        value={accountIds}
+      />
+      {team && <Uneven invite={invite} teamId={team.id} />}
+      {isLate && <span className="text-muted text-sm">{t.teams.locked}</span>}
+      <Button
+        block
+        disabled={!team}
+        onClick={() => onJoin({ accountIds, teamId: team?.id })}
+        pending={isPending && t.sending}
+      >
+        {team ? t.teams.join(team.name) : t.teams.pickOne}
+        {team && <ArrowRight aria-hidden />}
       </Button>
     </>
   )

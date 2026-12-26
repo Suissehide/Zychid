@@ -26,6 +26,13 @@ export const fr = {
     'defi-lance': 'Le défi a commencé : ces règles ne bougent plus.',
     'defi-fini': 'Ce défi est terminé.',
     'defi-plein': 'Ce défi est complet : 50 joueurs, c’est le maximum.',
+    'un-compte': 'En équipes, un seul compte Riot par joueur.',
+    equipe: 'Choisis une équipe du défi.',
+    'equipe-pleine': 'Cette équipe est complète.',
+    'equipes-bloquees':
+      'Le défi a commencé : plus personne ne change d’équipe.',
+    'equipes-trop-petites':
+      'Il n’y a pas assez de places pour tous les inscrits.',
     'trop-de-defis': 'Dix défis en même temps, c’est le maximum.',
     dates: 'La fin doit venir après le début, et après maintenant.',
     'trop-long': 'Un an, c’est le maximum.',
@@ -601,6 +608,226 @@ export const fr = {
     newcomer: 'Ce compte n’a jamais joué à TFT',
     newcomerText:
       'Tu peux venir quand même. Tu rentres au classement après tes 5 parties de placement.',
+  },
+
+  teams: {
+    title: 'Équipes',
+    mode: 'On joue comment ?',
+    solo: 'Solo',
+    soloText: 'Chacun pour soi.',
+    teams: 'Équipes',
+    teamsText: 'De 2 à 8 équipes. On gagne ensemble.',
+    size: 'Joueurs max par équipe',
+    fewer: 'Une équipe de moins',
+    more: 'Une équipe de plus',
+    smaller: 'Un joueur de moins par équipe',
+    bigger: 'Un joueur de plus par équipe',
+    names: 'Noms et emblèmes',
+    namesHint:
+      'Touche l’emblème pour en changer. Chacun choisit son équipe en rejoignant, et tu peux déplacer les gens jusqu’au début.',
+    first: 'Toi, tu pars dans la première.',
+    nameOf: (n: number) => `Nom de l’équipe ${n}`,
+    emblemOf: (name: string) => `Emblème de ${name}`,
+    drop: (name: string) => `Supprimer ${name}`,
+    nameError: 'Chaque équipe a son nom, et il est à elle',
+    defaults: [
+      'Les Hardstuck',
+      'Rang 5',
+      'Full tilt',
+      'Bot diff',
+      'Les Remplaçants',
+      'Marée basse',
+      'Les Étoilés',
+      'After à 3 h',
+    ],
+    emblems: {
+      hourglass: 'Sablier',
+      checker: 'Damier',
+      bolt: 'Éclair',
+      ring: 'Anneau',
+      cross: 'Croix',
+      waves: 'Vagues',
+      star: 'Étoile',
+      sunset: 'Couchant',
+    },
+    maxHint: 'Par joueur. Au-delà, ça compte plus.',
+    finalText:
+      'On fait la moyenne des rangs. Il faut que toute l’équipe soit classée.',
+    progressText:
+      'On additionne les LP pris par toute l’équipe. Un pote qui tilt, ça fait mal.',
+    counted: (n: number) =>
+      `En rang final, un joueur entre dans la moyenne après ${n} partie${s(n)}.`,
+    tie: {
+      lol: 'À égalité, c’est le winrate de l’équipe qui tranche.',
+      tft: 'À égalité, la meilleure place moyenne de l’équipe passe devant.',
+    },
+    afterText:
+      'Tu balances un seul lien. Chacun choisit son équipe en arrivant, avec un seul compte Riot.',
+    afterRules:
+      'Une fois le défi lancé, plus personne ne change d’équipe. Même si Tom supplie.',
+
+    invites: (name: string) => `${name} t’invite à un défi en équipes`,
+    maxEach: 'parties chacun',
+    adds: 'on additionne',
+    averages: 'en moyenne',
+    pick: 'Choisis ton équipe',
+    pickOne: 'Choisis une équipe',
+    free: (n: number) => `${n} place${s(n)}`,
+    full: 'Complet',
+    oneAccount: 'Un seul compte par joueur, sinon tu compterais deux fois.',
+    join: (name: string) => `Rejoindre ${name}`,
+    signIn: 'Connecte-toi pour choisir ton équipe',
+    taken: (name: string) => `${name} est complet`,
+    takenBy: (name: string) => `${name} t’a grillé la place.`,
+    left: (names: string) => `Il en reste chez ${names}.`,
+    noneLeft: 'Il n’en reste nulle part.',
+    started: (date: string) => `Le défi a commencé le ${date}`,
+    startedText:
+      'Tu peux encore venir. Seules tes parties à venir comptent, celles d’avant sont ignorées.',
+    locked: 'Une fois dedans, tu ne changes plus d’équipe.',
+    allFull: 'C’est complet',
+    allFullText: (n: number) =>
+      `Les ${n} équipes sont pleines. Si quelqu’un s’en va, sa place se libère.`,
+    allFullStarted: (n: number, date: string) =>
+      `Les ${n} équipes sont pleines et le défi a commencé le ${date}. Si quelqu’un s’en va, sa place se libère.`,
+    toMine: 'Retour à mes défis',
+    against: (a: number, b: number) => `${a} contre ${b}`,
+    uneven: (a: number, b: number) =>
+      `${a} contre ${b}, et les plus forts ensemble`,
+    unevenText: (owner: string) =>
+      `Tu peux rester. ${owner} peut encore bouger les gens avant le début.`,
+
+    manage: 'Gérer les équipes',
+    manageHint:
+      'Glisse un joueur, ou touche « Déplacer ». Au clavier : Entrée pour l’attraper, flèches pour choisir, Entrée pour poser.',
+    manageHintShort: 'Glisse un joueur par la poignée, ou touche « Déplacer ».',
+    balance: 'Équilibrer',
+    none: 'Sans équipe',
+    average: (rank: string) => `${rank} en moyenne`,
+    noAverage: 'Pas de rang',
+    move: 'Déplacer',
+    moveWho: (name: string) => `Déplacer ${name}`,
+    lockedMove: 'Bloqué',
+    whereTo: 'Vers quelle équipe ?',
+    freeSlot: 'Place libre',
+    balanceAsk: 'On équilibre ?',
+    balanceText: (names: string, many: boolean) =>
+      `Selon les rangs du moment. ${names} change${many ? 'nt' : ''} d’équipe.`,
+    balanced: 'C’est déjà équilibré. Personne ne bouge.',
+    ranks: (rank: string, n: number) => `${rank}, ${n} rang${s(n)}`,
+    confirm: 'Valider',
+    moved: 'Équipes enregistrées',
+    alone: (names: string, many: boolean) =>
+      many ? `${names} n’ont pas d’équipe` : `${names} n’a pas d’équipe`,
+    aloneText: 'Au début, ceux qui n’ont rien vont dans la plus petite.',
+    unevenLp: 'Au total des LP, c’est un avantage. Assume ou équilibre.',
+    unevenRank: 'En moyenne, ça ne change rien. Équilibre si ça te gêne.',
+    lockedTitle: 'Les équipes sont bloquées',
+    lockedText: (date: string) =>
+      `Le défi a commencé le ${date}. Tu peux encore retirer un joueur, pas le déplacer.`,
+    empty: 'Personne pour l’instant',
+
+    count: (n: number) => `${n} équipe${s(n)}`,
+    place: (name: string, place: string, n: number) =>
+      `${name}, ${place} sur ${n}`,
+    unplaced: (name: string) => `${name}, pas encore classé`,
+    leader: (name: string) => `${name} mène`,
+    winner: (name: string) => `${name} a gagné`,
+    mine: 'Mon équipe',
+    mineIs: (text: string) => `Mon équipe, ${text}`,
+    maxPlayer: (n: number) => `${n} partie${s(n)} au plus par joueur`,
+    view: 'Vue du classement',
+    players: 'Joueurs',
+    team: 'Équipe',
+    total: 'Total',
+    averageLabel: 'Rang moyen',
+    shares: 'Ce que chacun apporte',
+    played: 'Parties',
+    playedOf: (n: number): string => (n > 1 ? 'parties' : 'partie'),
+    noRank: 'non classé',
+    rankAverage: (rank: string, lp: number) => `${rank}, ${lp} LP en moyenne`,
+    waitingFor: (names: string, many: boolean) =>
+      many ? `${names} n’ont pas de rang` : `${names} n’a pas de rang`,
+    noneCounted: 'Personne n’a assez joué',
+    details: (name: string) => `Joueurs de ${name}`,
+    goneOn: (date: string) => `Retiré le ${date}`,
+    goneText: (team: string, name: string) =>
+      `${team} continue sans ${name}. Ses LP ne comptent plus dans le total.`,
+    toCount: (n: number) => `Encore ${n} partie${s(n)} avant de compter`,
+    placements: (n: number) => `${n} placement${s(n)}`,
+    crown: (name: string, team: string, place: string) =>
+      `${name} mène en solo. Mais ${team} n’est que ${place}.`,
+    crownBecause: (name: string, who: string, team: string, place: string) =>
+      `${name} mène en solo. Mais ${who} n’a pas de rang, alors ${team} n’est que ${place}.`,
+    crownOut: (name: string, who: string, team: string) =>
+      `${name} mène en solo. Mais ${who} n’a pas de rang, alors ${team} attend.`,
+    waiting: (team: string, who: string, left: number) =>
+      `${team} rentre au classement dès que ${who} a un rang. Plus que ${left}.`,
+    countRule: (n: number) =>
+      `Un joueur entre dans la moyenne après ${n} partie${s(n)} du défi, pour que personne ne débarque la veille avec un gros rang.`,
+    tieLp: (lp: string) => `${lp} LP partout`,
+    tieRank: 'Même rang moyen',
+    tieBroken: (a: string, winA: string, b: string, winB: string) =>
+      `${a} passe devant au winrate de l’équipe : ${winA} contre ${winB} pour ${b}.`,
+    tieTft: (a: string, averageA: string, b: string, averageB: string) =>
+      `${a} passe devant à la place moyenne : ${averageA} contre ${averageB} pour ${b}.`,
+    tiePerfect: (a: string, b: string) => `${a} et ${b} partagent la place.`,
+    minus: (name: string, lp: number) =>
+      `${name} retire ${lp} LP au total. Envoie-lui un verre d’eau.`,
+    curve: 'LP par équipe',
+    curveRank: 'Rang moyen par équipe',
+    curveHint: 'Touche une équipe pour suivre sa courbe.',
+    winning: (text: string) => `Équipe gagnante, ${text}`,
+    best: 'Le meilleur apport',
+    bestText: (name: string, lp: string) => `${name}, ${lp} LP.`,
+    bestCoffee: (name: string, lp: string, last: string) =>
+      `${name}, ${lp} LP. ${last} a fait le café.`,
+    entered: (n: number, all: number) => `${n} inscrit${s(n)} sur ${all}`,
+    inviteText: 'Balance le lien : chacun choisit son équipe en arrivant.',
+
+    each: (total: string, each: string) => `${total}, ${each} chacun`,
+    eachHint:
+      'Les tailles diffèrent : chaque total montre aussi sa moyenne par joueur.',
+    stats: 'Les équipes',
+    lp: 'LP pris',
+    winrate: { lol: 'Winrate', tft: 'Top 4' },
+    games: 'Parties jouées',
+    carry: 'Le carry',
+    carryText: (share: string, team: string) => `${share} des LP de ${team}`,
+    dead: 'Le boulet',
+    deadText: (lp: string, team: string) => `${lp} LP pour ${team}`,
+    deadUnranked: '0 LP. Finis tes placements, frérot',
+    steady: 'Les plus réguliers',
+    steadyText: (gap: number, a: string, b: string) =>
+      `${gap} LP d’écart entre ${a} et ${b}`,
+
+    twoPlayers: 'Deux joueurs',
+    twoTeams: 'Deux équipes',
+    who: 'Qui affronter',
+    one: 'Équipe 1',
+    two: 'Équipe 2',
+    unevenVersus:
+      'Le total avantage la plus grande. Regarde aussi les LP par joueur.',
+    rows: {
+      total: 'LP au total',
+      each: 'LP par joueur',
+      lp: 'LP par partie',
+      winrate: 'Winrate',
+      average: 'Place moyenne, la plus basse gagne',
+      games: 'Parties',
+      streak: 'Plus longue série d’un membre',
+    },
+    withWho: (count: string, name: string) => `${count}, ${name}`,
+    members: 'Membre contre membre',
+    membersText: 'Du meilleur au moins bon.',
+    nobody: 'Personne',
+    noTeamGames: 'Les stats arrivent à la première ranked de chaque équipe.',
+    notPlayed: (name: string) => `${name} n’a pas encore joué`,
+
+    his: 'Son équipe',
+    hisText: (names: string, place: string, n: number) =>
+      names ? `Avec ${names}, ${place} sur ${n}` : `${place} sur ${n}`,
+    ofTotal: 'des LP pris',
   },
 
   problems: {

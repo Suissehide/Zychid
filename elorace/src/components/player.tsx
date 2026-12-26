@@ -4,6 +4,7 @@ import { ChampionImage } from '@zychid/ui/champion'
 import { KeyFigure, RankCrest } from '@zychid/ui/data'
 import { Banner, EmptyBox } from '@zychid/ui/feedback'
 import { SectionTitle } from '@zychid/ui/layout'
+import { useMe } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
 import { AccountRow, useRankName } from '@zychid/ui/site/riot-account'
 import { X } from 'lucide-react'
@@ -18,12 +19,15 @@ import type {
   Row,
   TftGame,
 } from '../api'
-import { nameOf, picks, winrate } from '../challenge'
+import { mineOf, nameOf, picks, winrate } from '../challenge'
 import { useLanguage } from '../i18n'
+import { shareOf, squadsOf } from '../teams'
 import { newSetAt, traitsOf, unitsOf } from '../tft'
 import { RankCurve } from './curve'
 import { GameRow } from './games'
+import { useLists } from './lists'
 import { Alias, MeTag, Portrait, placementsLeft, signed } from './ranking'
+import { EmblemTile, Shares, spanOf } from './team'
 import { PlaceTile, Spread, TftGameRow, UsedList } from './tft'
 import { useDates } from './time'
 
@@ -150,6 +154,7 @@ export function PlayerPanel({
           </Banner>
         )}
 
+        <HisTeam challenge={challenge} player={player} />
         <Block title={t.player.curve}>
           {games.length > 0 && player.curve.length > 0 ? (
             <RankCurve
@@ -199,6 +204,57 @@ export function PlayerPanel({
         </Block>
       </div>
     </dialog>
+  )
+}
+
+/** Son équipe, et la part des LP qu'il lui rapporte. */
+function HisTeam({
+  challenge,
+  player,
+}: {
+  challenge: Challenge
+  player: Racer<LolGame> | Racer<TftGame>
+}) {
+  const { t, percent, list } = useLists()
+  const me = useMe()
+  const rows: Row[] = challenge.players
+  const squads = squadsOf(challenge.teams, rows)
+  const squad = squads.find(({ id }) => id === player.teamId)
+  if (!squad) {
+    return null
+  }
+  const { members, place, name, emblem, id } = squad
+  const mates = members.filter((one) => one.id !== player.id)
+  return (
+    <Block title={t.teams.his}>
+      <div className="flex flex-col gap-4 bg-ground p-3.5">
+        <div className="flex items-center gap-3">
+          <EmblemTile
+            emblem={emblem}
+            tone={mineOf(rows, me?.id)?.teamId === id ? 'mine' : 'plain'}
+          />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate font-bold text-base">{name}</span>
+            <span className="font-semibold text-muted text-sm">
+              {t.teams.hisText(
+                list(mates),
+                place === null ? t.unplaced : t.place(place),
+                squads.length,
+              )}
+            </span>
+          </span>
+          <span className="flex shrink-0 flex-col items-end">
+            <span className="num text-[30px] leading-8">
+              {percent(shareOf(player, members))}
+            </span>
+            <span className="font-semibold text-muted text-sm">
+              {t.teams.ofTotal}
+            </span>
+          </span>
+        </div>
+        <Shares members={members} span={spanOf([squad])} />
+      </div>
+    </Block>
   )
 }
 

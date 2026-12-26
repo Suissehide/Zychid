@@ -141,7 +141,16 @@ export function UnitTile({
   )
 }
 
-export function TftGameRow({ game, who }: { game: TftGame; who?: string }) {
+export function TftGameRow({
+  game,
+  who,
+  team,
+}: {
+  game: TftGame
+  who?: string
+  /** L'équipe du joueur. */
+  team?: ReactNode
+}) {
   const { t, ago } = useLanguage()
   const { trait } = useTftSet()
   const { placement } = game
@@ -184,6 +193,7 @@ export function TftGameRow({ game, who }: { game: TftGame; who?: string }) {
             </span>
           )}
         </span>
+        {team}
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <span className="flex gap-1">
             {units.map(({ key, id, stars }) => (

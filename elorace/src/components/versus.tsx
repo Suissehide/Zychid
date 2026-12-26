@@ -33,6 +33,8 @@ import { compareTft, type TftStatKey, tables, traitsOf } from '../tft'
 import { Duel, usePlayerText } from './duel'
 import { useFaces } from './faces'
 import { GameRow, scoreOf } from './games'
+import { Toggle } from './team'
+import { TeamFaces } from './team-versus'
 import { PlaceTile, UsedList } from './tft'
 import { useDates } from './time'
 
@@ -44,27 +46,63 @@ interface Compared<K extends string> {
   better: 0 | 1 | null
 }
 
-type Wrap = (children: ReactNode) => ReactNode
+export type Wrap = (children: ReactNode) => ReactNode
 
 /** Le contenu tient dans la page ; le duel, lui, va d'un bord à l'autre. */
-export const FaceToFace = ({
+export function FaceToFace({
   challenge,
   wrap,
 }: {
   challenge: Challenge
   wrap: Wrap
-}) =>
-  challenge.game === 'tft' ? (
-    <TftFaces challenge={challenge} wrap={wrap} />
-  ) : (
-    <LolFaces challenge={challenge} wrap={wrap} />
+}) {
+  const { t } = useLanguage()
+  const isTeamed = challenge.teamSize !== null
+  const [who, setWho] = useState<'teams' | 'players'>('teams')
+  const toggle = isTeamed && (
+    <Toggle
+      label={t.teams.who}
+      onChange={setWho}
+      options={[
+        ['players', t.teams.twoPlayers],
+        ['teams', t.teams.twoTeams],
+      ]}
+      value={who}
+    />
   )
+  if (isTeamed && who === 'teams') {
+    return <TeamFaces challenge={challenge} toggle={toggle} wrap={wrap} />
+  }
+  return challenge.game === 'tft' ? (
+    <TftFaces challenge={challenge} toggle={toggle} wrap={wrap} />
+  ) : (
+    <LolFaces challenge={challenge} toggle={toggle} wrap={wrap} />
+  )
+}
+
+/** Qui affronter : le choix du mode, s'il y en a un, et les deux listes. */
+export const Pickers = ({
+  toggle,
+  children,
+}: {
+  toggle: ReactNode
+  children: ReactNode
+}) => (
+  <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
+    {toggle}
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-[260px_260px] lg:gap-4">
+      {children}
+    </div>
+  </div>
+)
 
 function LolFaces({
   challenge,
+  toggle,
   wrap,
 }: {
   challenge: LolChallenge
+  toggle: ReactNode
   wrap: Wrap
 }) {
   const { t, decimal, percent } = useLanguage()
@@ -96,6 +134,7 @@ function LolFaces({
       players={challenge.players}
       rankBy={challenge.rankBy}
       show={show}
+      toggle={toggle}
       wrap={wrap}
     />
   )
@@ -103,9 +142,11 @@ function LolFaces({
 
 function TftFaces({
   challenge,
+  toggle,
   wrap,
 }: {
   challenge: TftChallenge
+  toggle: ReactNode
   wrap: Wrap
 }) {
   const { t, decimal, percent } = useLanguage()
@@ -132,12 +173,13 @@ function TftFaces({
       players={challenge.players}
       rankBy={challenge.rankBy}
       show={show}
+      toggle={toggle}
       wrap={wrap}
     />
   )
 }
 
-const signedDecimal = (text: string, value: number) =>
+export const signedDecimal = (text: string, value: number) =>
   `${value > 0 ? '+' : ''}${text.replace('-', '−')}`
 
 function Faces<G extends Played, K extends string>({
@@ -147,6 +189,7 @@ function Faces<G extends Played, K extends string>({
   labels,
   show,
   details,
+  toggle,
   wrap,
 }: {
   players: Racer<G>[]
@@ -159,6 +202,7 @@ function Faces<G extends Played, K extends string>({
   show: (stat: K, value: number) => string
   /** Sous les stats : ce que chacun joue, et leurs parties communes. */
   details: (a: Racer<G>, b: Racer<G>, isMine: boolean) => ReactNode
+  toggle: ReactNode
   wrap: Wrap
 }) {
   const { t } = useLanguage()
@@ -172,7 +216,12 @@ function Faces<G extends Played, K extends string>({
   const [ids, setIds] = useState([first?.id, second?.id])
   const [a, b] = ids.map((id) => players.find((one) => one.id === id))
   if (!(a && b)) {
-    return wrap(<EmptyBox text={t.versus.emptyText} title={t.versus.empty} />)
+    return wrap(
+      <>
+        {toggle}
+        <EmptyBox text={t.versus.emptyText} title={t.versus.empty} />
+      </>,
+    )
   }
   const idle = [a, b].find(({ games }) => games.length === 0)
   const { rows, score } = idle
@@ -203,10 +252,10 @@ function Faces<G extends Played, K extends string>({
   return (
     <>
       {wrap(
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-[260px_260px] lg:gap-4">
+        <Pickers toggle={toggle}>
           {select(0, t.versus.first)}
           {select(1, t.versus.second)}
-        </div>,
+        </Pickers>,
       )}
       <Duel
         left={side(a)}
@@ -243,7 +292,7 @@ function Faces<G extends Played, K extends string>({
   )
 }
 
-function StatRow({
+export function StatRow({
   label,
   values,
   better,
@@ -252,7 +301,7 @@ function StatRow({
   label: string
   values: readonly [number, number]
   better: 0 | 1 | null
-  show: (value: number) => string
+  show: (value: number, side: 0 | 1) => string
 }) {
   const most = Math.max(...values.map(Math.abs)) || 1
   const half = (side: 0 | 1) => (
@@ -261,7 +310,7 @@ function StatRow({
       isBetter={better === side}
       part={Math.abs(values[side]) / most}
       side={side}
-      text={show(values[side])}
+      text={show(values[side], side)}
     />
   )
   return (

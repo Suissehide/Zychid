@@ -16,7 +16,9 @@ import {
   statusOf,
 } from '../challenge'
 import { useLanguage } from '../i18n'
+import { teamDuel } from '../teams'
 import { GameTag } from './game-tag'
+import { EmblemTile } from './team'
 import { daysTo, useDates, useNow } from './time'
 
 export function StatusTag({ status }: { status: Status }) {
@@ -102,11 +104,61 @@ function Standing({ card, isDone }: { card: Card; isDone: boolean }) {
   )
 }
 
+/** Même chose en équipes : la place de la mienne, son emblème et l'écart. */
+function TeamStanding({ card, isDone }: { card: Card; isDone: boolean }) {
+  const { t } = useLanguage()
+  const me = useMe()
+  const { teams, rankBy, players } = card
+  const mine = mineOf(players, me?.id)?.teamId
+  const team = teams.find(({ id }) => id === mine)
+  if (!team) {
+    const [first] = teams.filter(({ place }) => place === 1)
+    return (
+      <span className="font-bold text-nav">
+        {first
+          ? (isDone ? t.teams.winner : t.teams.leader)(first.name)
+          : t.card.nobody}
+      </span>
+    )
+  }
+  const duel = teamDuel(teams, rankBy, mine)
+  const text = () => {
+    if (team.place === null || !duel || duel.kind === 'watch') {
+      return null
+    }
+    const rival = duel.left.name
+    return duel.gap ? t.card[duel.kind](duel.gap, rival) : t.card.tie(rival)
+  }
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <span
+        className={cn(
+          'display text-[64px] leading-[52px]',
+          team.place !== null && team.place <= 3 && 'text-primary',
+        )}
+      >
+        {team.place ?? '–'}
+      </span>
+      <EmblemTile emblem={team.emblem} size={48} tone="mine" />
+      <span className="flex min-w-0 flex-col text-sm">
+        <span className="font-bold">
+          {team.place === null
+            ? t.teams.unplaced(team.name)
+            : t.teams.place(team.name, t.place(team.place), teams.length)}
+        </span>
+        <span className="font-semibold text-muted">{text()}</span>
+      </span>
+    </span>
+  )
+}
+
 function ChallengeCard({ card }: { card: Card }) {
   const { t } = useLanguage()
   const { range, day } = useDates()
   const now = useNow()
   const status = statusOf(card, now)
+  const isTeamed = card.teamSize !== null
+  const Place = isTeamed ? TeamStanding : Standing
   const when = {
     upcoming: () => t.time.startsIn(daysTo(card.startsAt, now)),
     active: () => t.time.stillDays(daysTo(card.endsAt, now)),
@@ -135,6 +187,7 @@ function ChallengeCard({ card }: { card: Card }) {
           </Link>
           <span className="font-semibold text-muted text-sm">
             {range(card)}, {t.players(playersOf(card.players).length)}
+            {isTeamed && `, ${t.teams.count(card.teams.length)}`}
           </span>
         </div>
         <span className="-mt-1.5 -mr-2.5">
@@ -149,7 +202,7 @@ function ChallengeCard({ card }: { card: Card }) {
             </Note>
           )
         ) : (
-          <Standing card={card} isDone={status === 'done'} />
+          <Place card={card} isDone={status === 'done'} />
         )}
         <span className="font-semibold text-muted text-sm">
           {when[status]()}

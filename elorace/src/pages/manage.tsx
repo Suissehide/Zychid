@@ -11,12 +11,14 @@ import { useRankName } from '@zychid/ui/site/riot-account'
 import { Pencil, RefreshCw, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 
-import { type Challenge, queries, type Racer } from '../api'
+import { type Challenge, queries, type Racer, type Row } from '../api'
 import { playersOf, statusOf } from '../challenge'
 import { StatusTag } from '../components/cards'
+import { GameTag } from '../components/game-tag'
 import { InviteLink } from '../components/invite-link'
 import { Portrait } from '../components/ranking'
-import { useNow } from '../components/time'
+import { TeamBoard } from '../components/team-manage'
+import { useDates, useNow } from '../components/time'
 import { useLanguage } from '../i18n'
 
 export function ManagePage({ id }: { id: string }) {
@@ -31,8 +33,10 @@ export function ManagePage({ id }: { id: string }) {
 }
 
 function Manage({ challenge }: { challenge: Challenge }) {
-  const { t } = useLanguage()
+  const { t, time } = useLanguage()
+  const { day } = useDates()
   const status = statusOf(challenge, useNow())
+  const isTeamed = challenge.teamSize !== null
   const isDone = status === 'done'
   const params = { challengeId: challenge.id }
   return (
@@ -45,17 +49,28 @@ function Manage({ challenge }: { challenge: Challenge }) {
         >
           {t.manage.back}
         </Link>
-        <PageTitle>{t.manage.title}</PageTitle>
+        <PageTitle>{isTeamed ? t.teams.manage : t.manage.title}</PageTitle>
         <div className="flex flex-wrap items-center gap-3 font-semibold text-muted text-nav">
+          <GameTag className="text-ink" game={challenge.game} />
           <StatusTag status={status} />
+          {isTeamed &&
+            status === 'upcoming' &&
+            `${t.time.starts(day(challenge.startsAt), time(challenge.startsAt))}, `}
           {challenge.name},{' '}
           {t.players(playersOf<Racer>(challenge.players).length)}
         </div>
       </div>
       {isDone && <Banner title={t.manage.done}>{t.manage.doneText}</Banner>}
+      {isTeamed && <Teams challenge={challenge} />}
       <div className="grid grid-cols-1 gap-11 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-20">
-        <Players challenge={challenge} isDone={isDone} />
-        <div className="flex flex-col gap-11">
+        {!isTeamed && <Players challenge={challenge} isDone={isDone} />}
+        <div
+          className={
+            isTeamed && !isDone
+              ? 'grid grid-cols-1 gap-11 lg:col-span-2 lg:grid-cols-2 lg:gap-20'
+              : 'flex flex-col gap-11'
+          }
+        >
           {isDone ? (
             <Button asChild className="self-start">
               <Link search={{ reprendre: challenge.id }} to="/creer">
@@ -89,6 +104,41 @@ function Manage({ challenge }: { challenge: Challenge }) {
   )
 }
 
+/** Demande avant de retirer un joueur. */
+function useRemoval(challenge: Challenge) {
+  const { t, errorText } = useLanguage()
+  const [chosen, setChosen] = useState<Row>()
+  const remove = useMutation({
+    mutationFn: (userId: string) =>
+      api(`/challenges/${challenge.id}/participants/${userId}`, 'DELETE'),
+    onSuccess: () => refresh('challenges'),
+    onError: (error) => toast(errorText(error), 'error'),
+  })
+  const dialog = (
+    <Confirm
+      cancel={t.cancel}
+      confirm={t.manage.remove}
+      danger
+      onClose={() => setChosen(undefined)}
+      onConfirm={() => chosen && remove.mutate(chosen.userId)}
+      open={Boolean(chosen)}
+      text={t.manage.removeText}
+      title={t.manage.removeAsk(chosen?.displayName ?? '')}
+    />
+  )
+  return { ask: setChosen, dialog }
+}
+
+function Teams({ challenge }: { challenge: Challenge }) {
+  const { ask, dialog } = useRemoval(challenge)
+  return (
+    <>
+      <TeamBoard challenge={challenge} onRemove={ask} />
+      {dialog}
+    </>
+  )
+}
+
 function Players({
   challenge,
   isDone,
@@ -96,15 +146,9 @@ function Players({
   challenge: Challenge
   isDone: boolean
 }) {
-  const { t, errorText } = useLanguage()
+  const { t } = useLanguage()
   const rankName = useRankName()
-  const [chosen, setChosen] = useState<Racer>()
-  const remove = useMutation({
-    mutationFn: (userId: string) =>
-      api(`/challenges/${challenge.id}/participants/${userId}`, 'DELETE'),
-    onSuccess: () => refresh('challenges'),
-    onError: (error) => toast(errorText(error), 'error'),
-  })
+  const { ask, dialog } = useRemoval(challenge)
   const { owner } = challenge
   const players = playersOf<Racer>(challenge.players)
   return (
@@ -141,7 +185,7 @@ function Players({
                 !isDone && (
                   <Button
                     aria-label={t.manage.removeWho(player.displayName)}
-                    onClick={() => setChosen(player)}
+                    onClick={() => ask(player)}
                     size="sm"
                     variant="ghost"
                   >
@@ -157,16 +201,7 @@ function Players({
       {players.length < 2 && !isDone && (
         <EmptyBox text={t.manage.emptyText} title={t.manage.empty} />
       )}
-      <Confirm
-        cancel={t.cancel}
-        confirm={t.manage.remove}
-        danger
-        onClose={() => setChosen(undefined)}
-        onConfirm={() => chosen && remove.mutate(chosen.userId)}
-        open={Boolean(chosen)}
-        text={t.manage.removeText}
-        title={t.manage.removeAsk(chosen?.displayName ?? '')}
-      />
+      {dialog}
     </section>
   )
 }

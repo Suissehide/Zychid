@@ -62,6 +62,7 @@ const racer = (
     userId: id,
     displayName: id,
     alias: null,
+    teamId: null,
     account: null,
     avatarUrl: null,
     place: 1,
@@ -140,7 +141,7 @@ test('une égalité se dit, tranchée au winrate ou parfaite', () => {
     racer('tom', { place: 2, ...even }),
   ]
   assert.deepEqual(
-    tie(rows, 'final').map(({ first, second, isPerfect }) => [
+    tie(rows, ({ points }) => points).map(({ first, second, isPerfect }) => [
       first.id,
       second.id,
       isPerfect,
