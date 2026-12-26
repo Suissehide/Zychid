@@ -104,7 +104,7 @@ export const Duel = ({
   /** Mon côté. */
   yellow?: 'left' | 'right'
 }) => (
-  <div className="duel">
+  <div className={cn('duel', left.emblem && 'duel-teams')}>
     <div className="duel-frame">
       <Half isYellow={yellow === 'left'} side={left} />
       <Half isRight isYellow={yellow === 'right'} side={right} />

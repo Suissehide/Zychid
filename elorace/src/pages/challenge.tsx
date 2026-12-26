@@ -592,7 +592,7 @@ function RankingTab({
   return (
     <>
       <Hero challenge={challenge} isFresh={isFresh} status={status} />
-      <Page className="pt-0 lg:pt-7">
+      <Page className={cn('lg:pt-7', isTeamed ? 'pt-5' : 'pt-0')}>
         <div className="flex flex-col gap-4">
           {isTeamed ? (
             <TeamView

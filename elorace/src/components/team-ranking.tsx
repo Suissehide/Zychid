@@ -18,7 +18,7 @@ const CROWDED_TEAMS = 6
 const CROWDED_MEMBERS = 4
 
 const COLUMNS =
-  'lg:grid lg:grid-cols-[64px_minmax(0,344px)_110px_minmax(146px,200px)_minmax(0,1fr)_76px_24px] lg:gap-x-5'
+  'lg:grid lg:grid-cols-[48px_minmax(0,3fr)_96px_minmax(130px,1.5fr)_minmax(0,3fr)_64px_18px] lg:gap-x-4'
 
 interface Props {
   squads: Squad<Racer>[]
@@ -138,7 +138,7 @@ function TeamRow({
               )}
             </span>
             {isMine && (
-              <span className="max-lg:hidden">
+              <span className="max-xl:hidden">
                 <MineTag isFlat />
               </span>
             )}

@@ -219,12 +219,12 @@ export function TeamWinner({
       <Note className="font-bold text-lead" icon={Trophy} size={22}>
         {t.teams.winning(score(first, challenge.rankBy))}
       </Note>
-      <h2 className="display m-0 mt-2 flex items-center gap-4 break-words text-[clamp(48px,7cqw,112px)] leading-[0.94] lg:mt-5 lg:gap-6">
+      <h2 className="display m-0 mt-2 flex items-center gap-4 break-words text-[clamp(44px,5.6cqw,92px)] leading-[0.94] lg:mt-5 lg:gap-6">
         {winners.length === 1 && (
           <EmblemTile
-            className="max-lg:size-[52px]!"
+            className="max-lg:size-12!"
             emblem={first.emblem}
-            size={96}
+            size={80}
             tone="flat"
           />
         )}
@@ -292,7 +292,11 @@ export function TeamSlots({ challenge }: { challenge: Challenge }) {
                 <span className="display truncate text-[28px] leading-[32px] lg:text-[34px] lg:leading-[38px]">
                   {name}
                 </span>
-                {id === mine && <MineTag />}
+                {id === mine && (
+                  <span className="max-lg:hidden">
+                    <MineTag />
+                  </span>
+                )}
               </span>
               <span className="font-semibold text-muted text-nav">
                 {members.length

@@ -66,7 +66,7 @@ export const MineTag = ({ isFlat }: { isFlat?: boolean }) => {
   return (
     <span
       className={cn(
-        'shrink-0 px-2 font-bold font-sans text-xs leading-[22px]',
+        'shrink-0 whitespace-nowrap px-2 font-bold font-sans text-xs leading-[22px]',
         isFlat ? 'bg-ground text-primary' : 'bg-primary text-ground',
       )}
     >
@@ -80,10 +80,13 @@ export const TeamLabel = ({
   team: { emblem, name },
   isMine,
   isFlat,
+  isTight,
 }: {
   team: TeamBase
   isMine: boolean
   isFlat?: boolean
+  /** Sans la place d'écrire le nom : il reste lu à voix haute. */
+  isTight?: boolean
 }) => (
   <span
     className={cn(
@@ -96,7 +99,7 @@ export const TeamLabel = ({
       size={24}
       tone={isFlat ? 'flat' : isMine ? 'mine' : 'plain'}
     />
-    <span className="truncate">{name}</span>
+    <span className={isTight ? 'sr-only' : 'truncate'}>{name}</span>
   </span>
 )
 

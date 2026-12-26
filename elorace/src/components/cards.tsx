@@ -164,6 +164,9 @@ function ChallengeCard({ card }: { card: Card }) {
     active: () => t.time.stillDays(daysTo(card.endsAt, now)),
     done: () => t.time.since(day(card.endsAt)),
   }
+  const left = (
+    <span className="font-semibold text-muted text-sm">{when[status]()}</span>
+  )
   return (
     <li
       className={cn(
@@ -204,13 +207,13 @@ function ChallengeCard({ card }: { card: Card }) {
         ) : (
           <Place card={card} isDone={status === 'done'} />
         )}
-        <span className="font-semibold text-muted text-sm">
-          {when[status]()}
-        </span>
+        {!isTeamed && left}
       </div>
       <span className="flex items-center gap-3">
         <GameTag game={card.game} />
         <StatusTag status={status} />
+        {/* Le nom de l'équipe et de sa rivale prend toute la ligne du dessus. */}
+        {isTeamed && <span className="ml-auto">{left}</span>}
       </span>
     </li>
   )

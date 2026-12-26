@@ -163,9 +163,14 @@ function TeamOf({
   row,
   teamOf,
   isMe,
-}: Pick<Shared, 'teamOf'> & { row: Row; isMe: boolean }) {
+  isTight,
+}: Pick<Shared, 'teamOf'> & {
+  row: Row
+  isMe: boolean
+  isTight?: boolean
+}) {
   const found = teamOf(row)
-  return found && <TeamLabel {...found} isFlat={isMe} />
+  return found && <TeamLabel {...found} isFlat={isMe} isTight={isTight} />
 }
 
 function RankCell({ row, isMe }: { row: Line; isMe: boolean }) {
@@ -559,7 +564,7 @@ function MobileNote({
 }: Shared & { row: Line; isMe: boolean }) {
   const { t } = useLanguage()
   if (teams) {
-    return <TeamOf isMe={isMe} row={row} teamOf={teamOf} />
+    return <TeamOf isMe={isMe} isTight row={row} teamOf={teamOf} />
   }
   if (isCrowded) {
     return null
