@@ -66,15 +66,41 @@ export function useRankName() {
   }
 }
 
+function AccountRank({ tier, division, leaguePoints }: Partial<Ranked>) {
+  const rankName = useRankName()
+  if (tier === undefined) {
+    return null
+  }
+  const rank = {
+    tier,
+    division: division ?? null,
+    leaguePoints: leaguePoints ?? null,
+  }
+  return (
+    <>
+      <RankCrest division={rank.division} tier={tier} />
+      <span className="flex flex-col">
+        <span className="num text-[22px] leading-6">{rankName(rank)}</span>
+        {rank.leaguePoints !== null && (
+          <span className="font-semibold text-muted text-sm">
+            {rank.leaguePoints} LP
+          </span>
+        )}
+      </span>
+    </>
+  )
+}
+
 export function AccountRow({
   account,
   children,
 }: {
-  account: Ranked & Pick<RiotAccount, 'gameName' | 'tagLine' | 'region'>
+  /** Sans rang connu, rien ne s'affiche à sa place. */
+  account: Partial<Ranked> &
+    Pick<RiotAccount, 'gameName' | 'tagLine' | 'region'>
   children?: ReactNode
 }) {
   const { t } = useLanguage()
-  const rankName = useRankName()
   return (
     <div className="flex items-center gap-3 bg-surface px-3.5 py-3">
       <Avatar name={account.gameName} size={48} />
@@ -87,15 +113,7 @@ export function AccountRow({
         </span>
         <Verified>{t.account.verified}</Verified>
       </div>
-      <RankCrest division={account.division} tier={account.tier} />
-      <span className="flex flex-col">
-        <span className="num text-[22px] leading-6">{rankName(account)}</span>
-        {account.leaguePoints !== null && (
-          <span className="font-semibold text-muted text-sm">
-            {account.leaguePoints} LP
-          </span>
-        )}
-      </span>
+      <AccountRank {...account} />
       {children}
     </div>
   )

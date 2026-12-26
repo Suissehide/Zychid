@@ -1,4 +1,5 @@
 import {
+  Calendar,
   CircleCheck,
   CircleStop,
   Globe,
@@ -45,6 +46,7 @@ export function Avatar({
 }
 
 const TAGS = {
+  upcoming: { icon: Calendar, className: 'border border-muted text-ink' },
   active: { icon: Timer, className: 'bg-ink text-ground' },
   done: { icon: CircleStop, className: 'bg-raised text-ink' },
   private: { icon: Lock, className: 'border border-muted text-ink' },

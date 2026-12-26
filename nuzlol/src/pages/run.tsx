@@ -4,11 +4,12 @@ import { Button } from '@zychid/ui/button'
 import { ChampionImage, ChampionPortrait, Versus } from '@zychid/ui/champion'
 import { KeyFigure, Note } from '@zychid/ui/data'
 import { EmptyBox, toast } from '@zychid/ui/feedback'
-import { PageTitle, SectionTitle } from '@zychid/ui/layout'
+import { PageTitle, SectionTitle, tabLink } from '@zychid/ui/layout'
 import { api, queryClient, useMe } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
+import { useShare } from '@zychid/ui/site/share'
 import {
   ArrowRight,
   ChartColumn,
@@ -63,28 +64,6 @@ export function RunPage({
   return <OngoingRun champion={champion} run={data} tab={onglet} />
 }
 
-const isAbort = (error: unknown) =>
-  error instanceof DOMException && error.name === 'AbortError'
-
-function useShare(run: Run) {
-  const { t } = useLanguage()
-  return async () => {
-    const url = `${location.origin}/runs/${run.id}`
-    try {
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-        await navigator.share({ title: run.name, url })
-        return
-      }
-      await navigator.clipboard.writeText(url)
-      toast(t.run.shared)
-    } catch (error) {
-      if (!isAbort(error)) {
-        toast(t.copy.failed, 'error')
-      }
-    }
-  }
-}
-
 function Freshness({ run }: { run: Run }) {
   const { t, ago, time, errorText } = useLanguage()
   const refresh = useMutation({
@@ -133,7 +112,7 @@ function OngoingRun({
 }) {
   const { t } = useLanguage()
   const me = useMe()
-  const share = useShare(run)
+  const share = useShare(run.name, `/runs/${run.id}`, t.run.shared)
   return (
     <Page className="gap-6 lg:gap-7">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -187,9 +166,6 @@ function OngoingRun({
   )
 }
 
-const TAB =
-  'flex min-h-12 items-center whitespace-nowrap border-b-4 px-0.5 font-bold text-nav no-underline'
-
 function Tabs({ run, tab }: { run: Run; tab?: RunTab }) {
   const { t } = useLanguage()
   const tabs: [string, RunTab | undefined][] = [
@@ -205,7 +181,7 @@ function Tabs({ run, tab }: { run: Run; tab?: RunTab }) {
       {tabs.map(([label, value]) => (
         <Link
           aria-current={tab === value ? 'page' : undefined}
-          className={`${TAB} ${tab === value ? 'border-primary text-ink' : 'border-transparent text-muted hover:text-ink'}`}
+          className={tabLink(tab === value)}
           key={label}
           params={{ runId: run.id }}
           replace
@@ -396,7 +372,7 @@ const mostPlayed = (run: Run) => {
 function FinishedRun({ run }: { run: Run }) {
   const { t, errorText } = useLanguage()
   const { art, name, key, tile } = useChampions()
-  const share = useShare(run)
+  const share = useShare(run.name, `/runs/${run.id}`, t.run.shared)
   const last = run.fallen.at(-1)
   const played = mostPlayed(run)
   const [longest] = run.fallen

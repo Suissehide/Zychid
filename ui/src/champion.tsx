@@ -144,6 +144,7 @@ const FLATS = {
   muted: 'var(--color-muted)',
   ground: 'var(--color-ground)',
   surface: 'var(--color-surface)',
+  ink: 'var(--color-ink)',
 }
 
 /** Grand panneau : image d'un côté, aplat de l'autre, séparés par une diagonale. */

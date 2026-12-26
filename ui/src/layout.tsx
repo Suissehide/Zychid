@@ -9,6 +9,15 @@ export const navLink =
 export const menuLink =
   'display flex min-h-[60px] items-center border-line border-t-2 text-[36px] text-ink leading-9 no-underline aria-[current=page]:text-primary'
 
+/** Onglet : un lien, pour que chaque vue ait son adresse. */
+export const tabLink = (isCurrent: boolean) =>
+  cn(
+    'flex min-h-12 items-center gap-2 whitespace-nowrap border-b-4 px-0.5 font-bold text-nav no-underline',
+    isCurrent
+      ? 'border-primary text-ink'
+      : 'border-transparent text-muted hover:text-ink',
+  )
+
 export function SiteHeader({
   logo,
   nav,
