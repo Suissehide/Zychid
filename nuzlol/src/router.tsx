@@ -4,17 +4,19 @@ import {
   createRouter,
   redirect,
 } from '@tanstack/react-router'
+import { AccountPage } from '@zychid/ui/site/account'
+import { queries as common, queryClient } from '@zychid/ui/site/api'
+import { LinkPage } from '@zychid/ui/site/link'
+import { LoginPage } from '@zychid/ui/site/login'
+import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
+import { loginSearch, withReturn } from '@zychid/ui/site/search'
 
-import { queries, queryClient } from './api'
-import { AccountPage } from './pages/account'
+import { EngagedRun } from './components/runs'
 import { CreatePage } from './pages/create'
 import { GroupPage } from './pages/group'
 import { GroupsPage } from './pages/groups'
 import { HomePage } from './pages/home'
 import { InvitePage } from './pages/invite'
-import { LinkPage } from './pages/link'
-import { LoginPage } from './pages/login'
-import { Loading, Missing, Problem } from './pages/problems'
 import { RoulettePage } from './pages/roulette'
 import { RulesPage } from './pages/rules'
 import { RunPage, type RunTab } from './pages/run'
@@ -25,27 +27,16 @@ import { Shell } from './shell'
 const root = createRootRoute({
   component: Shell,
   // Tout écran connaît déjà le joueur : rien ne clignote au chargement.
-  loader: () => queryClient.ensureQueryData(queries.me).catch(() => null),
+  loader: () => queryClient.ensureQueryData(common.me).catch(() => null),
 })
 const members = createRoute({
   getParentRoute: () => root,
   id: 'membres',
   beforeLoad: async ({ location }) => {
-    if (!(await queryClient.ensureQueryData(queries.me))) {
+    if (!(await queryClient.ensureQueryData(common.me))) {
       throw redirect({ to: '/connexion', search: { retour: location.href } })
     }
   },
-})
-
-const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
-
-/** Une adresse interne, jamais un autre site. */
-const internal = (value: unknown) => {
-  const path = text(value)
-  return path?.startsWith('/') && !/^\/[/\\]/.test(path) ? path : undefined
-}
-const withReturn = (search: Record<string, unknown>): { retour?: string } => ({
-  retour: internal(search.retour),
 })
 
 const home = createRoute({
@@ -56,13 +47,7 @@ const home = createRoute({
 const login = createRoute({
   getParentRoute: () => root,
   path: '/connexion',
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { erreur?: string; invitation?: string; retour?: string } => ({
-    erreur: text(search.erreur),
-    invitation: text(search.invitation),
-    ...withReturn(search),
-  }),
+  validateSearch: loginSearch,
   component: function Login() {
     return <LoginPage {...login.useSearch()} />
   },
@@ -140,7 +125,9 @@ const create = createRoute({
 const account = createRoute({
   getParentRoute: () => members,
   path: '/compte',
-  component: AccountPage,
+  component: () => (
+    <AccountPage link={(account) => <EngagedRun account={account} />} />
+  ),
 })
 const link = createRoute({
   getParentRoute: () => members,

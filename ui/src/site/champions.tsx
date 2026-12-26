@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { queries } from './api'
-import { useLanguage } from './i18n'
+import { useLanguage } from './language'
 
 const CDN = 'https://ddragon.leagueoflegends.com/cdn'
 

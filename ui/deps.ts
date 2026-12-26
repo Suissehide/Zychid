@@ -2,6 +2,8 @@
 export const UI_DEPS = [
   'react',
   'react-dom',
+  '@tanstack/react-query',
+  '@tanstack/react-router',
   'radix-ui',
   'lucide-react',
   'class-variance-authority',

@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { Navigate } from '@tanstack/react-router'
-import { Versus } from '@zychid/ui/champion'
-import { Banner } from '@zychid/ui/feedback'
-import { TextField } from '@zychid/ui/field'
 import { useState } from 'react'
 
-import { type Provider, queries, useMe } from '../api'
-import { HEROES, useChampions } from '../champions'
-import { useLanguage } from '../i18n'
+import { Versus } from '../champion'
+import { Banner } from '../feedback'
+import { TextField } from '../field'
+import { type Provider, queries, useMe } from './api'
+import { HEROES, useChampions } from './champions'
+import { useLanguage } from './language'
 
 export const PROVIDERS: Record<Provider, string> = {
   discord: 'Discord',
@@ -87,7 +87,7 @@ export function LoginPage({
         {data?.devLogin && (
           <a className={button} href="/api/auth/dev">
             <span aria-hidden className={letter}>
-              N
+              {t.site[0]}
             </span>
             {t.login.demo}
           </a>

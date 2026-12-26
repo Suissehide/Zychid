@@ -1,8 +1,8 @@
-import { Avatar, RankCrest, Verified } from '@zychid/ui/data'
 import type { ReactNode } from 'react'
 
-import type { RiotAccount } from '../api'
-import { useLanguage } from '../i18n'
+import { Avatar, RankCrest, Verified } from '../data'
+import type { RiotAccount } from './api'
+import { useLanguage } from './language'
 
 const TIERS = {
   fr: {

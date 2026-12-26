@@ -4,6 +4,7 @@ import {
   Versus,
 } from '@zychid/ui/champion'
 import { Gauge, Note } from '@zychid/ui/data'
+import { useChampions } from '@zychid/ui/site/champions'
 import {
   CircleCheck,
   DoorOpen,
@@ -14,7 +15,6 @@ import {
 } from 'lucide-react'
 
 import type { Fallen, Game, Member, RunCard } from '../api'
-import { useChampions } from '../champions'
 import { useLanguage } from '../i18n'
 
 export const MAX_LOYALTY = 10

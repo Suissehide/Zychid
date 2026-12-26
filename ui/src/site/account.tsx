@@ -1,13 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Button } from '@zychid/ui/button'
-import { Avatar, Verified } from '@zychid/ui/data'
-import { Confirm, Dialog, EmptyBox, toast } from '@zychid/ui/feedback'
-import { SelectField, TextField } from '@zychid/ui/field'
-import { PageTitle, SectionTitle } from '@zychid/ui/layout'
 import { Link2, Plus, Trash2 } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, type ReactNode, useState } from 'react'
 
+import { Button } from '../button'
+import { Avatar, Verified } from '../data'
+import { Confirm, Dialog, EmptyBox, toast } from '../feedback'
+import { SelectField, TextField } from '../field'
+import { PageTitle, SectionTitle } from '../layout'
 import {
   api,
   type Locale,
@@ -18,13 +18,18 @@ import {
   type RiotAccount,
   refresh,
   useMe,
-} from '../api'
-import { AccountRow } from '../components/account'
-import { Page } from '../components/page'
-import { useLanguage } from '../i18n'
+} from './api'
+import { useLanguage } from './language'
 import { PROVIDERS, providerUrl } from './login'
+import { Page } from './page'
+import { AccountRow } from './riot-account'
 
-export function AccountPage() {
+/** `link` mène au run ou au défi qui retient le compte, s'il est sur ce site. */
+export function AccountPage({
+  link,
+}: {
+  link: (account: RiotAccount) => ReactNode
+}) {
   const { t } = useLanguage()
   const me = useMe()
   if (!me) {
@@ -36,7 +41,7 @@ export function AccountPage() {
       <div className="grid grid-cols-1 gap-11 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-20">
         <Profile me={me} />
         <div className="flex flex-col gap-10">
-          <RiotAccounts />
+          <RiotAccounts link={link} />
           <SignIns me={me} />
         </div>
       </div>
@@ -98,7 +103,7 @@ function Profile({ me }: { me: Me }) {
   )
 }
 
-function RiotAccounts() {
+function RiotAccounts({ link }: { link: (account: RiotAccount) => ReactNode }) {
   const { t, errorText } = useLanguage()
   const { data } = useQuery(queries.accounts)
   const [chosen, setChosen] = useState<RiotAccount>()
@@ -108,7 +113,9 @@ function RiotAccounts() {
     onError: (error) => toast(errorText(error), 'error'),
   })
   const close = () => setChosen(undefined)
-  const [run] = chosen?.activeRuns ?? []
+  const [engaged] = chosen
+    ? [...chosen.activeRuns, ...chosen.activeChallenges]
+    : []
   return (
     <section className="flex flex-col items-stretch gap-3.5">
       <SectionTitle>{t.account.riot}</SectionTitle>
@@ -144,17 +151,13 @@ function RiotAccounts() {
       )}
       <Dialog
         onClose={close}
-        open={Boolean(run)}
+        open={Boolean(engaged)}
         title={t.account.engaged(chosen?.gameName ?? '')}
       >
-        <p className="m-0 text-nav">{t.account.engagedText(run?.name ?? '')}</p>
-        {run && (
-          <Button asChild className="self-end" size="sm">
-            <Link params={{ runId: run.id }} to="/runs/$runId">
-              {t.account.seeRun(run.name)}
-            </Link>
-          </Button>
-        )}
+        <p className="m-0 text-nav">
+          {t.account.engagedText(engaged?.name ?? '')}
+        </p>
+        {chosen && link(chosen)}
       </Dialog>
       <Confirm
         cancel={t.cancel}
@@ -162,7 +165,7 @@ function RiotAccounts() {
         danger
         onClose={close}
         onConfirm={() => chosen && remove.mutate(chosen.id)}
-        open={Boolean(chosen) && !run}
+        open={Boolean(chosen) && !engaged}
         text={t.account.removeText}
         title={`${t.account.remove(chosen?.gameName ?? '')} ?`}
       />

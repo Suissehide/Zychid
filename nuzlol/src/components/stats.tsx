@@ -5,6 +5,8 @@ import {
 } from '@zychid/ui/champion'
 import { Note } from '@zychid/ui/data'
 import { EmptyBox } from '@zychid/ui/feedback'
+import { Bar, StatSection, TILES, Tile } from '@zychid/ui/figures'
+import { useChampions } from '@zychid/ui/site/champions'
 import {
   Clock,
   Crosshair,
@@ -12,15 +14,13 @@ import {
   Flag,
   Flame,
   Gem,
-  type LucideIcon,
   Skull,
   Swords,
   X,
 } from 'lucide-react'
-import { type ReactNode, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import type { Run } from '../api'
-import { useChampions } from '../champions'
 import { useLanguage } from '../i18n'
 import { type RunStats, runStats } from '../stats'
 
@@ -33,83 +33,39 @@ export function Stats({ run }: { run: Run }) {
   return (
     <div className="flex flex-col gap-10 lg:gap-15">
       <Totals stats={stats} />
-      <Section title={t.stats.byGame}>
+      <StatSection title={t.stats.byGame}>
         <ByGame stats={stats} />
-      </Section>
-      <Section title={t.stats.champions}>
+      </StatSection>
+      <StatSection title={t.stats.champions}>
         <Champions stats={stats} />
-      </Section>
-      <Section title={t.stats.awards}>
+      </StatSection>
+      <StatSection title={t.stats.awards}>
         <Awards stats={stats} />
-      </Section>
+      </StatSection>
       <div className="grid grid-cols-1 gap-x-16 gap-y-10 lg:grid-cols-2 lg:gap-y-15">
-        <Section title={t.stats.alive}>
+        <StatSection title={t.stats.alive}>
           <Alive stats={stats} />
-        </Section>
-        <Section title={t.stats.hours}>
+        </StatSection>
+        <StatSection title={t.stats.hours}>
           <Hours stats={stats} />
-        </Section>
+        </StatSection>
         {stats.nemeses.length > 0 && (
-          <Section title={t.stats.nemesis}>
+          <StatSection title={t.stats.nemesis}>
             <Nemeses stats={stats} />
-          </Section>
+          </StatSection>
         )}
         {run.past.length > 0 && (
-          <Section title={t.stats.past}>
+          <StatSection title={t.stats.past}>
             <Past run={run} stats={stats} />
-          </Section>
+          </StatSection>
         )}
       </div>
-      <Section title={t.stats.misc}>
+      <StatSection title={t.stats.misc}>
         <Misc stats={stats} />
-      </Section>
+      </StatSection>
     </div>
   )
 }
-
-const Section = ({
-  title,
-  children,
-}: {
-  title: string
-  children: ReactNode
-}) => (
-  <section className="flex min-w-0 flex-col gap-3.5">
-    <h2 className="display m-0 text-[32px] leading-8 lg:text-[42px] lg:leading-[42px]">
-      {title}
-    </h2>
-    {children}
-  </section>
-)
-
-const TILES = 'grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4'
-
-const Tile = ({
-  icon: Icon,
-  label,
-  value,
-  text,
-  className = '',
-}: {
-  icon: LucideIcon
-  label: string
-  value: ReactNode
-  text?: string
-  className?: string
-}) => (
-  <div className="flex min-w-0 flex-col gap-1 bg-surface p-3.5 lg:p-5">
-    <span className="flex items-center justify-between gap-2 font-bold text-muted text-sm">
-      {label}
-      <Icon aria-hidden className="shrink-0 text-ink" size={20} />
-    </span>
-    <span
-      className={`num whitespace-nowrap text-[44px] leading-[48px] lg:text-[64px] lg:leading-[70px] ${className}`}
-    >
-      {value}
-    </span>
-    {text && <span className="font-medium text-muted text-sm">{text}</span>}
-  </div>
-)
 
 function Totals({ stats }: { stats: RunStats }) {
   const { t, decimal, percent } = useLanguage()
@@ -225,15 +181,6 @@ function ByGame({ stats }: { stats: RunStats }) {
     </>
   )
 }
-
-const Bar = ({ part, className }: { part: number; className: string }) => (
-  <span className="block h-3 min-w-0 flex-1 bg-line">
-    <span
-      className={`block h-full ${className}`}
-      style={{ width: `${part * 100}%` }}
-    />
-  </span>
-)
 
 const STATES: Record<string, PortraitState> = { died: 'dead', left: 'left' }
 

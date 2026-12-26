@@ -4,8 +4,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import './style.css'
-import { queryClient } from './api'
-import { LanguageProvider } from './i18n'
+import { queryClient } from '@zychid/ui/site/api'
+import { LanguageProvider } from '@zychid/ui/site/language'
+
+import { TEXTS } from './i18n'
 import { router } from './router'
 
 const root = document.getElementById('root')
@@ -13,7 +15,7 @@ if (root) {
   createRoot(root).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <LanguageProvider>
+        <LanguageProvider texts={TEXTS}>
           <RouterProvider router={router} />
         </LanguageProvider>
       </QueryClientProvider>

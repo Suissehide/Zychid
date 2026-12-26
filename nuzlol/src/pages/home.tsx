@@ -6,6 +6,11 @@ import { cn } from '@zychid/ui/cn'
 import { Gauge, Note } from '@zychid/ui/data'
 import { Skeleton } from '@zychid/ui/feedback'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
+import { queries as common, useMe } from '@zychid/ui/site/api'
+import { HEROES, useChampions } from '@zychid/ui/site/champions'
+import { BigTitle, Questions, Section } from '@zychid/ui/site/landing'
+import { Page } from '@zychid/ui/site/page'
+import { Loading, Problem } from '@zychid/ui/site/problems'
 import {
   ArrowRight,
   CircleCheck,
@@ -21,14 +26,11 @@ import {
   TriangleAlert,
   X,
 } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import { queries, type RunCard, useMe } from '../api'
-import { HEROES, useChampions } from '../champions'
+import { queries, type RunCard } from '../api'
 import { FaceDown, Revealed, Turning } from '../components/draw'
-import { Page } from '../components/page'
 import { Reel } from '../components/reel'
-import { Questions } from '../components/rules'
 import { Figures, Ranking, RunGrid } from '../components/runs'
 import {
   byUrgency,
@@ -41,37 +43,8 @@ import {
 } from '../components/team'
 import { useLanguage } from '../i18n'
 import { drawShareImage, useShareImage } from '../shareImage'
-import { Loading, Problem } from './problems'
 
 export const HomePage = () => (useMe() ? <Home /> : <Landing />)
-
-function Section({
-  title,
-  text,
-  children,
-}: {
-  title: string
-  text: string
-  children: ReactNode
-}) {
-  return (
-    <section className="flex flex-col gap-5 lg:gap-8">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-        <BigTitle>{title}</BigTitle>
-        <p className="m-0 max-w-[460px] text-base text-muted lg:text-lead">
-          {text}
-        </p>
-      </div>
-      {children}
-    </section>
-  )
-}
-
-const BigTitle = ({ children }: { children: ReactNode }) => (
-  <h2 className="display m-0 max-w-[820px] text-[48px] leading-[46px] lg:text-[72px] lg:leading-[68px]">
-    {children}
-  </h2>
-)
 
 function Trace({
   champion,
@@ -552,7 +525,7 @@ function Current({ run }: { run: RunCard }) {
 function FirstVisit() {
   const { t } = useLanguage()
   const me = useMe()
-  const accounts = useQuery(queries.accounts)
+  const accounts = useQuery(common.accounts)
   const isLinked = Boolean(accounts.data?.length)
   return (
     <Page className="gap-11">

@@ -6,6 +6,9 @@
   "exports": {
     "./theme.css": "./src/theme.css",
     "./cn": "./src/cn.ts",
+    "./site/api": "./src/site/api.ts",
+    "./site/search": "./src/site/search.ts",
+    "./site/texts": "./src/site/texts.ts",
     "./*": "./src/*.tsx"
   }
 }

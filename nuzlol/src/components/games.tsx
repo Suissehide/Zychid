@@ -2,11 +2,11 @@ import { Link } from '@tanstack/react-router'
 import { Button } from '@zychid/ui/button'
 import { ChampionImage } from '@zychid/ui/champion'
 import { Note } from '@zychid/ui/data'
+import { useChampions } from '@zychid/ui/site/champions'
 import { Dices, DoorOpen, Flag, Lock, Minus, Skull, X } from 'lucide-react'
 import { useState } from 'react'
 
 import type { Game, RunEvent } from '../api'
-import { useChampions } from '../champions'
 import { useLanguage } from '../i18n'
 
 const FIRST_ROWS = 6

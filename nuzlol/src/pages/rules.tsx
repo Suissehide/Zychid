@@ -1,11 +1,11 @@
 import { ChampionImage } from '@zychid/ui/champion'
 import { Gauge } from '@zychid/ui/data'
 import { PageTitle } from '@zychid/ui/layout'
+import { HEROES, useChampions } from '@zychid/ui/site/champions'
+import { Questions } from '@zychid/ui/site/landing'
+import { Page } from '@zychid/ui/site/page'
 import type { ReactNode } from 'react'
 
-import { HEROES, useChampions } from '../champions'
-import { Page } from '../components/page'
-import { Questions } from '../components/rules'
 import { useLanguage } from '../i18n'
 
 function Example({

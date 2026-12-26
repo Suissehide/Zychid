@@ -5,13 +5,14 @@ import { Versus } from '@zychid/ui/champion'
 import { Avatar } from '@zychid/ui/data'
 import { Banner, toast } from '@zychid/ui/feedback'
 import { SelectField } from '@zychid/ui/field'
+import { api, queries as common, refresh, useMe } from '@zychid/ui/site/api'
+import { HEROES, useChampions } from '@zychid/ui/site/champions'
+import { Loading, Problem } from '@zychid/ui/site/problems'
 import { ArrowRight, Link2 } from 'lucide-react'
 import { useState } from 'react'
 
-import { api, queries, refresh, useMe } from '../api'
-import { HEROES, useChampions } from '../champions'
+import { queries } from '../api'
 import { useLanguage } from '../i18n'
-import { Loading, Problem } from './problems'
 
 const NAMED = 3
 
@@ -111,7 +112,7 @@ function Join({ code }: { code: string }) {
   const { t, errorText } = useLanguage()
   const navigate = useNavigate()
   const runs = useQuery(queries.runs)
-  const accounts = useQuery(queries.accounts)
+  const accounts = useQuery(common.accounts)
   const free = runs.data?.filter((run) => !(run.endedAt || run.group)) ?? []
   const [picked, setPicked] = useState<string>()
   const runId = picked ?? free[0]?.id

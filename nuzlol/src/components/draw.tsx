@@ -1,7 +1,7 @@
 import { ChampionImage } from '@zychid/ui/champion'
 import { cn } from '@zychid/ui/cn'
+import { useChampions } from '@zychid/ui/site/champions'
 
-import { useChampions } from '../champions'
 import { Skull } from '../logo'
 
 const frame = 'relative overflow-hidden'

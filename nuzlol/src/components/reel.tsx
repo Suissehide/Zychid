@@ -1,7 +1,6 @@
 import { ChampionImage } from '@zychid/ui/champion'
+import { useChampions } from '@zychid/ui/site/champions'
 import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react'
-
-import { useChampions } from '../champions'
 
 const START = 7
 const STOP = 35

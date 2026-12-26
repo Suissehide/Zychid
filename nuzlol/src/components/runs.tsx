@@ -1,11 +1,13 @@
 import { Link } from '@tanstack/react-router'
+import { Button } from '@zychid/ui/button'
 import { ChampionPortrait } from '@zychid/ui/champion'
 import { cn } from '@zychid/ui/cn'
 import { Avatar, KeyFigure, Note, Tag } from '@zychid/ui/data'
+import type { RiotAccount } from '@zychid/ui/site/api'
+import { useChampions } from '@zychid/ui/site/champions'
 import { Flag, X } from 'lucide-react'
 
 import type { RunCard as Card } from '../api'
-import { useChampions } from '../champions'
 import { useLanguage } from '../i18n'
 import { aliveCount, byUrgency, portraitState, useStatus } from './team'
 
@@ -301,4 +303,16 @@ export function Ranking({
       </ol>
     </>
   )
+}
+
+export function EngagedRun({ account }: { account: RiotAccount }) {
+  const { t } = useLanguage()
+  const [run] = account.activeRuns
+  return run ? (
+    <Button asChild className="self-end" size="sm">
+      <Link params={{ runId: run.id }} to="/runs/$runId">
+        {t.home.see(run.name)}
+      </Link>
+    </Button>
+  ) : null
 }

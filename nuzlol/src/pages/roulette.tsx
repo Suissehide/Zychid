@@ -5,6 +5,10 @@ import { ChampionImage } from '@zychid/ui/champion'
 import { Note } from '@zychid/ui/data'
 import { toast } from '@zychid/ui/feedback'
 import { PageTitle } from '@zychid/ui/layout'
+import { api, queryClient, refresh } from '@zychid/ui/site/api'
+import { useChampions } from '@zychid/ui/site/champions'
+import { Page } from '@zychid/ui/site/page'
+import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -15,12 +19,9 @@ import {
 } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
 
-import { api, type Game, queries, queryClient, type Run, refresh } from '../api'
-import { useChampions } from '../champions'
-import { Page } from '../components/page'
+import { type Game, queries, type Run } from '../api'
 import { isCalm, Reel, type ReelHandle } from '../components/reel'
 import { useLanguage } from '../i18n'
-import { Loading, Missing, Problem } from './problems'
 
 type Spun = Game & { roulette: NonNullable<Game['roulette']> }
 

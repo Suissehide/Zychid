@@ -26,18 +26,3 @@ export function RulesRecap() {
     </ul>
   )
 }
-
-export const Questions = ({
-  items,
-}: {
-  items: readonly (readonly string[])[]
-}) => (
-  <dl className="m-0">
-    {items.map(([question, answer]) => (
-      <div className="border-line border-t-2 py-4" key={question}>
-        <dt className="font-bold">{question}</dt>
-        <dd className="m-0 mt-1 max-w-[640px] text-muted text-nav">{answer}</dd>
-      </div>
-    ))}
-  </dl>
-)

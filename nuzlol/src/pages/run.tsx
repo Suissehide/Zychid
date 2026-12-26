@@ -5,6 +5,10 @@ import { ChampionImage, ChampionPortrait, Versus } from '@zychid/ui/champion'
 import { KeyFigure, Note } from '@zychid/ui/data'
 import { EmptyBox, toast } from '@zychid/ui/feedback'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
+import { api, queryClient, useMe } from '@zychid/ui/site/api'
+import { useChampions } from '@zychid/ui/site/champions'
+import { Page } from '@zychid/ui/site/page'
+import { Loading, Problem } from '@zychid/ui/site/problems'
 import {
   ArrowRight,
   ChartColumn,
@@ -17,10 +21,8 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { api, queries, queryClient, type Run, useMe } from '../api'
-import { useChampions } from '../champions'
+import { queries, type Run } from '../api'
 import { GameCard, History, SpinCard } from '../components/games'
-import { Page } from '../components/page'
 import { Figures, StatusTag } from '../components/runs'
 import { Stats } from '../components/stats'
 import { Storage } from '../components/storage'
@@ -35,7 +37,6 @@ import {
 } from '../components/team'
 import { useLanguage } from '../i18n'
 import { saveShareImage, useShareImage } from '../shareImage'
-import { Loading, Problem } from './problems'
 
 export type RunTab = 'stats' | 'stockage'
 

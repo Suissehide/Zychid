@@ -1,5 +1,6 @@
-import { cn } from '@zychid/ui/cn'
 import type { ReactNode } from 'react'
+
+import { cn } from '../cn'
 
 export const Page = ({
   children,

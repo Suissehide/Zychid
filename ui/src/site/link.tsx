@@ -1,14 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Button } from '@zychid/ui/button'
-import { Versus } from '@zychid/ui/champion'
-import { cn } from '@zychid/ui/cn'
-import { Note } from '@zychid/ui/data'
-import { Banner } from '@zychid/ui/feedback'
-import { SelectField, TextField } from '@zychid/ui/field'
 import { ArrowRight, Check, Plus, Timer } from 'lucide-react'
 import { type FormEvent, useEffect, useState } from 'react'
 
+import { Button } from '../button'
+import { Versus } from '../champion'
+import { cn } from '../cn'
+import { Note } from '../data'
+import { Banner } from '../feedback'
+import { SelectField, TextField } from '../field'
 import {
   ApiError,
   api,
@@ -17,11 +17,11 @@ import {
   queryClient,
   type RiotAccount,
   refresh,
-} from '../api'
-import { HEROES, useChampions } from '../champions'
-import { AccountRow } from '../components/account'
-import { useLanguage } from '../i18n'
+} from './api'
+import { HEROES, useChampions } from './champions'
+import { useLanguage } from './language'
 import { Loading, Problem } from './problems'
+import { AccountRow } from './riot-account'
 
 const REGIONS = [
   ['euw1', 'Europe de l’Ouest', 'Europe West'],

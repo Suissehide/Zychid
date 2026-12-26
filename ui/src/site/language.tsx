@@ -7,9 +7,8 @@ import {
   useState,
 } from 'react'
 
-import { ApiError, api, type Locale, queries, queryClient, useMe } from '../api'
-import { en } from './en'
-import { fr } from './fr'
+import { ApiError, api, type Locale, queries, queryClient, useMe } from './api'
+import type { CommonTexts } from './texts'
 
 const KEY = 'langue'
 const guess = (): Locale => {
@@ -26,7 +25,10 @@ const UNITS = [
   ['minute', 60],
 ] as const
 
-const createLanguage = (locale: Locale) => {
+const createLanguage = <T extends CommonTexts>(
+  locale: Locale,
+  texts: Record<Locale, T>,
+) => {
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
   const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' })
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' })
@@ -41,7 +43,7 @@ const createLanguage = (locale: Locale) => {
     maximumFractionDigits: 1,
   })
   const percent = new Intl.NumberFormat(locale, { style: 'percent' })
-  const t = locale === 'fr' ? fr : en
+  const t = texts[locale]
   return {
     locale,
     t,
@@ -66,12 +68,18 @@ const createLanguage = (locale: Locale) => {
   }
 }
 
-type Language = ReturnType<typeof createLanguage> & {
+type Language<T extends CommonTexts> = ReturnType<typeof createLanguage<T>> & {
   setLocale: (locale: Locale) => void
 }
-const Context = createContext<Language | null>(null)
+const Context = createContext<Language<CommonTexts> | null>(null)
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
+export function LanguageProvider({
+  texts,
+  children,
+}: {
+  texts: Record<Locale, CommonTexts>
+  children: ReactNode
+}) {
   const me = useMe()
   const [chosen, setChosen] = useState(guess)
   const locale = me?.locale ?? chosen
@@ -80,7 +88,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [locale])
   const value = useMemo(
     () => ({
-      ...createLanguage(locale),
+      ...createLanguage(locale, texts),
       setLocale: (next: Locale) => {
         localStorage.setItem(KEY, next)
         setChosen(next)
@@ -90,13 +98,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         }
       },
     }),
-    [locale, me],
+    [locale, me, texts],
   )
   return <Context value={value}>{children}</Context>
 }
 
-export function useLanguage() {
-  const language = useContext(Context)
+/** Chaque site précise le type de ses propres textes. */
+export function useLanguage<T extends CommonTexts = CommonTexts>() {
+  const language = useContext(Context) as Language<T> | null
   if (!language) {
     throw new Error('LanguageProvider manquant')
   }

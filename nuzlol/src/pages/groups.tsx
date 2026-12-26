@@ -4,13 +4,14 @@ import { Button } from '@zychid/ui/button'
 import { Banner, EmptyState } from '@zychid/ui/feedback'
 import { ChoiceCards, TextField } from '@zychid/ui/field'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
+import { api, refresh } from '@zychid/ui/site/api'
+import { Page } from '@zychid/ui/site/page'
+import { Loading, Problem } from '@zychid/ui/site/problems'
 import { ArrowRight, Plus, Users } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
-import { api, queries, refresh } from '../api'
-import { Page } from '../components/page'
+import { queries } from '../api'
 import { useLanguage } from '../i18n'
-import { Loading, Problem } from './problems'
 
 export function GroupsPage() {
   const { t } = useLanguage()

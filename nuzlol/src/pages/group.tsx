@@ -12,24 +12,17 @@ import {
 } from '@zychid/ui/feedback'
 import { ChoiceCards, TextField } from '@zychid/ui/field'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
+import { api, type Player, refresh, useMe } from '@zychid/ui/site/api'
+import { useChampions } from '@zychid/ui/site/champions'
+import { Page } from '@zychid/ui/site/page'
+import { Loading, Problem } from '@zychid/ui/site/problems'
 import { DoorOpen, RefreshCw, Trophy, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
-import {
-  api,
-  type Group,
-  type Player,
-  queries,
-  type RunCard,
-  refresh,
-  useMe,
-} from '../api'
-import { useChampions } from '../champions'
-import { Page } from '../components/page'
+import { type Group, queries, type RunCard } from '../api'
 import { Ranking } from '../components/runs'
 import { aliveCount } from '../components/team'
 import { useLanguage } from '../i18n'
-import { Loading, Problem } from './problems'
 
 export function GroupPage({ id }: { id: string }) {
   const { t } = useLanguage()

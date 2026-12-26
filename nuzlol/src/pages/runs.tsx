@@ -3,13 +3,13 @@ import { Link } from '@tanstack/react-router'
 import { Button } from '@zychid/ui/button'
 import { EmptyState } from '@zychid/ui/feedback'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
+import { Page } from '@zychid/ui/site/page'
+import { Loading, Problem } from '@zychid/ui/site/problems'
 import { ArrowRight } from 'lucide-react'
 
 import { queries } from '../api'
-import { Page } from '../components/page'
 import { RunGrid } from '../components/runs'
 import { useLanguage } from '../i18n'
-import { Loading, Problem } from './problems'
 
 export function RunsPage() {
   const { t } = useLanguage()

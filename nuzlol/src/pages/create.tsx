@@ -4,17 +4,23 @@ import { Button } from '@zychid/ui/button'
 import { Banner, EmptyState } from '@zychid/ui/feedback'
 import { Checkbox, ChoiceCards, SelectField, TextField } from '@zychid/ui/field'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
+import {
+  api,
+  queries as common,
+  type RiotAccount,
+  refresh,
+} from '@zychid/ui/site/api'
+import { HEROES, useChampions } from '@zychid/ui/site/champions'
+import { Page } from '@zychid/ui/site/page'
+import { Loading, Problem } from '@zychid/ui/site/problems'
+import { useRankName } from '@zychid/ui/site/riot-account'
 import { ArrowRight, Dices, Link2 } from 'lucide-react'
 import { type FormEvent, useEffect, useState } from 'react'
 
-import { api, queries, type RiotAccount, refresh } from '../api'
-import { HEROES, useChampions } from '../champions'
-import { useRankName } from '../components/account'
+import { queries } from '../api'
 import { FaceDown, Revealed, Turning } from '../components/draw'
-import { Page } from '../components/page'
 import { RulesRecap } from '../components/rules'
 import { useLanguage } from '../i18n'
-import { Loading, Problem } from './problems'
 
 interface Drawn {
   id: string
@@ -23,7 +29,7 @@ interface Drawn {
 
 export function CreatePage() {
   const { t } = useLanguage()
-  const { data, error } = useQuery(queries.accounts)
+  const { data, error } = useQuery(common.accounts)
   const [drawn, setDrawn] = useState<Drawn>()
   if (error) {
     return <Problem error={error} />

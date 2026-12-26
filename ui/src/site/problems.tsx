@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router'
-import { Button } from '@zychid/ui/button'
-import { Versus } from '@zychid/ui/champion'
-import { Skeleton } from '@zychid/ui/feedback'
 
-import { ApiError, queryClient } from '../api'
-import { HEROES, useChampions } from '../champions'
-import { Page } from '../components/page'
-import { useLanguage } from '../i18n'
+import { Button } from '../button'
+import { Versus } from '../champion'
+import { Skeleton } from '../feedback'
+import { ApiError, queryClient } from './api'
+import { HEROES, useChampions } from './champions'
+import { useLanguage } from './language'
+import { Page } from './page'
 
 function Notice({
   title,
@@ -42,7 +42,7 @@ function Notice({
         </Button>
       ) : (
         <Button asChild>
-          <Link to="/">{t.invite.home}</Link>
+          <Link to="/">{t.backHome}</Link>
         </Button>
       )}
     </Versus>
