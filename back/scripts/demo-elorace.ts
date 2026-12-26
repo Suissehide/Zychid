@@ -115,7 +115,7 @@ const CURRENT: Record<string, Season> = {
   Kaelvyr: season(935, 240, [50, 50, 1], 'Yasuo Thresh Leona', 14),
   Soraline: season(855, 185, [22, 19, 2], 'Ahri Lux Soraka', 0),
   'Léo du soir': season(745, 105, [18, 12, 2], 'Lux Ahri', 23),
-  Pikalune: season(710, 135, [30, 31, -2], 'Teemo Yasuo Annie', 17),
+  Pikalune: season(710, 139, [30, 31, -5], 'Teemo Yasuo Annie', 17),
   Oxalys: season(665, 90, [14, 12, 1], 'Leona Soraka Braum', 13),
   MidOuAfk: season(575, 180, [24, 22, -1], 'Zed Syndra Katarina', 22),
   'Wardeur Fou': season(190, 90, [14, 12, 3], 'Thresh Braum Nautilus', 18),

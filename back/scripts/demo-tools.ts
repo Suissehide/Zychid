@@ -78,7 +78,8 @@ export function momentOf(
   { from, to }: Span,
   draw: () => number,
 ) {
-  const days = Math.max(1, Math.floor((to - from) / DAY))
+  // Aujourd'hui compte dès 2 h du matin, mais pas l'heure en trop d'un changement d'heure.
+  const days = Math.max(1, Math.ceil((to - from) / DAY - 0.08))
   const day = Math.floor((index * days) / count)
   const first = Math.ceil((day * count) / days)
   const at = new Date(from)
