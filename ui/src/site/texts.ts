@@ -1,3 +1,10 @@
+const RIOT = {
+  fr: (site: string) =>
+    `${site} n’est pas soutenu par Riot Games et ne reflète pas les opinions de Riot Games ni de toute personne impliquée officiellement dans la production ou la gestion des propriétés de Riot Games. Riot Games et toutes les propriétés associées sont des marques commerciales ou déposées de Riot Games, Inc.`,
+  en: (site: string) =>
+    `${site} isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`,
+}
+
 /** Textes communs à tous les sites. */
 export const fr = (site: string) => ({
   site,
@@ -37,11 +44,27 @@ export const fr = (site: string) => ({
     home: 'Accueil',
   },
   footer: {
-    short: `${site} n’est pas approuvé par Riot Games.`,
-    legal: `${site} n’est pas soutenu par Riot Games et ne reflète pas les opinions de Riot Games ni de toute personne impliquée officiellement dans la production ou la gestion des propriétés de Riot Games. Riot Games et toutes les propriétés associées sont des marques commerciales ou déposées de Riot Games, Inc.`,
+    legal: RIOT.fr(site),
     terms: 'CGU',
     privacy: 'Confidentialité',
+    notices: 'Mentions légales',
+    otherSite: 'Notre autre site',
   },
+  notices: [
+    ['Riot Games', RIOT.fr(site)],
+    [
+      'Qui édite le site',
+      '[À compléter : nom ou pseudo, et une adresse pour te joindre]',
+    ],
+    [
+      'Où il est hébergé',
+      '[À compléter : nom, adresse et téléphone de l’hébergeur]',
+    ],
+    [
+      'Les images',
+      'Les visuels de champions et les noms des jeux appartiennent à Riot Games.',
+    ],
+  ] as [title: string, text: string][],
   login: {
     title: 'Allez, entre',
     text: 'Un clic et t’es dedans. Nouveau ? Ton compte se crée tout seul.',
@@ -188,11 +211,24 @@ export const en = (site: string): Base => ({
     home: 'Home',
   },
   footer: {
-    short: `${site} isn’t endorsed by Riot Games.`,
-    legal: `${site} isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.`,
+    legal: RIOT.en(site),
     terms: 'Terms',
     privacy: 'Privacy',
+    notices: 'Legal notice',
+    otherSite: 'Our other site',
   },
+  notices: [
+    ['Riot Games', RIOT.en(site)],
+    [
+      'Who publishes this site',
+      '[To be completed: name or nickname, and a contact address]',
+    ],
+    [
+      'Where it is hosted',
+      '[To be completed: name, address and phone number of the host]',
+    ],
+    ['Pictures', 'Champion artwork and game names belong to Riot Games.'],
+  ],
   login: {
     title: 'Come on in',
     text: 'One click and you’re in. New here? Your account creates itself.',

@@ -11,7 +11,7 @@ export function TextPage({
   sections,
 }: {
   title: string
-  date: string
+  date?: string
   sections: readonly Section[]
 }) {
   const { t } = useLanguage()
@@ -19,7 +19,7 @@ export function TextPage({
     <Page>
       <div className="flex flex-col gap-3">
         <PageTitle>{title}</PageTitle>
-        <span className="text-muted text-sm">{date}</span>
+        {date && <span className="text-muted text-sm">{date}</span>}
       </div>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-10">
         <nav aria-label={t.summary} className="flex flex-col items-start">
@@ -47,4 +47,9 @@ export function TextPage({
       </div>
     </Page>
   )
+}
+
+export function NoticesPage() {
+  const { t } = useLanguage()
+  return <TextPage sections={t.notices} title={t.footer.notices} />
 }

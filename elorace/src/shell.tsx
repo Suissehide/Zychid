@@ -2,7 +2,6 @@ import { useMe } from '@zychid/ui/site/api'
 import { SiteShell } from '@zychid/ui/site/shell'
 
 import { useLanguage } from './i18n'
-import { Logo } from './logo'
 
 export function Shell() {
   const { t } = useLanguage()
@@ -20,7 +19,8 @@ export function Shell() {
               { to: '/', hash: 'questions', label: t.nav.questions },
             ]
       }
-      logo={<Logo />}
+      site="elorace"
+      start={{ label: t.nav.create, retour: '/creer' }}
     />
   )
 }

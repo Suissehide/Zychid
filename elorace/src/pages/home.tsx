@@ -47,9 +47,9 @@ function Landing() {
   const { art, name, tile } = useChampions()
   const { day } = useDates()
   const rankName = useRankName()
-  const { garen, jinx, lux, teemo, yasuo, zyra } = HEROES
+  const { ahri, garen, jinx, lux, yasuo, zyra } = HEROES
   const start = (
-    <Button asChild variant="dark">
+    <Button asChild className="@max-[720px]:w-full" variant="dark">
       <Link search={{ retour: '/creer' }} to="/connexion">
         {t.nav.create}
         <ArrowRight aria-hidden />
@@ -62,25 +62,25 @@ function Landing() {
   return (
     <>
       <Versus
-        className="items-start"
+        className="items-start @min-[720px]:pr-14"
         height={680}
-        {...art(garen)}
-        imageHeight={300}
+        {...art(ahri)}
+        imageHeight={318}
         tone="primary"
         width="50.5%"
       >
-        <h1 className="display m-0 text-[clamp(72px,12.4cqw,176px)] leading-[0.97]">
+        <h1 className="display m-0 text-[clamp(72px,26.6cqw,150px)] leading-[0.9] @min-[720px]:text-[clamp(72px,13.2cqw,200px)]">
           {t.landing.title.map((line) => (
             <span className="block" key={line}>
               {line}
             </span>
           ))}
         </h1>
-        <p className="mt-5 mb-5 max-w-[480px] font-semibold text-lead">
+        <p className="mt-4 mb-4 max-w-[480px] text-pretty font-medium text-base lg:my-[22px] lg:text-[22px] lg:leading-[31px]">
           {t.landing.text}
         </p>
         {start}
-        <span className="mt-4 font-semibold text-sm">
+        <span className="mt-4 font-semibold text-sm lg:mt-[22px]">
           {t.landing.providers}
         </span>
       </Versus>
@@ -89,49 +89,50 @@ function Landing() {
           left={{
             name: 'Mira',
             ...art(zyra),
-            text: `${t.place(1)}, ${rank('PLATINUM', 'IV', 35)}`,
+            text: `${t.place(1)}, ${rank('GOLD', 'I', 64)}`,
           }}
           right={{
             name: ME,
             ...art(garen),
-            text: `${t.place(2)}, ${rank('GOLD', 'I', 72)}`,
+            text: `${t.place(2)}, ${rank('GOLD', 'II', 80)}`,
           }}
-          score={t.lp(63)}
+          score={t.lp(84)}
           text={t.duel.watch}
         />
       </div>
 
-      <Page className="gap-[72px] pt-14 lg:gap-[104px] lg:pt-24 lg:pb-[104px]">
+      <Page className="gap-12 pt-12 pb-14 lg:gap-[104px] lg:pt-[104px] lg:pb-28">
         <div className="flex flex-col gap-3">
-          <span className="flex items-center gap-3 font-semibold text-muted text-sm">
-            <GameTag className="text-ink" game="tft" />
+          <span className="font-semibold text-muted text-sm">
             {t.landing.example}
           </span>
-          <Ranking game="tft" maxGames={MAX_GAMES} meId={ME} rows={LINES} />
+          <Ranking game="lol" maxGames={MAX_GAMES} meId={ME} rows={LINES} />
         </div>
         <div id="etapes">
           <Section text={t.landing.stepsText} title={t.landing.stepsTitle}>
-            <ol className="m-0 grid list-none grid-cols-1 gap-8 p-0 lg:grid-cols-3 lg:gap-10">
+            <ol className="m-0 grid list-none grid-cols-1 p-0 lg:grid-cols-3 lg:gap-10">
               {t.landing.steps.map(([title, text], index) => {
                 const Icon = STEP_ICONS[index] ?? Link2
                 return (
                   <li
-                    className="flex flex-col gap-2 border-line border-t-2 pt-4"
+                    className="grid grid-cols-[36px_minmax(0,1fr)] gap-x-[18px] gap-y-1 border-line border-t-2 py-3.5 lg:flex lg:flex-col lg:gap-2.5 lg:pt-[18px] lg:pb-0"
                     key={title}
                   >
-                    <span className="flex items-center justify-between">
+                    <span className="row-span-2 flex items-start lg:items-end justify-between">
                       <span
                         aria-hidden
-                        className="display text-[72px] text-primary leading-[66px] lg:text-[100px] lg:leading-[90px]"
+                        className="display text-[72px] text-primary leading-[60px] lg:text-[92px] lg:leading-[80px]"
                       >
                         {index + 1}
                       </span>
-                      <Icon aria-hidden size={36} />
+                      <Icon aria-hidden className="max-lg:hidden" size={36} />
                     </span>
-                    <h3 className="display m-0 text-[36px] leading-9">
+                    <h3 className="display m-0 text-[28px] leading-7 lg:text-[36px] lg:leading-9">
                       {title}
                     </h3>
-                    <p className="m-0 text-muted text-nav">{text}</p>
+                    <p className="m-0 font-medium text-muted text-nav lg:text-base">
+                      {text}
+                    </p>
                   </li>
                 )
               })}
@@ -142,7 +143,7 @@ function Landing() {
           <RankCurve from={FROM} meId={ME} players={CURVES} to={TO} />
         </Section>
         <Section text={t.landing.waysText} title={t.landing.waysTitle}>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-6">
             {(
               [
                 [Trophy, t.form.final, t.landing.final],
@@ -155,7 +156,9 @@ function Landing() {
                   <h3 className="display m-0 text-[36px] leading-9 lg:text-[54px] lg:leading-[52px]">
                     {title}
                   </h3>
-                  <p className="m-0 mt-2 text-muted lg:text-lead">{text}</p>
+                  <p className="m-0 mt-2 font-medium text-muted lg:text-lead">
+                    {text}
+                  </p>
                 </div>
               </div>
             ))}
@@ -182,14 +185,14 @@ function Landing() {
                 icon: Clock,
                 title: t.stats.noLife,
                 who: 'Noé',
-                image: tile(yasuo),
+                image: tile(lux),
                 text: t.stats.noLifeText(100, 3),
               },
               {
                 icon: Pause,
                 title: t.stats.stuck,
                 who: 'Tom',
-                image: tile(teemo),
+                image: tile(yasuo),
                 text: t.stats.stuckText(61, silver),
               },
               {
@@ -203,14 +206,14 @@ function Landing() {
                 icon: Moon,
                 title: t.stats.night,
                 who: 'Inès',
-                image: tile(lux),
+                image: tile(ahri),
                 text: t.stats.nightText(17),
               },
             ]}
           />
         </Section>
         <section
-          className="grid grid-cols-1 gap-6 lg:grid-cols-[480px_minmax(0,1fr)] lg:gap-10"
+          className="grid grid-cols-1 gap-4 lg:grid-cols-[460px_minmax(0,1fr)] lg:gap-[60px]"
           id="questions"
         >
           <BigTitle>{t.landing.questionsTitle}</BigTitle>
@@ -218,14 +221,14 @@ function Landing() {
         </section>
       </Page>
       <Versus
-        className="items-start"
+        className="items-start @min-[720px]:pr-14"
         height={460}
         {...art(lux)}
-        imageHeight={260}
+        imageHeight={258}
         tone="primary"
         width="50.5%"
       >
-        <h2 className="display m-0 mb-6 text-[clamp(60px,7.4cqw,108px)] leading-[0.97]">
+        <h2 className="display m-0 mb-5 text-[clamp(56px,16.4cqw,90px)] leading-[0.94] @min-[720px]:text-[clamp(56px,7.8cqw,120px)] lg:mb-7">
           {t.landing.end}
         </h2>
         {start}

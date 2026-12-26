@@ -5,15 +5,21 @@ import {
   Outlet,
   useLocation,
 } from '@tanstack/react-router'
-import { Check, ChevronDown, ChevronRight, Globe } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Globe,
+} from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
-import type { ReactNode } from 'react'
 
 import { Button } from '../button'
 import { cn } from '../cn'
 import { Avatar } from '../data'
 import { Toaster } from '../feedback'
 import { menuLink, navLink, SiteHeader } from '../layout'
+import { EloraceLogo, NuzlolLogo } from '../logos'
 import { api, LANGUAGES, type Locale, type Me, useMe } from './api'
 import { useLanguage } from './language'
 
@@ -37,19 +43,18 @@ export const LanguageOptions = () =>
     </option>
   ))
 
-function LanguageSelect({ className }: { className?: string }) {
+function LanguageSelect() {
   const { t, locale, setLocale } = useLanguage()
   return (
-    <span
-      className={cn(
-        'relative inline-flex items-center text-muted hover:text-ink',
-        className,
-      )}
-    >
-      <Globe aria-hidden className="pointer-events-none absolute" size={18} />
+    <span className="relative inline-flex items-center bg-raised text-sm hover:bg-line lg:order-3">
+      <Globe
+        aria-hidden
+        className="pointer-events-none absolute left-3"
+        size={18}
+      />
       <select
         aria-label={t.nav.language}
-        className="min-h-11 cursor-pointer appearance-none border-0 bg-transparent pr-6 pl-[26px] font-semibold text-inherit"
+        className="min-h-11 cursor-pointer appearance-none border-0 bg-transparent pr-9 pl-[38px] font-semibold text-ink"
         onChange={(event) => setLocale(event.target.value as Locale)}
         value={locale}
       >
@@ -57,7 +62,7 @@ function LanguageSelect({ className }: { className?: string }) {
       </select>
       <ChevronDown
         aria-hidden
-        className="pointer-events-none absolute right-0"
+        className="pointer-events-none absolute right-3"
         size={16}
       />
     </span>
@@ -163,7 +168,7 @@ function MobileMenu({ me, links }: { me: Me | null; links: SiteLink[] }) {
           <Link className={row} to="/compte">
             {t.nav.account}
           </Link>
-          <div className="border-line border-t-2 px-4">
+          <div className="border-line border-t-2 px-4 py-2">
             <LanguageSelect />
           </div>
           <button
@@ -179,49 +184,77 @@ function MobileMenu({ me, links }: { me: Me | null; links: SiteLink[] }) {
           <Button asChild block>
             <Link to="/connexion">{t.nav.signIn}</Link>
           </Button>
-          <LanguageSelect className="self-start" />
+          <div>
+            <LanguageSelect />
+          </div>
         </>
       )}
     </div>
   )
 }
 
-function Footer() {
+const SITES = { nuzlol: NuzlolLogo, elorace: EloraceLogo }
+type Site = keyof typeof SITES
+
+function Footer({ site }: { site: Site }) {
   const { t } = useLanguage()
+  const other = site === 'nuzlol' ? 'elorace' : 'nuzlol'
+  const Logo = SITES[site]
+  const OtherLogo = SITES[other]
   const link =
-    'inline-flex min-h-11 items-center border-0 bg-transparent p-0 font-semibold text-muted text-sm underline hover:text-ink'
+    'inline-flex min-h-11 items-center font-semibold text-ink text-sm no-underline hover:text-primary'
   return (
-    <footer className="mt-auto flex flex-col gap-2 border-line border-t-2 px-5 pt-5 pb-6 lg:flex-row lg:items-center lg:justify-between lg:gap-14 lg:px-14 lg:pt-6 lg:pb-7">
-      <div className="flex max-w-[820px] flex-col gap-1">
-        <span className="font-semibold text-sm">{t.footer.short}</span>
-        <span className="text-muted text-xs">{t.footer.legal}</span>
-      </div>
-      <div className="flex shrink-0 gap-[22px]">
+    <footer className="mt-auto grid grid-cols-[1fr_auto] items-center gap-y-2.5 bg-surface px-5 pt-5 pb-6 lg:grid-cols-[auto_1fr_auto_auto] lg:gap-y-[18px] lg:px-14 lg:py-[26px]">
+      <Logo className="text-[33px] lg:text-[39px]" />
+      <LanguageSelect />
+      <div className="col-span-2 flex flex-wrap gap-x-5 lg:order-2 lg:col-span-1 lg:mr-8 lg:gap-x-7">
         <Link className={link} to="/cgu">
           {t.footer.terms}
         </Link>
         <Link className={link} to="/confidentialite">
           {t.footer.privacy}
         </Link>
-        <LanguageSelect className="text-sm" />
+        <Link className={link} to="/mentions">
+          {t.footer.notices}
+        </Link>
       </div>
+      <div className="col-span-2 border-line border-t-2 pt-2 lg:order-1 lg:col-span-1 lg:ml-7 lg:border-t-0 lg:border-l-2 lg:pt-0 lg:pl-7">
+        {/* ponytail: les deux sites partagent leur domaine, seul le premier mot change. */}
+        <a
+          className="inline-flex min-h-11 items-center gap-2.5 text-ink no-underline hover:text-primary"
+          href={`${location.protocol}//${location.host.replace(site, other)}`}
+        >
+          <span className="font-medium text-muted text-sm">
+            {t.footer.otherSite}
+          </span>
+          <OtherLogo className="text-[22px]" />
+          <ArrowRight aria-hidden size={18} />
+        </a>
+      </div>
+      <p className="col-span-2 m-0 max-w-[980px] text-pretty font-medium text-muted text-xs lg:order-4 lg:col-span-4">
+        {t.footer.legal}
+      </p>
     </footer>
   )
 }
 
 /** En-tête, menu et pied de page communs. */
 export function SiteShell({
-  logo,
+  site,
+  start,
   links,
   menuOnly = [],
 }: {
-  logo: ReactNode
+  site: Site
+  /** Bouton d'appel d'un visiteur, qui passe d'abord par la connexion. */
+  start: { label: string; retour: string }
   links: SiteLink[]
   /** Liens du menu du compte, absents de la barre. */
   menuOnly?: SiteLink[]
 }) {
   const { t } = useLanguage()
   const me = useMe()
+  const Logo = SITES[site]
   // L'accueil : le tableau de bord une fois connecté, sinon la présentation du site.
   const all: SiteLink[] = [{ to: '/', label: t.nav.home }, ...links]
   const path = useLocation({ select: (location) => location.pathname })
@@ -232,10 +265,17 @@ export function SiteShell({
           me ? (
             <AccountMenu links={menuOnly} me={me} />
           ) : (
-            <div className="flex items-center gap-6">
-              <LanguageSelect className="text-nav" />
-              <Button asChild size="sm" variant="secondary">
-                <Link to="/connexion">{t.nav.signIn}</Link>
+            <div className="flex items-center gap-5">
+              <Link
+                className="inline-flex min-h-11 items-center font-semibold text-ink text-nav underline hover:text-primary"
+                to="/connexion"
+              >
+                {t.nav.signIn}
+              </Link>
+              <Button asChild size="sm">
+                <Link search={{ retour: start.retour }} to="/connexion">
+                  {start.label}
+                </Link>
               </Button>
             </div>
           )
@@ -246,7 +286,7 @@ export function SiteShell({
             className="inline-flex min-h-11 items-center text-ink no-underline"
             to="/"
           >
-            {logo}
+            <Logo />
           </Link>
         }
         menu={<MobileMenu links={[...all, ...menuOnly]} me={me} />}
@@ -275,7 +315,7 @@ export function SiteShell({
       <main className="flex flex-1 flex-col">
         <Outlet />
       </main>
-      <Footer />
+      <Footer site={site} />
       <Toaster />
     </div>
   )

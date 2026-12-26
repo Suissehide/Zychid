@@ -339,7 +339,7 @@ function TableRow({
             />
             <Alias className={soft} row={row} />
           </span>
-          {isMe && <MeTag isFlat />}
+          {isMe && challengeId && <MeTag isFlat />}
         </span>
       </th>
       {!isFresh && (
@@ -543,7 +543,7 @@ function MobileRow({
                 <Move isDone={isDone} isMe={isMe} row={row} />
               ))}
           </span>
-          <RankCrest tier={row.rank?.tier ?? null} />
+          <RankCrest size={28} tier={row.rank?.tier ?? null} />
           <span className="flex shrink-0 flex-col">
             <span className="num text-[20px] leading-[22px]">
               {row.rank ? rankName(row.rank) : t.account.unranked}

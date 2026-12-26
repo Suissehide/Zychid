@@ -120,7 +120,14 @@ function Gauges({
   )
 }
 
-export function HeroPanel({ run }: { run: Pick<RunCard, 'team' | 'storage'> }) {
+export function HeroPanel({
+  run,
+  isExample,
+}: {
+  run: Pick<RunCard, 'team' | 'storage'>
+  /** Dans la page d'accueil publique : nom plus grand, sans conseil. */
+  isExample?: boolean
+}) {
   const { t } = useLanguage()
   const { name, art } = useChampions()
   const member = nextUp(run.team)
@@ -134,6 +141,25 @@ export function HeroPanel({ run }: { run: Pick<RunCard, 'team' | 'storage'> }) {
   const advice = isLeaving(member)
     ? t.hero.leavesIn(member.loyalty)
     : t.hero.locking
+  if (isExample) {
+    return (
+      <Versus {...art(member.championId)} tone="alert">
+        <div className="mb-2 flex items-end justify-between gap-2 @min-[720px]:flex-col @min-[720px]:items-start">
+          <span className="display text-[88px] leading-[78px] @min-[720px]:text-[clamp(72px,13.2cqw,112px)] @min-[720px]:leading-[0.9]">
+            {name(member.championId)}
+          </span>
+          <span className="mb-1.5 inline-flex items-center gap-1.5 font-bold text-nav @min-[720px]:mb-0 @min-[720px]:text-[19px]">
+            <Icon aria-hidden size={20} />
+            <span>
+              {text}
+              <span className="@max-[720px]:hidden">{t.landing.playNow}</span>
+            </span>
+          </span>
+        </div>
+        <Gauges flat member={member} />
+      </Versus>
+    )
+  }
   return (
     <Versus {...art(member.championId)} tone={danger ? 'alert' : 'primary'}>
       <h2 className="display m-0 break-words text-[clamp(56px,17cqw,84px)] leading-[0.92]">

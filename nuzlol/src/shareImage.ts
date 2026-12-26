@@ -1,5 +1,6 @@
+import { SKULL } from '@zychid/ui/logos'
+
 import { useLanguage } from './i18n'
-import { SKULL } from './logo'
 
 const WIDTH = 1200
 const HEIGHT = 630

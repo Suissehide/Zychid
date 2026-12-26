@@ -2,7 +2,6 @@ import { useMe } from '@zychid/ui/site/api'
 import { SiteShell } from '@zychid/ui/site/shell'
 
 import { useLanguage } from './i18n'
-import { Logo } from './logo'
 
 export function Shell() {
   const { t } = useLanguage()
@@ -19,7 +18,8 @@ export function Shell() {
             ]
           : [rules]
       }
-      logo={<Logo />}
+      site="nuzlol"
+      start={{ label: t.nav.start, retour: '/commencer' }}
       menuOnly={me ? [{ to: '/groupes', label: t.groups.title }] : []}
     />
   )
