@@ -119,7 +119,7 @@ Page principale, consultée après chaque partie.
 Page principale.
 
 - **En-tête** : nom, statut, dates, temps restant, règle de classement, dernière lecture, favori, partager.
-- **Podium** : les trois premiers.
+- **Duel** : moi contre le joueur à rattraper, ou contre celui qui me suit si je suis premier.
 - **Classement** : place et évolution, joueur, rang et LP, progression depuis le départ, victoires et défaites, parties jouées sur le maximum, série en cours, champions les plus joués.
   - Sur mobile : place, joueur, rang et progression. Le reste s'ouvre au toucher.
 - **Courbe** : évolution du rang des joueurs. Prévoir 2 et 15 joueurs, et la sélection de quelques-uns.
@@ -132,6 +132,12 @@ Page principale.
 
 ### E6. Gestion par l'organisateur
 - **Contenu** : participants (retirer), invitation (copier, renouveler), modifier, supprimer avec confirmation.
+
+### E7. Stats d'un défi
+- **Contenu** : totaux, records, mes LP jour par jour, taux de victoire de chacun, horaires, champions les plus joués.
+
+### E8. Face-à-face
+- **Contenu** : deux joueurs au choix, dix stats comparées, leurs champions, leurs parties l'un contre l'autre.
 
 ---
 

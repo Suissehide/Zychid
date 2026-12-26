@@ -139,10 +139,12 @@ Partie 14  Victoire avec Ahri, sans capture
 - Invitation et compte lié. Le meilleur compte du joueur compte s'il en engage plusieurs.
 - Rang de départ enregistré à l'inscription, nécessaire au classement par progression.
 - Relevé du rang après chaque partie, au lieu d'une fois par jour.
-- Parties comptées à partir du début du défi, avec arrêt au nombre maximal.
-- Règle d'égalité : moins de parties jouées d'abord.
+- Parties comptées à partir du début du défi, avec arrêt au nombre maximal, tous comptes du joueur confondus. Un joueur qui rejoint en route compte à partir de son inscription.
+- Règle d'égalité : le meilleur taux de victoire, puis la même place.
 - Classement figé à la fin, plus haut rang atteint, séries et champions les plus joués.
 - Fuseau horaire affiché pour les dates.
+- Stats du groupe et face-à-face entre deux joueurs.
+- Retirer un joueur change le lien d'invitation. Si l'organisateur supprime son compte, le défi passe à un autre joueur.
 
 **Plus tard** : équipes, Twitch, TFT, puis Valorant. Pas d'argent.
 
