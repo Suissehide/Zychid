@@ -25,6 +25,8 @@ export interface Participant {
   kills: number
   deaths: number
   assists: number
+  totalMinionsKilled: number
+  neutralMinionsKilled: number
   gameEndedInEarlySurrender: boolean
 }
 

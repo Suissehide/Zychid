@@ -227,6 +227,8 @@ describe('run', () => {
             kills: 0,
             deaths: 9,
             assists: 0,
+            totalMinionsKilled: 100,
+            neutralMinionsKilled: 4,
             gameEndedInEarlySurrender: false,
             ...over,
           },
@@ -272,26 +274,96 @@ describe('run', () => {
     expect(page.body.team).toHaveLength(5)
   })
 
+  const played = (championId: number, over = {}) => ({
+    matchId: 'EUW1_9',
+    championId,
+    win: false,
+    remake: false,
+    kills: [] as number[],
+    assists: [],
+    killedBy: [30],
+    cs: 104,
+    startedAt: Date.now() + 1000,
+    score: { kills: 0, deaths: 1, assists: 0 },
+    duration: 1,
+    endedAt: new Date(Date.now() + 2000),
+    ...over,
+  })
+  const stateOf = async (id: string) =>
+    (await prisma.run.findUniqueOrThrow({ where: { id } }))
+      .state as unknown as RunState
+  const setState = async (id: string, over: Partial<RunState>) =>
+    prisma.run.update({
+      where: { id },
+      data: { state: { ...(await stateOf(id)), ...over } as object },
+    })
+
   test('deux lectures simultanées n’appliquent la partie qu’une fois', async () => {
     const leo = await player('leo')
     const { body } = await newRun(leo)
-    const game = {
-      matchId: 'EUW1_9',
-      championId: body.starters[0],
-      win: false,
-      remake: false,
-      kills: [],
-      assists: [],
-      score: { kills: 0, deaths: 1, assists: 0 },
-      duration: 1,
-      endedAt: new Date(),
-    }
+    const game = played(body.starters[0])
     await Promise.all([
       saveGame(prisma, body.id, game),
       saveGame(prisma, body.id, game),
     ])
-    const run = await prisma.run.findUniqueOrThrow({ where: { id: body.id } })
-    expect((run.state as unknown as RunState).games).toBe(1)
+    expect((await stateOf(body.id)).games).toBe(1)
+    const page = await visitor(`/runs/${body.id}`)
+    expect(page.body.history[0]).toMatchObject({
+      cs: 104,
+      killedBy: [30],
+      team: body.starters,
+    })
+  })
+
+  test('le gagnant de la roulette reste caché jusqu’à ce que le joueur la lance', async () => {
+    const [leo, max] = [await player('leo'), await player('max')]
+    const { body } = await newRun(leo)
+    await setState(body.id, { roulette: true })
+    const prize = [1, 2, 3, 4, 5, 6].find((id) => !body.starters.includes(id))
+    await saveGame(
+      prisma,
+      body.id,
+      played(body.starters[0], { win: true, kills: [prize] }),
+    )
+
+    const { body: page } = await leo.call('GET', `/runs/${body.id}`)
+    expect(page).toMatchObject({ spins: 1, captures: 0 })
+    expect(page.pending).toBeUndefined()
+    expect(page.history[0]).toMatchObject({
+      roulette: {
+        candidates: [{ championId: prize, kills: 1 }],
+        winner: null,
+        isSpun: false,
+      },
+      events: [],
+    })
+
+    const spin = (who: Player) =>
+      who.call('POST', `/runs/${body.id}/roulette`, { matchId: 'EUW1_9' })
+    expect((await spin(max)).status).toBe(404)
+    const { body: spun } = await spin(leo)
+    expect(spun).toMatchObject({ spins: 0, captures: 1 })
+    expect(spun.storage).toMatchObject([{ championId: prize }])
+    expect(spun.history[0]).toMatchObject({
+      roulette: { winner: prize, isSpun: true },
+      events: [{ type: 'captured', championId: prize }],
+    })
+    expect((await spin(leo)).status).toBe(409)
+  })
+
+  test('on échange équipe et stockage, sauf chez les autres', async () => {
+    const [leo, max] = [await player('leo'), await player('max')]
+    const { body } = await newRun(leo)
+    const gauges = { loyalty: 10, energy: 5, rest: 0 }
+    await setState(body.id, { storage: [{ championId: 40, ...gauges }] })
+    const swap = (who: Player, a: number, b: number | null) =>
+      who.call('POST', `/runs/${body.id}/swap`, { a, b })
+
+    expect((await swap(max, 40, body.starters[0])).status).toBe(404)
+    const { body: page } = await swap(leo, 40, body.starters[0])
+    expect(page.team[0].championId).toBe(40)
+    expect(page.storage).toMatchObject([{ championId: body.starters[0] }])
+    expect((await swap(leo, body.starters[0], null)).status).toBe(409)
   })
 })
 

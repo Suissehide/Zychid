@@ -1,5 +1,7 @@
 import {
   applyGame,
+  applyMove,
+  current,
   type Game,
   type RunEvent,
   type RunState,
@@ -14,6 +16,7 @@ const game = (g: Partial<Game>): Game => ({
   remake: false,
   kills: [],
   assists: [],
+  startedAt: 1000,
   ...g,
 })
 const member = (championId: number, over = {}) => ({
@@ -25,11 +28,16 @@ const member = (championId: number, over = {}) => ({
 })
 const run = (...team: RunState['team']): RunState => ({
   team,
+  storage: [],
   fallen: [],
   games: 0,
   wins: 0,
   captures: 0,
+  roulette: true,
+  pending: [],
+  moves: [],
 })
+const ids = (members: RunState['team']) => members.map((m) => m.championId)
 const find = (state: RunState, id: number) =>
   state.team.find((m) => m.championId === id)
 
@@ -45,48 +53,183 @@ describe('départ', () => {
   })
 })
 
-describe('victoire', () => {
-  test('capture parmi les kills, jamais parmi les assistances', () => {
-    const { state, events } = applyGame(
+describe('roulette', () => {
+  test('une victoire met en attente un champion tué, sans le donner tout de suite', () => {
+    const { state, events, roulette } = applyGame(
       run(member(1), member(2)),
-      game({ kills: [8, 9], assists: [7] }),
+      game({ kills: [8, 9, 9], assists: [7, 8, 9] }),
       'kills',
       last,
     )
-    expect(events).toEqual([{ type: 'captured', championId: 9 }])
-    expect(find(state, 9)).toEqual(member(9))
-    expect(state).toMatchObject({ games: 1, wins: 1, captures: 1 })
+    expect(roulette).toEqual({
+      candidates: [
+        { championId: 8, kills: 1 },
+        { championId: 9, kills: 2 },
+      ],
+      winner: 9,
+    })
+    expect(events).toEqual([])
+    expect(ids(state.team)).toEqual([1, 2])
+    expect(state).toMatchObject({ wins: 1, captures: 0, pending: [9] })
   })
 
-  test('capture parmi les assistances selon l’option', () => {
-    const { events } = applyGame(
-      run(member(1), member(2)),
-      game({ kills: [8], assists: [7] }),
+  test('compte aussi les assistances selon l’option', () => {
+    const { roulette } = applyGame(
+      run(member(1)),
+      game({ kills: [8], assists: [8, 7] }),
       'assists',
+      last,
+    )
+    expect(roulette?.candidates).toEqual([
+      { championId: 8, kills: 1 },
+      { championId: 7, kills: 0 },
+    ])
+  })
+
+  test('ne tourne que si elle est en jeu', () => {
+    const { state, roulette } = applyGame(
+      { ...run(member(1)), roulette: false },
+      game({ kills: [8] }),
+      'kills',
       first,
     )
-    expect(events).toEqual([{ type: 'captured', championId: 7 }])
+    expect(roulette).toBeNull()
+    expect(state).toMatchObject({ wins: 1, pending: [] })
   })
 
-  test('exclut vivants, morts et partis', () => {
-    const state = run(member(1), member(2))
-    state.fallen = [
-      { championId: 3, cause: 'died', game: 1 },
-      { championId: 4, cause: 'left', game: 2 },
-    ]
-    const result = applyGame(state, game({ kills: [2, 3, 4] }), 'kills', first)
-    expect(result.events).toEqual([])
-    expect(result.state).toMatchObject({ wins: 1, captures: 0 })
+  test('exclut vivants, stockés, morts et déjà gagnés', () => {
+    const state = {
+      ...run(member(1), member(2)),
+      storage: [member(3)],
+      fallen: [{ championId: 4, cause: 'died' as const, game: 1 }],
+      pending: [5],
+    }
+    const kills = [2, 3, 4, 5]
+    const { roulette } = applyGame(state, game({ kills }), 'kills', first)
+    expect(roulette).toEqual({ candidates: [], winner: null })
   })
 
-  test('un champion tué plusieurs fois ne pèse pas plus au tirage', () => {
-    const { events } = applyGame(
+  test('une défaite la fait perdre', () => {
+    const { roulette } = applyGame(
       run(member(1), member(2)),
-      game({ kills: [8, 8, 8, 9] }),
+      game({ win: false, kills: [8] }),
       'kills',
-      () => 0.5,
+      first,
     )
-    expect(events).toEqual([{ type: 'captured', championId: 9 }])
+    expect(roulette).toEqual({ candidates: [], winner: null })
+  })
+
+  test('est tirée d’avance pour la partie suivante, une fois sur trois', () => {
+    const next = (value: number) =>
+      applyGame(run(member(1)), game({}), 'kills', () => value).state.roulette
+    expect(next(0.33)).toBe(true)
+    expect(next(0.34)).toBe(false)
+  })
+
+  test('sauve un run quand tout le monde est mort', () => {
+    const { state, events } = applyGame(
+      { ...run(member(1)), pending: [8] },
+      game({ win: false }),
+      'kills',
+      first,
+    )
+    expect(events.map((e) => e.type)).toEqual(['died'])
+    expect(state).toMatchObject({ team: [member(8)], pending: [], captures: 1 })
+  })
+})
+
+describe('stockage', () => {
+  const full = () => ({
+    ...run(...[1, 2, 3, 4, 5].map((id) => member(id))),
+    storage: [member(6, { loyalty: 4 })],
+  })
+  const swap = (state: RunState, a: number, b: number | null) =>
+    applyMove(state, { type: 'swap', a, b, at: 0 })
+
+  test('un champion gagné entre dans l’équipe, ou au stockage si elle est pleine', () => {
+    const claim = { type: 'claim', championId: 8, at: 0 } as const
+    const free = applyMove({ ...run(member(1)), pending: [8] }, claim)
+    expect(ids(free?.team ?? [])).toEqual([1, 8])
+    const stored = applyMove({ ...full(), pending: [8] }, claim)
+    expect(ids(stored?.storage ?? [])).toEqual([6, 8])
+    expect(stored).toMatchObject({ captures: 1, pending: [] })
+    expect(applyMove(full(), claim)).toBeNull()
+  })
+
+  test('échange deux champions, jauges comprises', () => {
+    const state = swap(full(), 6, 2)
+    expect(ids(state?.team ?? [])).toEqual([1, 6, 3, 4, 5])
+    expect(state?.team[1]?.loyalty).toBe(4)
+    expect(ids(state?.storage ?? [])).toEqual([2])
+  })
+
+  test('occupe un slot libre, ou range un champion', () => {
+    const stored = swap(full(), 1, null)
+    expect(ids(stored?.team ?? [])).toEqual([2, 3, 4, 5])
+    expect(ids(stored?.storage ?? [])).toEqual([6, 1])
+    expect(ids(swap(stored as RunState, 6, null)?.team ?? [])).toEqual([
+      2, 3, 4, 5, 6,
+    ])
+  })
+
+  test('refuse une équipe trop pleine, vide, ou un champion absent', () => {
+    expect(swap(full(), 6, null)).toBeNull()
+    expect(swap({ ...run(member(1)), storage: [] }, 1, null)).toBeNull()
+    expect(swap(full(), 6, 99)).toBeNull()
+  })
+
+  test('les jauges y sont en pause', () => {
+    const { state } = applyGame(full(), game({}), 'kills', first)
+    expect(state.storage).toEqual([member(6, { loyalty: 4 })])
+  })
+
+  test('la mort au hasard peut y frapper', () => {
+    const { events } = applyGame(
+      full(),
+      game({ championId: 99, win: false }),
+      'kills',
+      last,
+    )
+    expect(events).toEqual([{ type: 'died', championId: 6 }])
+  })
+
+  test('remplit une équipe vide tant qu’il reste quelqu’un', () => {
+    const { state, events } = applyGame(
+      { ...run(member(1)), storage: [member(6), member(7)] },
+      game({ win: false }),
+      'kills',
+      first,
+    )
+    expect(events).toEqual([{ type: 'died', championId: 1 }])
+    expect(ids(state.team)).toEqual([6])
+    expect(ids(state.storage)).toEqual([7])
+  })
+
+  test('un échange fait pendant la partie ne compte qu’après elle', () => {
+    const state: RunState = {
+      ...full(),
+      moves: [{ type: 'swap', a: 6, b: 1, at: 1500 }],
+    }
+    expect(ids(current(state).team)).toEqual([6, 2, 3, 4, 5])
+    const lost = applyGame(state, game({ win: false }), 'kills', first)
+    expect(lost.events).toEqual([{ type: 'died', championId: 1 }])
+    // Le champion échangé est mort : l'échange n'a plus d'effet.
+    expect(ids(current(lost.state).team)).toEqual([2, 3, 4, 5])
+  })
+
+  test('un échange fait avant la partie compte pour elle', () => {
+    const state: RunState = {
+      ...full(),
+      moves: [{ type: 'swap', a: 6, b: 1, at: 500 }],
+    }
+    const { events, state: after } = applyGame(
+      state,
+      game({ championId: 6, win: false }),
+      'kills',
+      first,
+    )
+    expect(events).toEqual([{ type: 'died', championId: 6 }])
+    expect(after.moves).toEqual([])
   })
 })
 
@@ -106,14 +249,14 @@ describe('défaite, remake et fin', () => {
     const over = applyGame(run(member(1)), game({ win: false }), 'kills', first)
     expect(over.events.at(-1)).toEqual({ type: 'over' })
     const after = applyGame(over.state, game({ kills: [9] }), 'kills', first)
-    expect(after).toEqual({ state: over.state, events: [] })
+    expect(after).toEqual({ state: over.state, events: [], roulette: null })
   })
 
   test('un remake ne change rien', () => {
     const state = run(member(1), member(2))
     expect(
       applyGame(state, game({ remake: true, win: false }), 'kills', first),
-    ).toEqual({ state, events: [] })
+    ).toEqual({ state, events: [], roulette: null })
   })
 })
 

@@ -2,7 +2,13 @@
 import { createChampions } from '@zychid/riot/champions'
 
 import type { Prisma } from '../src/generated/client'
-import type { Fallen, Member, RunEvent } from '../src/main/domain/nuzlol/engine'
+import type {
+  Fallen,
+  Member,
+  Roulette,
+  RunEvent,
+  RunState,
+} from '../src/main/domain/nuzlol/engine'
 import { createPrisma } from '../src/main/infra/orm/prisma'
 import { DEMO_SUBJECT } from '../src/main/interfaces/http/auth.routes'
 
@@ -50,54 +56,139 @@ interface DemoRun {
   games: number
   wins: number
   team: Member[]
+  storage?: Member[]
   losses?: Loss[]
-  /** Champion et partie où il a été capturé. */
+  /** Champion et partie où la roulette l'a donné. */
   captured?: [string, number][]
   /** Champions joués aux parties gagnées, du plus récent au plus ancien. */
   played: string[]
+  /** Parties au détail, de la première à la dernière : kills, morts, assistances, minutes, CS par minute. */
+  scores?: [string, number, number, number, number, number][]
+  /** La prochaine partie met la roulette en jeu. */
+  roulette?: boolean
+  lostRoulette?: number
+  /** Roulette de la dernière partie, pas encore lancée. */
+  waiting?: Roulette
+}
+
+const KILLERS =
+  'Yasuo Yasuo Zyra Yasuo Garen Zyra Yasuo Garen Zyra Yasuo Garen Zyra'.split(
+    ' ',
+  )
+const OTHERS =
+  'Zed Vi Ashe Nasus Annie Syndra Morgana Leona Braum Sona Ornn Sion Shen Zac Poppy Orianna Maokai Soraka Fiora Darius'.split(
+    ' ',
+  )
+const killerAt = (index: number) =>
+  KILLERS[index] ?? OTHERS[index % OTHERS.length] ?? 'Zed'
+
+const startersOf = ({
+  team,
+  storage = [],
+  losses = [],
+  captured = [],
+}: DemoRun) =>
+  [
+    ...[...team, ...storage].map((one) => one.championId),
+    ...losses.map(([key]) => id(key)),
+  ].filter((one) => !captured.some(([key]) => id(key) === one))
+
+/** Équipe au début d'une partie. */
+const teamAt = (run: DemoRun, number: number) =>
+  [
+    ...startersOf(run),
+    ...(run.captured ?? [])
+      .filter(([, at]) => at < number)
+      .map(([key]) => id(key)),
+  ]
+    .filter(
+      (one) => !run.losses?.some(([key, at]) => at < number && id(key) === one),
+    )
+    .slice(0, 5)
+
+function rouletteOf(run: DemoRun, number: number): Roulette | undefined {
+  if (run.waiting && number === run.games) {
+    return run.waiting
+  }
+  if (run.lostRoulette === number) {
+    return { candidates: [], winner: null }
+  }
+  const captured = run.captured?.find(([, game]) => game === number)
+  return captured
+    ? {
+        candidates: [
+          captured[0],
+          killerAt(number + 20),
+          killerAt(number + 21),
+        ].map((key, index) => ({ championId: id(key), kills: 3 - index })),
+        winner: id(captured[0]),
+      }
+    : undefined
 }
 
 /** Fabrique un historique cohérent avec l'équipe et les morts données. */
 function gamesOf(run: DemoRun) {
   const losses = run.losses ?? []
   const last = run.lastGame ?? run.end ?? 1
+  let deathCount = 0
   return Array.from({ length: run.games }, (_, index) => {
     const number = run.games - index
     const died = losses.find(([, game, cause]) => game === number && !cause)
     const left = losses.find(([, game, cause]) => game === number && cause)
-    const captured = run.captured?.find(([, game]) => game === number)
-    const played = died?.[0] ?? run.played[index % run.played.length] ?? 'Ahri'
-    const events: RunEvent[] = [
-      ...(left ? [{ type: 'left' as const, championId: id(left[0]) }] : []),
-      ...(died ? [{ type: 'died' as const, championId: id(died[0]) }] : []),
-      ...(captured
-        ? [{ type: 'captured' as const, championId: id(captured[0]) }]
-        : []),
-      ...(died && run.end && index === 0 ? [{ type: 'over' as const }] : []),
+    const [played, kills, deaths, assists, minutes, csPerMinute] = run.scores?.[
+      number - 1
+    ] ?? [
+      died?.[0] ?? run.played[index % run.played.length] ?? 'Ahri',
+      died ? 2 : 4 + ((number * 3) % 8),
+      died ? 7 : 1 + (number % 5),
+      4 + ((number * 5) % 14),
+      24 + ((number * 7) % 15),
+      6,
     ]
+    const events: RunEvent[] = []
+    if (left) {
+      events.push({ type: 'left', championId: id(left[0]) })
+    }
+    if (died) {
+      events.push({ type: 'died', championId: id(died[0]) })
+    }
+    if (died && run.end && index === 0) {
+      events.push({ type: 'over' })
+    }
+    const roulette = rouletteOf(run, number)
     return {
       matchId: `DEMO_${number}`,
       number,
       championId: id(played),
       win: !died,
       remake: false,
-      kills: died ? 2 : 4 + ((number * 3) % 8),
-      deaths: died ? 7 : 1 + (number % 5),
-      assists: 4 + ((number * 5) % 14),
-      duration: 60 * (24 + ((number * 7) % 15)),
+      kills,
+      deaths,
+      assists,
+      cs: Math.round(csPerMinute * minutes),
+      killedBy: Array.from({ length: deaths }, () =>
+        id(killerAt(deathCount++)),
+      ),
+      team: teamAt(run, number),
+      duration: 60 * minutes,
       endedAt: before(last + index * 1.3 + Math.floor(index / 3) * 16),
       events: json(events),
+      roulette: roulette && json(roulette),
     }
   })
 }
 
 async function addRun(run: DemoRun) {
-  const state = {
+  const state: RunState = {
     team: run.team,
+    storage: run.storage ?? [],
     fallen: fallenOf(run.losses ?? []),
     games: run.games,
     wins: run.wins,
     captures: run.captured?.length ?? 0,
+    roulette: run.roulette ?? false,
+    pending: run.waiting?.winner ? [run.waiting.winner] : [],
+    moves: [],
   }
   await prisma.run.create({
     data: {
@@ -106,8 +197,8 @@ async function addRun(run: DemoRun) {
       groupId: run.groupId,
       isPublic: run.isPublic ?? true,
       queues: [420],
-      captureOn: 'kills',
-      starters: run.team.slice(0, 5).map((one) => one.championId),
+      captureOn: run.waiting ? 'assists' : 'kills',
+      starters: startersOf(run),
       state: json(state),
       startedAt: before(run.start),
       endedAt: run.end ? before(run.end) : null,
@@ -195,10 +286,28 @@ await addRun({
     ['Teemo', 12, 'left'],
   ],
   captured: [
-    ['Lux', 3],
-    ['Ahri', 5],
+    ['Teemo', 2],
+    ['Garen', 8],
   ],
-  played: ['Ahri', 'Ahri', 'Lux', 'Lux', 'Lux', 'Yasuo', 'Garen', 'Garen'],
+  lostRoulette: 7,
+  roulette: true,
+  played: [],
+  scores: [
+    ['Ahri', 9, 2, 7, 31, 7.2],
+    ['Yasuo', 8, 4, 5, 27, 7.6],
+    ['Lux', 4, 3, 14, 35, 1.3],
+    ['Jinx', 12, 3, 6, 34, 6.8],
+    ['Thresh', 1, 3, 22, 32, 1],
+    ['Yasuo', 11, 4, 4, 29, 7.6],
+    ['Jinx', 2, 7, 4, 34, 6.8],
+    ['Thresh', 2, 4, 19, 33, 1],
+    ['Thresh', 1, 6, 12, 31, 1],
+    ['Lux', 4, 5, 18, 38, 1.3],
+    ['Lux', 5, 1, 12, 33, 1.3],
+    ['Lux', 3, 2, 15, 26, 1.3],
+    ['Ahri', 11, 4, 6, 31, 7.2],
+    ['Ahri', 8, 3, 11, 28, 7.2],
+  ],
 })
 await addRun({
   name: 'Sans filet',
@@ -206,19 +315,62 @@ await addRun({
   isPublic: false,
   start: 4 * 24,
   lastGame: 20,
-  games: 4,
-  wins: 3,
+  games: 10,
+  wins: 9,
   team: [
-    member('Leona', 6),
-    member('Ashe', 7),
-    member('Sona', 8, 4),
-    member('Braum', 9),
-    member('Zyra', 10),
+    member('Zyra', 10, 4),
+    member('Garen', 7),
+    member('Lux', 6),
+    member('Braum', 3),
+    member('Sona', 4),
+  ],
+  storage: [
+    member('Jinx'),
+    member('Ahri', 8),
+    member('Yasuo', 6, 4),
+    member('Leona'),
   ],
   losses: [['Vi', 4]],
-  captured: [['Zyra', 2]],
-  played: ['Sona', 'Ashe', 'Leona'],
+  captured: [
+    ['Sona', 2],
+    ['Jinx', 3],
+    ['Ahri', 5],
+    ['Yasuo', 7],
+    ['Leona', 8],
+  ],
+  waiting: {
+    candidates: [
+      { championId: id('Ashe'), kills: 3 },
+      { championId: id('Morgana'), kills: 2 },
+      { championId: id('Nasus'), kills: 2 },
+      { championId: id('Thresh'), kills: 0 },
+      { championId: id('Annie'), kills: 0 },
+    ],
+    winner: id('Morgana'),
+  },
+  played: ['Zyra', 'Garen', 'Lux'],
 })
+for (const [name, wins, days] of [
+  ['Deuxième essai', 8, 17],
+  ['Que des supports', 14, 28],
+  ['Halloween', 5, 56],
+  ['Trop vite', 1, 65],
+] as const) {
+  await addRun({
+    name,
+    userId: leo.id,
+    start: (days + 6) * 24,
+    end: days * 24,
+    games: wins + 5,
+    wins,
+    team: [],
+    losses: ['Sona', 'Lux', 'Braum', 'Zyra', 'Leona'].map((key, index) => [
+      key,
+      wins + 1 + index,
+    ]),
+    played: ['Leona', 'Lux'],
+  })
+}
 await addRun({
   name: 'Été',
   userId: leo.id,
@@ -270,8 +422,8 @@ await addRun({
     member('Leona', 6),
     member('Ashe', 8),
     member('Ahri', 5),
-    member('Braum', 10, 4),
   ],
+  storage: [member('Braum', 10, 4)],
   losses: [
     ['Vi', 5],
     ['Sona', 11],

@@ -304,7 +304,7 @@ export const fr = {
         .join(' et '),
     danger: (name: string, n: number) => `${name} est à ${n} de loyauté`,
     see: (name: string) => `Voir le run ${name}`,
-    friends: 'Derniers runs de tes amis',
+    friends: 'Derniers runs',
     idleTitle: 'Aucun run en cours',
     idleText: 'Cinq nouveaux champions n’attendent que toi.',
   },

@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '../../../generated/client'
+import { current, type Roulette, type RunState } from './engine'
 import { stateOf } from './runs'
 
 const ACTIVITY = 8
@@ -12,15 +13,32 @@ export const RUN_INCLUDE = {
 
 type FullRun = Prisma.RunGetPayload<{ include: typeof RUN_INCLUDE }>
 
-const toGame = ({ runId: _, ...game }: FullRun['games'][0]) => ({
-  ...game,
-  endedAt: game.endedAt.toISOString(),
-  events: game.events as { type: string; championId?: number }[],
-})
+/** Le gagnant d'une roulette reste caché tant que le joueur ne l'a pas lancée. */
+const toGame = (
+  { runId: _, ...game }: FullRun['games'][0],
+  { pending }: RunState,
+) => {
+  const events = game.events as { type: string; championId?: number }[]
+  const roulette = game.roulette as Roulette | null
+  const winner = roulette?.winner ?? null
+  const isSpun = winner !== null && !pending.includes(winner)
+  return {
+    ...game,
+    endedAt: game.endedAt.toISOString(),
+    roulette: roulette && {
+      candidates: roulette.candidates,
+      winner: isSpun ? winner : null,
+      isSpun,
+    },
+    events: isSpun
+      ? [...events, { type: 'captured', championId: winner }]
+      : events,
+  }
+}
 
 /** Résumé d'un run pour les cartes et le classement. */
 export const toRunCard = (run: FullRun) => {
-  const { team, fallen, wins, captures, games } = stateOf(run)
+  const state = current(stateOf(run))
   const last = run.games.find((game) => !game.remake)
   return {
     id: run.id,
@@ -30,12 +48,16 @@ export const toRunCard = (run: FullRun) => {
     isPublic: run.isPublic,
     startedAt: run.startedAt.toISOString(),
     endedAt: run.endedAt?.toISOString() ?? null,
-    team,
-    fallen,
-    wins,
-    captures,
-    games,
-    lastGame: last ? toGame(last) : null,
+    team: state.team,
+    storage: state.storage,
+    fallen: state.fallen,
+    wins: state.wins,
+    captures: state.captures,
+    games: state.games,
+    roulette: state.roulette,
+    /** Roulettes gagnées qui attendent d'être lancées. */
+    spins: state.pending.length,
+    lastGame: last ? toGame(last, state) : null,
   }
 }
 
@@ -60,16 +82,17 @@ export const groupRuns = async (
   return {
     runs: runs.map(toRunCard).sort(byScore),
     activity: runs
-      .flatMap((run) =>
-        run.games
+      .flatMap((run) => {
+        const state = current(stateOf(run))
+        return run.games
           .filter((game) => !game.remake)
           .slice(0, ACTIVITY)
           .map((game) => ({
-            ...toGame(game),
+            ...toGame(game, state),
             runId: run.id,
             player: run.user.displayName,
-          })),
-      )
+          }))
+      })
       .sort((a, b) => b.endedAt.localeCompare(a.endedAt))
       .slice(0, ACTIVITY),
   }
@@ -91,17 +114,33 @@ export async function toRunPage(
     run.groupId && isMember
       ? (await groupRuns(prisma, run.groupId, true)).runs
       : []
+  const isMine = run.userId === viewerId
+  const others = await prisma.run.findMany({
+    where: {
+      userId: run.userId,
+      id: { not: run.id },
+      endedAt: { not: null },
+      ...(isMine ? {} : { isPublic: true }),
+    },
+    orderBy: { endedAt: 'desc' },
+  })
   const rank = ranked.findIndex((other) => other.id === run.id) + 1
   return {
     ...toRunCard(run),
     group: isMember ? run.group : null,
-    isMine: run.userId === viewerId,
+    isMine,
     starters: run.starters,
     queues: run.queues,
     captureOn: run.captureOn,
     readAt: run.readAt?.toISOString() ?? null,
     readFailed: run.readFailed,
     groupRank: rank || null,
-    history: run.games.map(toGame),
+    history: run.games.map((game) => toGame(game, current(stateOf(run)))),
+    past: others.map((other) => ({
+      id: other.id,
+      name: other.name,
+      wins: stateOf(other).wins,
+      endedAt: other.endedAt?.toISOString() ?? null,
+    })),
   }
 }

@@ -10,6 +10,8 @@ const person = (participantId: number, championId: number, over = {}) => ({
   kills: 1,
   deaths: 0,
   assists: 1,
+  totalMinionsKilled: 150,
+  neutralMinionsKilled: 20,
   gameEndedInEarlySurrender: false,
   ...over,
 })
@@ -32,15 +34,26 @@ const kill = (killerId: number, victimId: number, helpers: number[] = []) => ({
   assistingParticipantIds: helpers,
 })
 
-test('distingue les champions tués et ceux aidés à tuer', () => {
-  const events = [kill(1, 6), kill(1, 6), kill(2, 7, [1]), kill(2, 8)]
+test('distingue les champions tués, ceux aidés à tuer et ceux qui l’ont tué', () => {
+  const events = [
+    kill(1, 6),
+    kill(1, 6),
+    kill(2, 7, [1]),
+    kill(2, 8),
+    kill(8, 1),
+    kill(8, 1),
+    kill(0, 1),
+  ]
   const timeline = { info: { frames: [{ events }] } }
   expect(readGame(match, timeline, 'p1')).toMatchObject({
     championId: 10,
     win: true,
     remake: false,
-    kills: [60],
+    kills: [60, 60],
     assists: [60, 70],
+    killedBy: [80, 80],
+    cs: 170,
+    startedAt: 0,
   })
 })
 

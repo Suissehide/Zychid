@@ -8,13 +8,24 @@ import type { Prisma } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { Refusal } from '../errors'
 import { withFreshPuuid } from '../riot/accounts'
-import { applyGame, type RunState, startRun } from './engine'
+import {
+  applyGame,
+  applyMove,
+  current,
+  type Move,
+  type Roulette,
+  type RunState,
+  startRun,
+  stateAt,
+} from './engine'
 
 /** SoloQ, Flex, normale draft. */
 export const QUEUES = [420, 440, 400] as const
 export const REFRESH_MS = 60_000
 const MAX_ACTIVE_RUNS = 5
 const LONG_GAME_MS = 3 * 60 * 60 * 1000
+/** Gestes gardés entre deux parties. */
+const MAX_MOVES = 500
 
 const rng = () => randomInt(2 ** 32) / 2 ** 32
 const json = (value: unknown) => value as Prisma.InputJsonValue
@@ -77,20 +88,71 @@ export async function createRun(
   })
 }
 
+const lockRun = async (tx: Prisma.TransactionClient, id: string) => {
+  await tx.$queryRaw`SELECT 1 FROM "Run" WHERE id = ${id} FOR UPDATE`
+  return tx.run.findUnique({ where: { id } })
+}
+
+const play = async (tx: Prisma.TransactionClient, id: string, move: Move) => {
+  const run = await lockRun(tx, id)
+  const state = run && !run.endedAt ? stateOf(run) : null
+  if (
+    !state ||
+    state.moves.length >= MAX_MOVES ||
+    !applyMove(current(state), move)
+  ) {
+    throw new Refusal(409, 'geste')
+  }
+  await tx.run.update({
+    where: { id },
+    data: { state: json({ ...state, moves: [...state.moves, move] }) },
+  })
+}
+
+/** Échange deux champions, ou en déplace un vers un slot libre. */
+export const swap = (
+  prisma: PrismaClient,
+  runId: string,
+  a: number,
+  b: number | null,
+) =>
+  prisma.$transaction((tx) =>
+    play(tx, runId, { type: 'swap', a, b, at: Date.now() }),
+  )
+
+/** Le champion, tiré dès la fin de la partie, rejoint le joueur. */
+export const spin = (prisma: PrismaClient, runId: string, matchId: string) =>
+  prisma.$transaction(async (tx) => {
+    const game = await tx.runGame.findUnique({
+      where: { runId_matchId: { runId, matchId } },
+    })
+    const championId = (game?.roulette as Roulette | null)?.winner
+    if (!championId) {
+      throw new Refusal(409, 'geste')
+    }
+    await play(tx, runId, { type: 'claim', championId, at: Date.now() })
+  })
+
 type Game = ReturnType<typeof readGame> & { matchId: string }
 
 /** Applique une partie une seule fois, même si deux lectures se croisent. */
 export function saveGame(prisma: PrismaClient, runId: string, game: Game) {
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT 1 FROM "Run" WHERE id = ${runId} FOR UPDATE`
-    const run = await tx.run.findUnique({ where: { id: runId } })
+    const run = await lockRun(tx, runId)
     const known = await tx.runGame.findUnique({
       where: { runId_matchId: { runId, matchId: game.matchId } },
     })
     if (!run || run.endedAt || known) {
       return
     }
-    const { state, events } = applyGame(stateOf(run), game, run.captureOn, rng)
+    const before = stateOf(run)
+    const { state, events, roulette } = applyGame(
+      before,
+      game,
+      run.captureOn,
+      rng,
+    )
+    const { team } = stateAt(before, game.startedAt)
     await tx.runGame.create({
       data: {
         runId,
@@ -102,7 +164,11 @@ export function saveGame(prisma: PrismaClient, runId: string, game: Game) {
         ...game.score,
         duration: game.duration,
         endedAt: game.endedAt,
+        cs: game.cs,
+        killedBy: game.killedBy,
+        team: team.map((member) => member.championId),
         events: json(events),
+        roulette: roulette ? json(roulette) : undefined,
       },
     })
     await tx.run.update({

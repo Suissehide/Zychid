@@ -307,7 +307,7 @@ export const en: Dictionary = {
         .join(' and '),
     danger: (name, n) => `${name} is down to ${n} loyalty`,
     see: (name) => `See the run ${name}`,
-    friends: 'Your friends’ latest runs',
+    friends: 'Latest runs',
     idleTitle: 'No ongoing run',
     idleText: 'Five new champions are waiting for you.',
   },

@@ -129,7 +129,7 @@ model Run {
   queues     Int[]
   captureOn  CaptureOn
   /// Version des règles : un changement ne touche jamais un run en cours.
-  rules      Int          @default(1)
+  rules      Int          @default(2)
   starters   Int[]
   /// RunState du moteur.
   state      Json
@@ -171,8 +171,15 @@ model RunGame {
   assists    Int
   duration   Int
   endedAt    DateTime
+  cs         Int
+  /// Champions qui ont tué le joueur, une fois par mort.
+  killedBy   Int[]
+  /// Champions dans l'équipe au début de la partie.
+  team       Int[]
   /// RunEvent[] du moteur.
   events     Json
+  /// Roulette du moteur ; vide si elle n'était pas en jeu.
+  roulette   Json?
 
   @@id([runId, matchId])
   @@index([runId, endedAt])

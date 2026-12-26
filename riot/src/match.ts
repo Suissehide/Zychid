@@ -10,16 +10,15 @@ export function readGame(match: Match, timeline: Timeline, puuid: string) {
   const championOf = new Map(
     info.participants.map((p) => [p.participantId, p.championId]),
   )
+  const deaths = timeline.info.frames
+    .flatMap((frame) => frame.events)
+    .filter((event) => event.type === 'CHAMPION_KILL')
   const victims = (
     isMine: (event: Timeline['info']['frames'][0]['events'][0]) => boolean,
-  ) => [
-    ...new Set(
-      timeline.info.frames
-        .flatMap((frame) => frame.events)
-        .filter((event) => event.type === 'CHAMPION_KILL' && isMine(event))
-        .flatMap((event) => championOf.get(event.victimId ?? 0) ?? []),
-    ),
-  ]
+  ) =>
+    deaths
+      .filter(isMine)
+      .flatMap((event) => championOf.get(event.victimId ?? 0) ?? [])
   const kills = victims((event) => event.killerId === me.participantId)
   const helped = victims((event) =>
     Boolean(event.assistingParticipantIds?.includes(me.participantId)),
@@ -28,10 +27,16 @@ export function readGame(match: Match, timeline: Timeline, puuid: string) {
     championId: me.championId,
     win: me.win,
     remake: me.gameEndedInEarlySurrender,
+    /** Un même champion y revient à chaque kill. */
     kills,
     // L'option s'appelle « tué ou assisté » : les kills comptent aussi.
     assists: [...new Set([...kills, ...helped])],
+    killedBy: deaths
+      .filter((event) => event.victimId === me.participantId)
+      .flatMap((event) => championOf.get(event.killerId ?? 0) ?? []),
     score: { kills: me.kills, deaths: me.deaths, assists: me.assists },
+    cs: me.totalMinionsKilled + me.neutralMinionsKilled,
+    startedAt: info.gameStartTimestamp,
     duration: info.gameDuration,
     endedAt: new Date(info.gameEndTimestamp),
   }
