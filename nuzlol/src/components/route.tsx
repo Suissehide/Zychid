@@ -1,14 +1,14 @@
 import { Button } from '@zychid/ui/button'
 import { ChampionImage } from '@zychid/ui/champion'
 import { cn } from '@zychid/ui/cn'
-import { useChampions } from '@zychid/ui/site/champions'
+import { HEROES, useChampions } from '@zychid/ui/site/champions'
 import { ArrowLeft, ArrowRight, Flag, Play, Skull } from 'lucide-react'
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { Run } from '../api'
 import { useLanguage } from '../i18n'
 import { routeOf, type Step } from '../route'
-import { mountRoute, type RouteScene } from '../routeScene'
+import type { RouteScene } from '../vendor/nuzroute.js'
 import { Effects, Result, Score } from './games'
 import { isCalm } from './reel'
 
@@ -181,105 +181,148 @@ function Strip({
   )
 }
 
-/** Le décor suit les étapes ; sans lui, tout le reste de l'onglet marche. */
-function useScene(
-  canvas: RefObject<HTMLCanvasElement | null>,
-  { steps, last }: { steps: Step[]; last: number },
-  start: number,
-  on: { step: (index: number) => void; grab: () => void },
-) {
-  const scene = useRef<RouteScene>(null)
-  const latest = useRef({ start, on })
-  latest.current = { start, on }
-  const { name, tile } = useChampions()
+/** Visages cadrés à la main dans les grandes images, comme sur les maquettes. */
+const FACES: Record<number, { x: number; y: number; c: number }> = {
+  [HEROES.ahri]: { x: 722, y: 165, c: 250 },
+  [HEROES.garen]: { x: 972, y: 222, c: 290 },
+  [HEROES.jinx]: { x: 795, y: 155, c: 220 },
+  [HEROES.lux]: { x: 742, y: 192, c: 240 },
+  [HEROES.yasuo]: { x: 945, y: 232, c: 240 },
+}
+/** Les autres images sont centrées sur le champion. */
+const CENTERED = { x: 640, y: 220, c: 300 }
+
+const WIDE = { shift: -0.12, lift: 0.03 }
+const NARROW = { yaw: 0.36, fov: 40, dist: 46, ahead: 3, sm: 1024, dens: 0.75 }
+
+/** Le décor en 3D. Sans lui, les étapes et les détails suffisent. */
+function Scene({
+  steps,
+  last,
+  start,
+  scene,
+  onStep,
+  onGrab,
+  onMove,
+}: {
+  steps: Step[]
+  last: number
+  start: number
+  scene: RefObject<RouteScene | null>
+  onStep: (index: number) => void
+  onGrab: () => void
+  onMove: (by: number) => void
+}) {
   const { t } = useLanguage()
+  const { name, art } = useChampions()
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const latest = useRef({ onStep, onGrab })
+  useEffect(() => {
+    latest.current = { onStep, onGrab }
+  })
+  // Un canevas ne sert qu'une fois : tout changement passe par la clé du composant.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: voir au-dessus
   useEffect(() => {
     const element = canvas.current
-    if (!element) {
-      return
-    }
     let isGone = false
-    const games = steps.map(({ game }) => {
-      const event =
-        game.events.find(({ type }) => type === 'died') ??
-        game.events.find(({ type }) => type === 'left' || type === 'captured')
-      return {
-        win: game.win,
-        champion: name(game.championId),
-        image: tile(game.championId),
-        score: `${game.kills}/${game.deaths}/${game.assists}`,
-        event: event && {
-          type: event.type,
-          champion: name(event.championId),
-        },
-      }
-    })
-    mountRoute(element, {
-      games,
-      last,
-      start: latest.current.start,
-      toPlay: t.route.toPlay,
-      isWide: matchMedia('(min-width: 1024px)').matches,
-      onStep: (index) => latest.current.on.step(index),
-      onGrab: () => latest.current.on.grab(),
-    })
-      .then((mounted) => {
-        if (isGone) {
-          mounted.destroy()
+    import('../vendor/nuzroute.js')
+      .then(({ default: NuzRoute }) => {
+        if (isGone || !element) {
           return
         }
-        scene.current = mounted
+        scene.current = NuzRoute.mount(element, {
+          ...(matchMedia('(min-width: 1024px)').matches ? WIDE : NARROW),
+          games: steps.map(({ game }) => ({
+            r: game.win ? 'v' : 'd',
+            c: name(game.championId),
+            k: `${game.kills}/${game.deaths}/${game.assists}`,
+          })),
+          img: Object.fromEntries(
+            steps.map(({ game: { championId } }) => [
+              name(championId),
+              {
+                src: art(championId).image ?? '',
+                ...(FACES[championId] ?? CENTERED),
+              },
+            ]),
+          ),
+          next: t.route.toPlay,
+          start,
+          onstep: (index) => latest.current.onStep(index),
+          ongrab: () => latest.current.onGrab(),
+        })
+        scene.current.fog(last, true)
         element.style.opacity = '1'
       })
-      // Pas de 3D sur cet appareil : les étapes et les détails suffisent.
+      // Appareil sans 3D, ou décor pas chargé.
       .catch(() => undefined)
     return () => {
       isGone = true
       scene.current?.destroy()
       scene.current = null
     }
-  }, [canvas, steps, last, name, tile, t])
-  return scene
+  }, [])
+  return (
+    <canvas
+      aria-label={t.route.scene}
+      className="block size-full cursor-grab touch-pan-y opacity-0 transition-opacity active:cursor-grabbing"
+      onKeyDown={(event) => {
+        const by = {
+          ArrowUp: 1,
+          ArrowRight: 1,
+          ArrowDown: -1,
+          ArrowLeft: -1,
+        }[event.key]
+        if (by) {
+          event.preventDefault()
+          onMove(by)
+        }
+      }}
+      ref={canvas}
+      role="img"
+      tabIndex={0}
+    />
+  )
 }
 
 /** Le run vu du dessus : une étape par partie, et le brouillard après. */
 export function Route({ run }: { run: Run }) {
-  const { t } = useLanguage()
-  // Relu toutes les minutes : même run, même route, donc pas de décor remonté.
+  const { t, locale } = useLanguage()
+  const { tile } = useChampions()
+  // Relu toutes les minutes : tant que rien n'a changé, le décor reste en place.
   const played = JSON.stringify([run.history, run.endedAt, run.starters])
   // biome-ignore lint/correctness/useExhaustiveDependencies: voir au-dessus
-  const route = useMemo(() => routeOf(run), [played])
-  const { steps, last } = route
+  const { steps, last } = useMemo(() => routeOf(run), [played])
   const [at, setAt] = useState(Math.max(0, steps.length - 1))
   const [isReplaying, setReplaying] = useState(false)
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const show = (index: number) =>
-    setAt(Math.max(0, Math.min(last, Math.round(index))))
+  const scene = useRef<RouteScene>(null)
+  // Étape visée : le décor en traverse d'autres avant d'y arriver, on les ignore.
+  const aim = useRef<number>(null)
+
+  const show = (index: number, isInstant = isCalm()) => {
+    aim.current = index
+    setAt(index)
+    if (isInstant) {
+      scene.current?.jump(index)
+    } else {
+      scene.current?.go(index)
+    }
+  }
   const stop = () => {
     setReplaying(false)
     scene.current?.fog(last)
   }
-  const scene = useScene(canvas, route, at, {
-    step: show,
-    grab: () => isReplaying && stop(),
-  })
   const go = (index: number) => {
     stop()
-    const to = Math.max(0, Math.min(last, index))
-    if (isCalm()) {
-      scene.current?.jump(to)
-    } else {
-      scene.current?.go(to)
-    }
-    show(to)
+    show(Math.max(0, Math.min(last, index)))
   }
   const replay = () => {
     setReplaying(true)
     scene.current?.fog(0, true)
-    scene.current?.jump(0)
-    show(0)
+    show(0, true)
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: show ne lit que des refs
   useEffect(() => {
     if (!isReplaying) {
       return
@@ -292,15 +335,10 @@ export function Route({ run }: { run: Run }) {
         return
       }
       scene.current?.fog(step)
-      if (isCalm()) {
-        scene.current?.jump(step)
-      } else {
-        scene.current?.go(step)
-      }
-      setAt(step)
+      show(step)
     }, STEP_MS)
     return () => clearInterval(timer)
-  }, [isReplaying, last, scene])
+  }, [isReplaying, last])
 
   const step = steps[at]
   const arrow =
@@ -311,24 +349,26 @@ export function Route({ run }: { run: Run }) {
       className="relative mx-[calc(50%-50vw)] flex flex-col bg-ground lg:h-[800px]"
     >
       <div className="h-[520px] bg-[#24204a] lg:absolute lg:inset-0 lg:h-full">
-        <canvas
-          aria-label={t.route.scene}
-          className="block size-full cursor-grab touch-pan-y opacity-0 active:cursor-grabbing"
-          onKeyDown={(event) => {
-            const move = {
-              ArrowUp: 1,
-              ArrowRight: 1,
-              ArrowDown: -1,
-              ArrowLeft: -1,
-            }[event.key]
-            if (move) {
-              event.preventDefault()
-              go(at + move)
+        <Scene
+          key={`${locale} ${tile(run.starters[0] ?? 0)} ${played}`}
+          last={last}
+          onGrab={() => {
+            aim.current = null
+            if (isReplaying) {
+              stop()
             }
           }}
-          ref={canvas}
-          role="img"
-          tabIndex={0}
+          onMove={(by) => go(at + by)}
+          onStep={(index) => {
+            if (aim.current === null) {
+              setAt(Math.min(last, index))
+            } else if (aim.current === index) {
+              aim.current = null
+            }
+          }}
+          scene={scene}
+          start={at}
+          steps={steps}
         />
       </div>
       <div className="flex w-full flex-col gap-[18px] px-5 pt-4 lg:absolute lg:top-10 lg:left-14 lg:w-[400px] lg:gap-[22px] lg:bg-surface lg:p-6">
