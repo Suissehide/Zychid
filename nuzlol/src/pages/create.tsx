@@ -2,7 +2,13 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Button } from '@zychid/ui/button'
 import { Banner, EmptyState } from '@zychid/ui/feedback'
-import { Checkbox, ChoiceCards, SelectField, TextField } from '@zychid/ui/field'
+import {
+  Checkbox,
+  ChoiceCards,
+  focusError,
+  SelectField,
+  TextField,
+} from '@zychid/ui/field'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
 import {
   api,
@@ -14,6 +20,7 @@ import { HEROES, useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
 import { useRankName } from '@zychid/ui/site/riot-account'
+import { useTitle } from '@zychid/ui/site/title'
 import { ArrowRight, Dices, Link2 } from 'lucide-react'
 import { type FormEvent, useEffect, useState } from 'react'
 
@@ -30,6 +37,7 @@ interface Drawn {
 export function CreatePage() {
   const { t } = useLanguage()
   const { data, error } = useQuery(common.accounts)
+  useTitle(t.create.title)
   const [drawn, setDrawn] = useState<Drawn>()
   if (error) {
     return <Problem error={error} />
@@ -99,10 +107,12 @@ function CreateForm({
     },
   })
   const isValid = Boolean(name.trim() && accountIds.length && queues.length)
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setTried(true)
-    if (isValid && !create.isPending) {
+    if (!isValid) {
+      focusError(event.currentTarget)
+    } else if (!create.isPending) {
       create.mutate()
     }
   }

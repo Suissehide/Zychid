@@ -12,6 +12,7 @@ import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
 import { useRankName } from '@zychid/ui/site/riot-account'
 import { useShare } from '@zychid/ui/site/share'
+import { useTitle } from '@zychid/ui/site/title'
 import {
   Calendar,
   CircleCheck,
@@ -141,6 +142,7 @@ export function ChallengePage({
   const navigate = useNavigate()
   const now = useNow()
   const { data, error } = useQuery(queries.challenge(id))
+  useTitle(data?.name)
   if (error && !data) {
     return <Problem error={error} />
   }

@@ -196,7 +196,7 @@ export function Ranking({
   const nameOf = (run: RankedRun) =>
     linked ? (
       <Link
-        className="font-semibold text-inherit underline-offset-4 hover:underline"
+        className="font-semibold text-inherit no-underline after:absolute after:inset-0"
         params={{ runId: run.id }}
         to="/runs/$runId"
       >
@@ -223,8 +223,10 @@ export function Ranking({
             return (
               <tr
                 className={cn(
-                  'h-[70px] border-line border-t-2',
-                  isMine && 'on-flat bg-primary text-ground',
+                  'relative h-[70px] border-line border-t-2',
+                  isMine
+                    ? 'on-flat bg-primary text-ground'
+                    : linked && 'hover:bg-surface',
                 )}
                 key={run.id}
               >
@@ -268,7 +270,7 @@ export function Ranking({
         {runs.map((run, index) => (
           <li
             className={cn(
-              'flex min-h-[70px] items-center gap-3 border-line border-t-2 px-5 py-2',
+              'relative flex min-h-[70px] items-center gap-3 border-line border-t-2 px-5 py-2',
               run.player.id === mine && 'on-flat bg-primary text-ground',
             )}
             key={run.id}

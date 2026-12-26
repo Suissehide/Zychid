@@ -14,6 +14,7 @@ import {
 } from '@zychid/ui/site/api'
 import { HEROES, useChampions } from '@zychid/ui/site/champions'
 import { Loading, Problem } from '@zychid/ui/site/problems'
+import { useTitle } from '@zychid/ui/site/title'
 import { ArrowRight, Link2, Plus } from 'lucide-react'
 import { useState } from 'react'
 
@@ -41,6 +42,7 @@ export function InvitePage({ code }: { code: string }) {
   const { art } = useChampions()
   const { range } = useDates()
   const { data, error } = useQuery(queries.invite(code))
+  useTitle(data?.name)
   if (error) {
     return <Problem error={error} />
   }

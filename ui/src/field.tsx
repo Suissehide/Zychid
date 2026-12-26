@@ -6,6 +6,16 @@ import { cn } from './cn'
 const box =
   'h-[50px] w-full rounded-none border border-muted bg-surface px-3.5 text-base text-ink placeholder:text-muted disabled:border-dashed disabled:bg-ground disabled:text-muted'
 
+/** Après un envoi refusé, va au premier champ à corriger, même hors de l'écran. */
+export const focusError = (form: HTMLFormElement) =>
+  requestAnimationFrame(() => {
+    const wrong = form.querySelector<HTMLElement>(
+      '[aria-invalid="true"], fieldset:has([role="alert"]) input',
+    )
+    wrong?.focus({ preventScroll: true })
+    wrong?.scrollIntoView({ block: 'center' })
+  })
+
 interface FieldProps {
   label: string
   hint?: ReactNode

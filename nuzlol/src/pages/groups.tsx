@@ -2,11 +2,12 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Button } from '@zychid/ui/button'
 import { Banner, EmptyState } from '@zychid/ui/feedback'
-import { ChoiceCards, TextField } from '@zychid/ui/field'
+import { ChoiceCards, focusError, TextField } from '@zychid/ui/field'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
 import { api, refresh } from '@zychid/ui/site/api'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
+import { useTitle } from '@zychid/ui/site/title'
 import { ArrowRight, Plus, Users } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
@@ -16,6 +17,7 @@ import { useLanguage } from '../i18n'
 export function GroupsPage() {
   const { t } = useLanguage()
   const { data, error } = useQuery(queries.groups)
+  useTitle(t.groups.title)
   if (error) {
     return <Problem error={error} />
   }
@@ -69,6 +71,7 @@ function CreateGroup() {
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [visibility, setVisibility] = useState<'private' | 'public'>('private')
+  const [tried, setTried] = useState(false)
   const create = useMutation({
     mutationFn: () =>
       api<{ id: string }>('/groups', 'POST', {
@@ -80,20 +83,23 @@ function CreateGroup() {
       navigate({ to: '/groupes/$groupId', params: { groupId: id } })
     },
   })
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    setTried(true)
     if (name.trim()) {
       create.mutate()
+    } else {
+      focusError(event.currentTarget)
     }
   }
   return (
-    <form className="flex flex-col gap-4" onSubmit={submit}>
+    <form className="flex flex-col gap-4" noValidate onSubmit={submit}>
       <SectionTitle>{t.groups.create}</SectionTitle>
       <TextField
+        error={tried && !name.trim() && t.groups.nameError}
         label={t.groups.name}
         maxLength={32}
         onChange={(event) => setName(event.target.value)}
-        required
         value={name}
       />
       <ChoiceCards
@@ -102,14 +108,14 @@ function CreateGroup() {
         onChange={setVisibility}
         options={[
           {
-            value: 'private',
-            title: t.status.private,
-            text: t.groups.privateText,
-          },
-          {
             value: 'public',
             title: t.status.public,
             text: t.groups.publicText,
+          },
+          {
+            value: 'private',
+            title: t.status.private,
+            text: t.groups.privateText,
           },
         ]}
         value={visibility}

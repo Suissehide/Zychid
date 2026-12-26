@@ -431,7 +431,7 @@ export const fr = {
 
   manage: {
     back: 'Retour au défi',
-    title: 'Gérer la course',
+    title: 'Gérer le défi',
     players: 'Participants',
     organiser: 'Organisateur',
     remove: 'Retirer',

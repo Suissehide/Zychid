@@ -9,6 +9,7 @@
     "./site/api": "./src/site/api.ts",
     "./site/search": "./src/site/search.ts",
     "./site/texts": "./src/site/texts.ts",
+    "./site/title": "./src/site/title.ts",
     "./*": "./src/*.tsx"
   }
 }

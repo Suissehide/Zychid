@@ -422,7 +422,7 @@ export const en: Dictionary = {
 
   manage: {
     back: 'Back to the challenge',
-    title: 'Manage the race',
+    title: 'Manage the challenge',
     players: 'Players',
     organiser: 'Organiser',
     remove: 'Remove',

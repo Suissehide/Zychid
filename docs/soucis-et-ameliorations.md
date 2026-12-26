@@ -42,7 +42,7 @@
 | Une saison LoL peut se terminer pendant un défi | Rang remis à zéro | Pas encore géré, Riot ne donne pas la date de fin |
 | Un nouveau set TFT baisse tous les rangs | Courbe et progression faussées | La page le dit et coupe la courbe |
 | Riot ne dit pas quel trait est le principal | Composition devinée | Celui qui réunit le plus d'unités |
-| En rang final, un joueur entre dans la moyenne de son équipe après 5 parties | Celui qui ne joue pas ne pèse pas dans le résultat de son équipe | Nombre de joueurs comptés visible, à revoir après les premiers défis |
+| En rang final, un joueur entre dans la moyenne de son équipe après 5 parties | Celui qui ne joue pas ne pèse pas dans le résultat de son équipe | Parties qui manquent affichées sous chaque joueur, règle à revoir après les premiers défis |
 | Une équipe pleine ne reçoit personne | Échanger deux joueurs demande de passer par « Sans équipe » | « Équilibrer » le fait d'un coup |
 | Aucune vraie partie TFT lue pour l'instant | Noms des traits et unités à confirmer | Premier essai avec une clé Riot valable |
 | Un joueur non classé n'a pas de rang de départ | Progression impossible à calculer | Départ fixé à la fin des placements |

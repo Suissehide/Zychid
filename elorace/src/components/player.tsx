@@ -74,7 +74,7 @@ export function PlayerPanel({
       className="panel overflow-y-auto border-0 bg-surface p-0 text-ink backdrop:bg-ground/80"
       onClick={(event) => {
         if (event.target === ref.current) {
-          onClose()
+          ref.current?.close()
         }
       }}
       onClose={onClose}
@@ -96,7 +96,7 @@ export function PlayerPanel({
           <button
             aria-label={t.player.close}
             className="-mr-2.5 grid size-11 shrink-0 place-items-center self-start border-0 bg-transparent text-ink hover:bg-raised"
-            onClick={onClose}
+            onClick={() => ref.current?.close()}
             type="button"
           >
             <X aria-hidden size={24} />

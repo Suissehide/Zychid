@@ -167,6 +167,9 @@ test('la fin d’un run : adieu, stats, partage et nouveau départ', async ({
   }
   await page.getByRole('link', { name: 'Voir les stats' }).click()
   await expect(page.getByText('Winrate').first()).toBeVisible()
+  // Les kills et les assists de chaque partie se lisent séparément.
+  await expect(page.getByText('Kills', { exact: true })).toBeVisible()
+  await expect(page.getByText('Assists', { exact: true })).toBeVisible()
 
   const guest = await visitor()
   await guest.goto(`/runs/${id}`)

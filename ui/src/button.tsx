@@ -6,7 +6,7 @@ import type { ComponentProps } from 'react'
 import { cn } from './cn'
 
 export const buttonClass = cva(
-  'display inline-flex items-center justify-center gap-2.5 whitespace-nowrap border-0 leading-none tracking-[0.02em] no-underline transition-colors disabled:border disabled:border-muted disabled:border-dashed disabled:bg-surface disabled:text-muted',
+  'display inline-flex items-center justify-center gap-2.5 whitespace-nowrap border-0 leading-none tracking-[0.02em] no-underline max-[359px]:whitespace-normal max-[359px]:px-3 transition-colors disabled:border disabled:border-muted disabled:border-dashed disabled:bg-surface disabled:text-muted',
   {
     variants: {
       variant: {

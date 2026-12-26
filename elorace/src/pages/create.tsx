@@ -12,6 +12,7 @@ import {
 import { HEROES, useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
+import { useTitle } from '@zychid/ui/site/title'
 import { Link2, Plus } from 'lucide-react'
 import { useState } from 'react'
 
@@ -76,6 +77,7 @@ function startingFrom(source?: Challenge): Plan {
 export function CreatePage({ reprendre }: { reprendre?: string }) {
   const { t } = useLanguage()
   const accounts = useQuery(common.accounts)
+  useTitle(t.form.create)
   const source = useQuery({
     ...queries.challenge(reprendre ?? ''),
     enabled: Boolean(reprendre),

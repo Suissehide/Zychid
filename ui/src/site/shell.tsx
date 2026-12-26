@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-router'
 import { Check, ChevronDown, ChevronRight, Globe } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 
 import { Button } from '../button'
 import { cn } from '../cn'
@@ -225,8 +225,16 @@ export function SiteShell({
   // L'accueil : le tableau de bord une fois connecté, sinon la présentation du site.
   const all: SiteLink[] = [{ to: '/', label: t.nav.home }, ...links]
   const path = useLocation({ select: (location) => location.pathname })
+  const main = useRef<HTMLElement>(null)
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="relative flex min-h-dvh flex-col">
+      <button
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-5 focus:z-50 focus:bg-primary focus:px-4 focus:py-3 focus:font-bold focus:text-ground"
+        onClick={() => main.current?.focus()}
+        type="button"
+      >
+        {t.skip}
+      </button>
       <SiteHeader
         aside={
           me ? (
@@ -272,7 +280,11 @@ export function SiteShell({
         ))}
         path={path}
       />
-      <main className="flex flex-1 flex-col">
+      <main
+        className="flex flex-1 flex-col outline-none"
+        ref={main}
+        tabIndex={-1}
+      >
         <Outlet />
       </main>
       <Footer />

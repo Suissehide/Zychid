@@ -5,6 +5,7 @@ import { PageTitle } from '@zychid/ui/layout'
 import { api, refresh } from '@zychid/ui/site/api'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
+import { useTitle } from '@zychid/ui/site/title'
 
 import { type Challenge, type Plan, queries } from '../api'
 import { statusOf } from '../challenge'
@@ -15,6 +16,8 @@ import { inputOf } from '../teams'
 
 export function EditPage({ id }: { id: string }) {
   const { data, error } = useQuery(queries.challenge(id))
+  const { t } = useLanguage()
+  useTitle(data && t.form.edit)
   if (error) {
     return <Problem error={error} />
   }

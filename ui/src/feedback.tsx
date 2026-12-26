@@ -93,12 +93,15 @@ export function Dialog({
   onClose,
   title,
   danger,
+  close,
   children,
 }: {
   open: boolean
   onClose: () => void
   title: string
   danger?: boolean
+  /** Nom de la croix, à donner quand la fenêtre n'a pas de bouton « Annuler ». */
+  close?: string
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -110,19 +113,43 @@ export function Dialog({
     }
   }, [open])
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: Échap ferme déjà la fenêtre.
     <dialog
       aria-label={title}
       className={cn(
-        'm-auto w-[min(420px,calc(100vw-40px))] border-2 bg-surface p-[22px] text-ink backdrop:bg-ground/80',
+        'm-auto w-[min(420px,calc(100vw-40px))] border-2 bg-surface p-0 text-ink backdrop:bg-ground/80',
         danger ? 'border-alert' : 'border-line',
       )}
+      onClick={(event) => {
+        if (event.target === ref.current) {
+          onClose()
+        }
+      }}
       onClose={onClose}
       ref={ref}
     >
       {open && (
-        <div className="flex flex-col gap-3.5">
-          <h2 className="display m-0 text-[36px] leading-9">{title}</h2>
+        <div className="relative flex flex-col gap-3.5 p-[22px]">
+          <h2
+            className={cn(
+              'display wrap-anywhere m-0 text-[36px] leading-9',
+              close && 'pr-10',
+            )}
+          >
+            {title}
+          </h2>
           {children}
+          {/* En dernier : à l'ouverture, le curseur va au contenu, pas à la croix. */}
+          {close && (
+            <button
+              aria-label={close}
+              className="absolute top-[18px] right-3 grid size-11 place-items-center border-0 bg-transparent text-ink hover:bg-raised"
+              onClick={onClose}
+              type="button"
+            >
+              <X aria-hidden size={24} />
+            </button>
+          )}
         </div>
       )}
     </dialog>
@@ -198,17 +225,24 @@ export function Toaster() {
     },
     () => current,
   )
+  const ref = useRef<HTMLDivElement>(null)
+  // Au premier plan du navigateur : une fenêtre ouverte ne cache pas le message.
+  useEffect(() => {
+    if (shown) {
+      ref.current?.showPopover()
+    }
+  }, [shown])
   return (
-    <div
-      aria-live="polite"
-      className="pointer-events-none fixed inset-x-5 bottom-6 z-50 flex justify-center"
-    >
+    <div aria-live="polite">
       {shown && (
         <div
           className={cn(
-            'inline-flex min-h-[52px] items-center gap-3 px-[18px] font-bold text-ground text-nav',
+            'pointer-events-none fixed inset-auto bottom-6 left-1/2 m-0 inline-flex min-h-[52px] w-max max-w-[calc(100vw-40px)] -translate-x-1/2 items-center gap-3 border-0 px-[18px] py-2 font-bold text-ground text-nav',
             shown.tone === 'ok' ? 'bg-ok' : 'bg-loss',
           )}
+          key={shown.text}
+          popover="manual"
+          ref={ref}
         >
           {shown.tone === 'ok' ? (
             <CircleCheck aria-hidden size={22} />
