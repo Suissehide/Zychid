@@ -1,4 +1,4 @@
-// Usage : npm run demo. Recrée les joueurs, le groupe et les runs de démonstration.
+// Usage : npm run demo. Recrée les joueurs, le groupe et les runs et les défis de démonstration.
 import { createChampions } from '@zychid/riot/champions'
 
 import type { Prisma } from '../src/generated/client'
@@ -11,6 +11,7 @@ import type {
 } from '../src/main/domain/nuzlol/engine'
 import { createPrisma } from '../src/main/infra/orm/prisma'
 import { DEMO_SUBJECT } from '../src/main/interfaces/http/auth.routes'
+import { addChallenges } from './demo-elorace'
 
 if (process.env.DEV_LOGIN !== 'true') {
   throw new Error('Réservé au développement : mets DEV_LOGIN=true dans .env')
@@ -225,6 +226,8 @@ const sacha = await addUser('Sacha', 'demo-sacha')
 const ines = await addUser('Inès', 'demo-ines')
 const noe = await addUser('Noé', 'demo-noe')
 const tom = await addUser('Tom', 'demo-tom')
+const jade = await addUser('Jade', 'demo-jade')
+const eliott = await addUser('Eliott', 'demo-eliott')
 
 await prisma.riotAccount.createMany({
   data: [
@@ -527,5 +530,22 @@ await addRun({
   played: ['Yasuo', 'Vi'],
 })
 
-console.log('Prêt : ouvre http://localhost:4390/api/auth/dev')
+await addChallenges(
+  prisma,
+  {
+    Léo: leo,
+    Mira: mira,
+    Sacha: sacha,
+    Noé: noe,
+    Inès: ines,
+    Tom: tom,
+    Jade: jade,
+    Eliott: eliott,
+  },
+  id,
+)
+
+console.log(`Prêt :
+  Nuzlol  http://localhost:4390/api/auth/dev
+  Elorace http://localhost:4391/api/auth/dev`)
 await prisma.$disconnect()
