@@ -43,6 +43,9 @@ test('le parcours suit le run, partie par partie', async ({
       .getByRole('button', { name: `Partie 1, ${champion(first)}, Victoire` })
       .click()
     await expect(route.getByRole('heading', { name: 'Partie 1' })).toBeVisible()
+    // Trois étapes ne s'étirent pas sur toute la largeur.
+    const strip = await route.getByRole('list').last().boundingBox()
+    expect(strip?.width).toBeLessThan(320)
   }
 
   await route.getByRole('button', { name: 'Rejouer le run' }).click()

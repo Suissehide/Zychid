@@ -135,7 +135,7 @@ function Strip({
       {steps.map(({ game }, index) => {
         const Icon = game.win ? Flag : Skull
         return (
-          <li className="min-w-12 flex-1" key={game.matchId}>
+          <li className="w-22 min-w-12" key={game.matchId}>
             <button
               aria-current={index === at ? 'step' : undefined}
               aria-label={t.stats.gameBar(
@@ -162,7 +162,7 @@ function Strip({
         )
       })}
       {last === steps.length && (
-        <li className="min-w-12 flex-1">
+        <li className="w-22 min-w-12">
           <button
             aria-current={at === last ? 'step' : undefined}
             aria-label={`${t.route.game(last + 1)}, ${t.route.toPlay}`}
@@ -415,7 +415,7 @@ export function Route({ run }: { run: Run }) {
           <span className="max-lg:hidden">{t.route.drag}</span>
         </span>
       </div>
-      <div className="absolute inset-x-14 bottom-7 bg-ground p-1 max-lg:hidden">
+      <div className="absolute bottom-7 left-14 max-w-[calc(100%-7rem)] bg-ground p-1 max-lg:hidden">
         <Strip
           at={at}
           hiddenFrom={isReplaying ? at : last}
