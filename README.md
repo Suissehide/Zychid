@@ -68,7 +68,7 @@ cd back
 npm run demo
 ```
 
-La commande crée des joueurs, un groupe, des runs et des défis. Le bouton « Compte de démonstration » apparaît sur la page de connexion. La relancer remet la démonstration à zéro.
+La commande crée des joueurs aux pseudos inventés, des groupes, des runs et des défis dans tous leurs états, puis affiche des liens d'invitation à essayer. Le bouton « Compte de démonstration » apparaît sur la page de connexion. La relancer remet la démonstration à zéro.
 
 ### Adresses en .localhost
 

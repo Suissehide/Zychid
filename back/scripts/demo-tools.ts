@@ -8,13 +8,36 @@ export interface Span {
   to: number
 }
 
-const TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM']
+const TIERS = [
+  'IRON',
+  'BRONZE',
+  'SILVER',
+  'GOLD',
+  'PLATINUM',
+  'EMERALD',
+  'DIAMOND',
+]
 const DIVISIONS = ['IV', 'III', 'II', 'I']
-export const rankOf = (points: number) => ({
-  tier: TIERS[Math.floor(points / 400)] ?? 'IRON',
-  division: DIVISIONS[Math.floor((points % 400) / 100)] ?? 'IV',
-  leaguePoints: points % 100,
-})
+/** À partir de Maître, plus de divisions : les LP s'accumulent. */
+const APEX = TIERS.length * 400
+const apexOf = (leaguePoints: number) => {
+  if (leaguePoints >= 1000) {
+    return 'CHALLENGER'
+  }
+  return leaguePoints >= 500 ? 'GRANDMASTER' : 'MASTER'
+}
+export const rankOf = (points: number) =>
+  points >= APEX
+    ? {
+        tier: apexOf(points - APEX),
+        division: 'I',
+        leaguePoints: points - APEX,
+      }
+    : {
+        tier: TIERS[Math.floor(points / 400)] ?? 'IRON',
+        division: DIVISIONS[Math.floor((points % 400) / 100)] ?? 'IV',
+        leaguePoints: points % 100,
+      }
 
 /** Tirage toujours identique d'un lancement à l'autre. */
 export const createDraw = (seed: number) => {

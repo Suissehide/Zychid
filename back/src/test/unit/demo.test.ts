@@ -1,3 +1,4 @@
+import { find, PLANS } from '../../../scripts/demo-nuzlol'
 import { createDraw, momentOf } from '../../../scripts/demo-tools'
 
 const zone = process.env.TZ
@@ -23,4 +24,11 @@ test('les parties de démonstration se suivent, même au changement d’heure', 
     new Date(momentOf(21, index, 27, span, draw).endedAt).toDateString(),
   )
   expect(new Set(days).size).toBe(27)
+})
+
+test('chaque run de démonstration atteint l’état voulu', () => {
+  const champions = Array.from({ length: 170 }, (_, index) => index + 1)
+  for (const plan of PLANS) {
+    expect(find(plan, champions).state.games).toBe(plan.games)
+  }
 })

@@ -87,7 +87,7 @@ function Landing() {
       <div className="mt-1.5">
         <Duel
           left={{
-            name: 'Mira',
+            name: 'Nyxelle',
             ...art(zyra),
             text: `${t.place(1)}, ${rank('PLATINUM', 'IV', 35)}`,
           }}
@@ -167,7 +167,7 @@ function Landing() {
               {
                 icon: Flame,
                 title: t.stats.fire,
-                who: 'Mira',
+                who: 'Nyxelle',
                 image: tile(zyra),
                 text: t.stats.fireText(4, true),
               },
@@ -181,28 +181,28 @@ function Landing() {
               {
                 icon: Clock,
                 title: t.stats.noLife,
-                who: 'Noé',
+                who: 'Kaelvyr',
                 image: tile(yasuo),
                 text: t.stats.noLifeText(100, 3),
               },
               {
                 icon: Pause,
                 title: t.stats.stuck,
-                who: 'Tom',
+                who: 'Pikalune',
                 image: tile(teemo),
                 text: t.stats.stuckText(61, silver),
               },
               {
                 icon: Skull,
                 title: t.stats.feeder,
-                who: 'Sacha',
+                who: 'Torvak',
                 image: tile(jinx),
                 text: t.stats.feederText('1/14/3', name(jinx)),
               },
               {
                 icon: Moon,
                 title: t.stats.night,
-                who: 'Inès',
+                who: 'Soraline',
                 image: tile(lux),
                 text: t.stats.nightText(17),
               },

@@ -96,11 +96,11 @@ function Trace({
 }
 
 const EXAMPLE = [
-  ['Mira', 'Zen', 15, 4, 6],
-  ['Léo', 'Noël', 12, 2, 4],
-  ['Sacha', 'Full tank', 11, 5, 3],
-  ['Inès', 'Une dernière', 9, 3, 0],
-  ['Noé', 'Midlane', 7, 1, 2],
+  ['Nyxelle', 'Zen', 15, 4, 6],
+  ['Léo', 'Objectif cent', 12, 2, 4],
+  ['Torvak', 'Full tank', 11, 5, 3],
+  ['Soraline', 'Une dernière', 9, 3, 0],
+  ['Kaelvyr', 'Midlane ou rien', 7, 1, 2],
 ] as const
 
 function ShareExample() {
@@ -113,7 +113,7 @@ function ShareExample() {
     queryFn: async () => {
       const canvas = await drawShareImage(
         image({
-          name: 'Noël',
+          name: 'Le grand run',
           by: 'Léo',
           games: 31,
           wins: 19,

@@ -36,20 +36,22 @@ const season = (
 ): Season => ({ start, gain, tops, played, average, streak, hour })
 
 const CURRENT: Record<string, Season> = {
-  Mira: season(1325, 310, [29, 48, 3.9, 4], 20),
-  Léo: season(1287, 285, [28, 52, 4.4, 1], 19),
-  Sacha: season(1280, 260, [21, 39, 4.3, -1], 21),
-  Noé: season(1120, 95, [29, 60, 4.6, 1], 14),
-  Inès: season(990, 170, [17, 33, 4.4, 2], 23),
-  Tom: season(865, 40, [19, 44, 4.8, -3], 17),
-  Jade: season(650, 120, [10, 18, 4.1, 1], 13),
-  Eliott: season(null, 0, [1, 3, 4.7, 1], 18),
+  Nyxelle: season(1325, 310, [29, 48, 3.9, 4], 20),
+  'Léo Nexus': season(1287, 285, [28, 52, 4.4, 1], 19),
+  Torvak: season(1280, 260, [21, 39, 4.3, -1], 21),
+  Kaelvyr: season(1120, 95, [29, 60, 4.6, 1], 14),
+  Soraline: season(990, 170, [17, 33, 4.4, 2], 23),
+  Pikalune: season(865, 40, [19, 44, 4.8, -3], 17),
+  Oxalys: season(650, 120, [10, 18, 4.1, 1], 13),
+  Brumeval: season(null, 0, [1, 3, 4.7, 1], 18),
+  Tanukiro: season(2720, 260, [34, 58, 4.0, 2], 22),
+  Drakhen: season(2350, 180, [25, 45, 4.2, -2], 20),
 }
 /** Un nouveau set sort au milieu : tout le monde perd un palier et demi. */
 const PAST: Record<string, Season> = {
-  Léo: season(1010, 380, [24, 41, 4.1, 2], 19),
-  Noé: season(1080, 260, [22, 40, 4.3, -1], 20),
-  Inès: season(900, 210, [18, 36, 4.5, 1], 21),
+  'Léo Nexus': season(1010, 380, [24, 41, 4.1, 2], 19),
+  Kaelvyr: season(1080, 260, [22, 40, 4.3, -1], 20),
+  Soraline: season(900, 210, [18, 36, 4.5, 1], 21),
 }
 const DROP = 600
 
@@ -173,7 +175,7 @@ export async function addTftGames(
     const gamesBy = (name: string) =>
       played.find((one) => one.name === name)?.games ?? []
     if (all === CURRENT) {
-      share(gamesBy('Léo'), gamesBy('Mira'), 3)
+      share(gamesBy('Léo Nexus'), gamesBy('Nyxelle'), 3)
     }
     for (const { name, start, games } of played) {
       const accountId = accountOf(name)
