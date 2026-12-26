@@ -5,15 +5,16 @@ import {
   Outlet,
   useLocation,
 } from '@tanstack/react-router'
-import { ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Globe } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import type { ReactNode } from 'react'
 
 import { Button } from '../button'
+import { cn } from '../cn'
 import { Avatar } from '../data'
 import { Toaster } from '../feedback'
 import { menuLink, navLink, SiteHeader } from '../layout'
-import { api, type Me, useMe } from './api'
+import { api, LANGUAGES, type Locale, type Me, useMe } from './api'
 import { useLanguage } from './language'
 
 export interface SiteLink {
@@ -29,22 +30,42 @@ const useSignOut = () =>
     onSuccess: () => location.assign('/'),
   })
 
-function LanguageButton({ className }: { className: string }) {
+export const LanguageOptions = () =>
+  Object.entries(LANGUAGES).map(([id, name]) => (
+    <option className="bg-surface text-ink" key={id} lang={id} value={id}>
+      {name}
+    </option>
+  ))
+
+function LanguageSelect({ className }: { className?: string }) {
   const { t, locale, setLocale } = useLanguage()
   return (
-    <button
-      className={className}
-      lang={locale === 'fr' ? 'en' : 'fr'}
-      onClick={() => setLocale(locale === 'fr' ? 'en' : 'fr')}
-      type="button"
+    <span
+      className={cn(
+        'relative inline-flex items-center text-muted hover:text-ink',
+        className,
+      )}
     >
-      {t.otherLanguage}
-    </button>
+      <Globe aria-hidden className="pointer-events-none absolute" size={18} />
+      <select
+        aria-label={t.nav.language}
+        className="min-h-11 cursor-pointer appearance-none border-0 bg-transparent pr-6 pl-[26px] font-semibold text-inherit"
+        onChange={(event) => setLocale(event.target.value as Locale)}
+        value={locale}
+      >
+        <LanguageOptions />
+      </select>
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute right-0"
+        size={16}
+      />
+    </span>
   )
 }
 
 const row =
-  'flex min-h-12 w-full items-center justify-between border-0 border-line border-t-2 bg-transparent px-4 text-left font-semibold text-ink text-nav no-underline outline-none data-highlighted:bg-raised'
+  'flex min-h-12 w-full cursor-pointer items-center justify-between border-0 border-line border-t-2 bg-transparent px-4 text-left font-semibold text-ink text-nav no-underline outline-none hover:bg-raised data-highlighted:bg-raised'
 
 function AccountMenu({ me, links }: { me: Me; links: SiteLink[] }) {
   const { t, locale, setLocale } = useLanguage()
@@ -74,13 +95,39 @@ function AccountMenu({ me, links }: { me: Me; links: SiteLink[] }) {
               </Link>
             </DropdownMenu.Item>
           ))}
-          <DropdownMenu.Item
-            className={row}
-            onSelect={() => setLocale(locale === 'fr' ? 'en' : 'fr')}
-          >
-            {t.nav.language}
-            <span className="text-muted">{t.languageName}</span>
-          </DropdownMenu.Item>
+          <DropdownMenu.Sub>
+            <DropdownMenu.SubTrigger
+              className={cn(row, 'data-[state=open]:bg-raised')}
+            >
+              {t.nav.language}
+              <span className="flex items-center gap-1 text-muted">
+                {LANGUAGES[locale]}
+                <ChevronRight aria-hidden size={16} />
+              </span>
+            </DropdownMenu.SubTrigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.SubContent className="z-40 w-[200px] border-2 border-line border-t-0 bg-surface">
+                <DropdownMenu.RadioGroup
+                  onValueChange={(value) => setLocale(value as Locale)}
+                  value={locale}
+                >
+                  {Object.entries(LANGUAGES).map(([id, name]) => (
+                    <DropdownMenu.RadioItem
+                      className={row}
+                      key={id}
+                      lang={id}
+                      value={id}
+                    >
+                      {name}
+                      <DropdownMenu.ItemIndicator>
+                        <Check aria-hidden size={18} />
+                      </DropdownMenu.ItemIndicator>
+                    </DropdownMenu.RadioItem>
+                  ))}
+                </DropdownMenu.RadioGroup>
+              </DropdownMenu.SubContent>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Sub>
           <DropdownMenu.Item className={row} onSelect={() => signOut.mutate()}>
             {t.nav.signOut}
           </DropdownMenu.Item>
@@ -97,7 +144,12 @@ function MobileMenu({ me, links }: { me: Me | null; links: SiteLink[] }) {
     <div className="flex flex-col gap-7 px-5 pt-3 pb-8">
       <nav className="flex flex-col border-line border-b-2">
         {links.map(({ label, ...link }) => (
-          <Link className={menuLink} key={label} {...link}>
+          <Link
+            activeOptions={{ exact: link.to === '/', includeHash: true }}
+            className={menuLink}
+            key={label}
+            {...link}
+          >
             {label}
           </Link>
         ))}
@@ -111,7 +163,9 @@ function MobileMenu({ me, links }: { me: Me | null; links: SiteLink[] }) {
           <Link className={row} to="/compte">
             {t.nav.account}
           </Link>
-          <LanguageButton className={row} />
+          <div className="border-line border-t-2 px-4">
+            <LanguageSelect />
+          </div>
           <button
             className={row}
             onClick={() => signOut.mutate()}
@@ -125,7 +179,7 @@ function MobileMenu({ me, links }: { me: Me | null; links: SiteLink[] }) {
           <Button asChild block>
             <Link to="/connexion">{t.nav.signIn}</Link>
           </Button>
-          <LanguageButton className="min-h-11 self-start border-0 bg-transparent font-semibold text-muted underline" />
+          <LanguageSelect className="self-start" />
         </>
       )}
     </div>
@@ -149,7 +203,7 @@ function Footer() {
         <Link className={link} to="/confidentialite">
           {t.footer.privacy}
         </Link>
-        <LanguageButton className={link} />
+        <LanguageSelect className="text-sm" />
       </div>
     </footer>
   )
@@ -168,6 +222,8 @@ export function SiteShell({
 }) {
   const { t } = useLanguage()
   const me = useMe()
+  // L'accueil : le tableau de bord une fois connecté, sinon la présentation du site.
+  const all: SiteLink[] = [{ to: '/', label: t.nav.home }, ...links]
   const path = useLocation({ select: (location) => location.pathname })
   return (
     <div className="flex min-h-dvh flex-col">
@@ -177,7 +233,7 @@ export function SiteShell({
             <AccountMenu links={menuOnly} me={me} />
           ) : (
             <div className="flex items-center gap-6">
-              <LanguageButton className="min-h-11 border-0 bg-transparent font-semibold text-muted text-nav underline hover:text-ink" />
+              <LanguageSelect className="text-nav" />
               <Button asChild size="sm" variant="secondary">
                 <Link to="/connexion">{t.nav.signIn}</Link>
               </Button>
@@ -193,7 +249,7 @@ export function SiteShell({
             {logo}
           </Link>
         }
-        menu={<MobileMenu links={[...links, ...menuOnly]} me={me} />}
+        menu={<MobileMenu links={[...all, ...menuOnly]} me={me} />}
         mobileAside={
           !me && (
             <Link
@@ -204,9 +260,9 @@ export function SiteShell({
             </Link>
           )
         }
-        nav={links.map(({ label, ...link }) => (
+        nav={all.map(({ label, ...link }) => (
           <Link
-            activeOptions={{ includeHash: true }}
+            activeOptions={{ exact: link.to === '/', includeHash: true }}
             className={navLink}
             key={label}
             {...link}

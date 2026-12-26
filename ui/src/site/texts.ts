@@ -3,8 +3,6 @@ export const fr = (site: string) => ({
   site,
   summary: 'Sommaire',
   justNow: 'À l’instant',
-  languageName: 'Français',
-  otherLanguage: 'English',
   cancel: 'Annuler',
   continue: 'Continuer',
   retry: 'Réessayer',
@@ -36,6 +34,7 @@ export const fr = (site: string) => ({
     signOut: 'Se déconnecter',
     account: 'Mon compte',
     language: 'Langue',
+    home: 'Accueil',
   },
   footer: {
     short: `${site} n’est pas approuvé par Riot Games.`,
@@ -155,8 +154,6 @@ export const en = (site: string): Base => ({
   site,
   summary: 'Contents',
   justNow: 'Just now',
-  languageName: 'English',
-  otherLanguage: 'Français',
   cancel: 'Cancel',
   continue: 'Continue',
   retry: 'Try again',
@@ -188,6 +185,7 @@ export const en = (site: string): Base => ({
     signOut: 'Sign out',
     account: 'My account',
     language: 'Language',
+    home: 'Home',
   },
   footer: {
     short: `${site} isn’t endorsed by Riot Games.`,

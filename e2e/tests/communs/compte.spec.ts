@@ -79,7 +79,7 @@ test('changer de pseudo et de langue', async ({ player }) => {
   const name = unique('Neuf')
   await page.goto('/compte')
   await page.getByLabel('Pseudo').fill(name)
-  await page.getByLabel('Langue').selectOption('en')
+  await page.getByRole('main').getByLabel('Langue').selectOption('en')
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(
     page.getByRole('heading', { name: 'My account', exact: true }),

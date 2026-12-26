@@ -11,7 +11,7 @@ test('accueil, textes et page perdue, en français et en anglais', async ({
   await expect(page).toHaveURL('/cgu')
   await footer.getByRole('link', { name: 'Confidentialité' }).click()
   await expect(page).toHaveURL('/confidentialite')
-  await footer.getByRole('button', { name: 'English' }).click()
+  await footer.getByLabel('Langue').selectOption('English')
   await expect(footer.getByRole('link', { name: 'Terms' })).toBeVisible()
   await page.reload()
   await expect(footer.getByRole('link', { name: 'Terms' })).toBeVisible()
@@ -36,5 +36,43 @@ test('aucune page ne déborde en largeur, même avec un pseudo très large', asy
   ]
   for (const [one, path] of checks) {
     await expectFits(one, path)
+  }
+})
+
+test('le menu mène à l’accueil, change la langue et réagit au survol', async ({
+  player,
+  isMobile,
+}) => {
+  const { page } = await player('Menu')
+  await page.goto('/compte')
+  const open = async (name: string) => {
+    await page.getByRole('button', { name }).click()
+    return isMobile ? page.getByRole('dialog') : page.getByRole('menu').first()
+  }
+  const account = isMobile ? 'Ouvrir le menu' : 'Menu'
+  const menu = await open(account)
+  // Un téléphone n'a pas de survol.
+  for (const name of isMobile
+    ? []
+    : ['Mon compte', 'Langue', 'Se déconnecter']) {
+    const entry = menu.getByRole('menuitem').filter({ hasText: name })
+    await entry.hover()
+    await expect(entry).toHaveCSS('background-color', 'rgb(58, 49, 86)')
+    await expect(entry).toHaveCSS('cursor', 'pointer')
+  }
+  if (isMobile) {
+    await menu.getByLabel('Langue').selectOption('English')
+  } else {
+    await menu.getByRole('menuitem', { name: /Langue/ }).click()
+    await page.getByRole('menuitemradio', { name: 'English' }).click()
+    await page.keyboard.press('Escape')
+  }
+  const nav = isMobile ? menu : page.getByRole('banner')
+  const home = nav.getByRole('link', { name: 'Home', exact: true })
+  await expect(home).not.toHaveAttribute('aria-current', 'page')
+  await home.click()
+  await expect(page).toHaveURL('/')
+  if (!isMobile) {
+    await expect(home).toHaveAttribute('aria-current', 'page')
   }
 })

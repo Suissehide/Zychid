@@ -24,21 +24,21 @@ import { Loading, Problem } from './problems'
 import { AccountRow } from './riot-account'
 
 const REGIONS = [
-  ['euw1', 'Europe de l’Ouest', 'Europe West'],
-  ['eun1', 'Europe du Nord et de l’Est', 'Europe Nordic & East'],
-  ['tr1', 'Turquie', 'Türkiye'],
-  ['ru', 'Russie', 'Russia'],
-  ['me1', 'Moyen-Orient', 'Middle East'],
-  ['na1', 'Amérique du Nord', 'North America'],
-  ['br1', 'Brésil', 'Brazil'],
-  ['la1', 'Amérique latine Nord', 'Latin America North'],
-  ['la2', 'Amérique latine Sud', 'Latin America South'],
-  ['kr', 'Corée', 'Korea'],
-  ['jp1', 'Japon', 'Japan'],
-  ['oc1', 'Océanie', 'Oceania'],
-  ['sg2', 'Asie du Sud-Est', 'Southeast Asia'],
-  ['tw2', 'Taïwan', 'Taiwan'],
-  ['vn2', 'Vietnam', 'Vietnam'],
+  ['euw1', { fr: 'Europe de l’Ouest', en: 'Europe West' }],
+  ['eun1', { fr: 'Europe du Nord et de l’Est', en: 'Europe Nordic & East' }],
+  ['tr1', { fr: 'Turquie', en: 'Türkiye' }],
+  ['ru', { fr: 'Russie', en: 'Russia' }],
+  ['me1', { fr: 'Moyen-Orient', en: 'Middle East' }],
+  ['na1', { fr: 'Amérique du Nord', en: 'North America' }],
+  ['br1', { fr: 'Brésil', en: 'Brazil' }],
+  ['la1', { fr: 'Amérique latine Nord', en: 'Latin America North' }],
+  ['la2', { fr: 'Amérique latine Sud', en: 'Latin America South' }],
+  ['kr', { fr: 'Corée', en: 'Korea' }],
+  ['jp1', { fr: 'Japon', en: 'Japan' }],
+  ['oc1', { fr: 'Océanie', en: 'Oceania' }],
+  ['sg2', { fr: 'Asie du Sud-Est', en: 'Southeast Asia' }],
+  ['tw2', { fr: 'Taïwan', en: 'Taiwan' }],
+  ['vn2', { fr: 'Vietnam', en: 'Vietnam' }],
 ] as const
 
 type Linked = Omit<RiotAccount, 'activeRuns'>
@@ -207,9 +207,9 @@ function AskId({ onClaim }: { onClaim: (claim: Claim) => void }) {
         onChange={(event) => setRegion(event.target.value)}
         value={region}
       >
-        {REGIONS.map(([id, fr, en]) => (
+        {REGIONS.map(([id, names]) => (
           <option key={id} value={id}>
-            {locale === 'fr' ? fr : en}
+            {names[locale]}
           </option>
         ))}
       </SelectField>

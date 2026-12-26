@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
+import { Locale } from '../../../generated/client'
 import { handOver } from '../../domain/elorace/challenges'
 import { Refusal } from '../../domain/errors'
 import { leaveGroup } from '../../domain/groups/groups'
@@ -13,7 +14,7 @@ const meSchema = z.object({
   id: z.string(),
   displayName: z.string(),
   avatarUrl: z.string().nullable(),
-  locale: z.enum(['fr', 'en']),
+  locale: z.enum(Locale),
   providers: z.array(z.enum(PROVIDERS)),
 })
 
@@ -36,7 +37,7 @@ export const meRoutes =
           body: z
             .object({
               displayName: z.string().trim().min(1).max(16),
-              locale: z.enum(['fr', 'en']),
+              locale: z.enum(Locale),
             })
             .partial(),
           response: { 200: meSchema },

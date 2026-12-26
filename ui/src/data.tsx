@@ -190,123 +190,38 @@ export function Gauge({
   )
 }
 
-const CRESTS: Record<string, [string, string, string, string]> = {
-  IRON: [
-    'M24 7 9 7 9 31 24 42z',
-    '#B7B2C2',
-    'M24 7 39 7 39 31 24 42z',
-    '#837E90',
-  ],
-  BRONZE: [
-    'M24 5 13 5 6 12 10 33 24 44z',
-    '#E8B08A',
-    'M24 5 35 5 42 12 38 33 24 44z',
-    '#B4764D',
-  ],
-  SILVER: [
-    'M24 3 18 9 5 8 8 31 24 45z',
-    '#E4E9EE',
-    'M24 3 30 9 43 8 40 31 24 45z',
-    '#98A3AE',
-  ],
-  GOLD: [
-    'M24 1 18 9 11 3 5 12 9 32 24 46z',
-    '#FFDE94',
-    'M24 1 30 9 37 3 43 12 39 32 24 46z',
-    '#C9973F',
-  ],
-  PLATINUM: [
-    'M24 1 16 10 2 13 8 22 7 33 24 47z',
-    '#A5EFE6',
-    'M24 1 32 10 46 13 40 22 41 33 24 47z',
-    '#45ABA1',
-  ],
-  EMERALD: [
-    'M24 1 15 8 6 8 6 17 1 24 6 31 10 38 24 47z',
-    '#8BEFB4',
-    'M24 1 33 8 42 8 42 17 47 24 42 31 38 38 24 47z',
-    '#2FA765',
-  ],
-  DIAMOND: [
-    'M24 0 17 11 1 6 6 20 2 30 13 36 24 48z',
-    '#D3DCFF',
-    'M24 0 31 11 47 6 42 20 46 30 35 36 24 48z',
-    '#7F95F0',
-  ],
-  MASTER: [
-    'M24 2 18 13 1 1 5 17 1 25 8 29 8 37 24 47z',
-    '#E6C6FF',
-    'M24 2 30 13 47 1 43 17 47 25 40 29 40 37 24 47z',
-    '#A866E8',
-  ],
-  GRANDMASTER: [
-    'M24 0 19 11 9 0 8 11 0 9 4 22 1 33 10 33 12 41 24 48z',
-    '#FFBDB2',
-    'M24 0 29 11 39 0 40 11 48 9 44 22 47 33 38 33 36 41 24 48z',
-    '#E05E4C',
-  ],
-  CHALLENGER: [
-    'M24 0 20 9 13 0 11 9 1 4 4 15 0 22 5 27 3 37 13 36 17 44 24 48z',
-    '#FFFFFF',
-    'M24 0 28 9 35 0 37 9 47 4 44 15 48 22 43 27 45 37 35 36 31 44 24 48z',
-    '#B9B2DB',
-  ],
-}
-
-const CHEVRONS: Record<string, number[]> = {
-  I: [22.2],
-  II: [19.5, 24.9],
-  III: [16.8, 22.2, 27.6],
-  IV: [15.1, 19.8, 24.5, 29.2],
-}
-const APEX = new Set(['MASTER', 'GRANDMASTER', 'CHALLENGER'])
+/** Emblèmes officiels, tirés du portail Riot (ranked-emblems-latest.zip) et recadrés. */
+const EMBLEMS = import.meta.glob<string>('./ranks/*.webp', {
+  eager: true,
+  import: 'default',
+})
 
 export function RankCrest({
   tier,
-  division,
-  size = 28,
+  size = 40,
 }: {
   tier: string | null
-  division: string | null
   size?: number
 }) {
-  const crest = tier ? CRESTS[tier] : undefined
-  return (
-    <svg aria-hidden="true" height={size} viewBox="0 0 48 48" width={size}>
-      {crest ? (
-        <>
-          <path d={crest[0]} fill={crest[1]} />
-          <path d={crest[2]} fill={crest[3]} />
-          <path d="M24 11 35 15 33 31 24 38 15 31 13 15z" fill="#14111F" />
-          {APEX.has(tier ?? '') ? (
-            <>
-              <path d="M24 16 30 24 24 33 18 24z" fill={crest[1]} />
-              <path d="M24 16 30 24 24 33z" fill={crest[3]} />
-            </>
-          ) : (
-            CHEVRONS[division ?? '']?.map((y) => (
-              <path
-                d={`M18.5 ${y}l5.5 3.4 5.5-3.4`}
-                fill="none"
-                key={y}
-                stroke={crest[1]}
-                strokeWidth="2.8"
-              />
-            ))
-          )}
-        </>
-      ) : (
-        <>
-          <path
-            d="M24 5 39 9 38 32 24 43 10 32 9 9z"
-            fill="none"
-            stroke="#B3AACB"
-            strokeDasharray="5 4"
-            strokeWidth="2.5"
-          />
-          <path d="M18 24h12" stroke="#B3AACB" strokeWidth="3" />
-        </>
-      )}
+  const emblem = tier && EMBLEMS[`./ranks/${tier.toLowerCase()}.webp`]
+  return emblem ? (
+    <img alt="" className="shrink-0" height={size} src={emblem} width={size} />
+  ) : (
+    <svg
+      aria-hidden="true"
+      className="shrink-0 opacity-70"
+      fill="none"
+      height={size}
+      stroke="currentColor"
+      viewBox="-8 -8 64 64"
+      width={size}
+    >
+      <path
+        d="M24 5 39 9 38 32 24 43 10 32 9 9z"
+        strokeDasharray="5 4"
+        strokeWidth="2.5"
+      />
+      <path d="M18 24h12" strokeWidth="3" />
     </svg>
   )
 }
