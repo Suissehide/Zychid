@@ -119,10 +119,10 @@ function TeamRow({
             <span className="flex min-w-0 flex-col">
               <span
                 className={cn(
-                  'truncate lg:font-display lg:text-[34px] lg:uppercase lg:leading-[38px]',
+                  'display truncate lg:text-[34px] lg:leading-[38px]',
                   isCrowded
-                    ? 'font-bold text-nav'
-                    : 'display text-[28px] leading-[30px]',
+                    ? 'text-[24px] leading-[26px]'
+                    : 'text-[28px] leading-[30px]',
                 )}
               >
                 {squad.name}

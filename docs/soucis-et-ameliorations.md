@@ -42,6 +42,8 @@
 | Une saison LoL peut se terminer pendant un défi | Rang remis à zéro | Pas encore géré, Riot ne donne pas la date de fin |
 | Un nouveau set TFT baisse tous les rangs | Courbe et progression faussées | La page le dit et coupe la courbe |
 | Riot ne dit pas quel trait est le principal | Composition devinée | Celui qui réunit le plus d'unités |
+| En rang final, un joueur entre dans la moyenne de son équipe après 5 parties | Celui qui ne joue pas ne pèse pas dans le résultat de son équipe | Nombre de joueurs comptés visible, à revoir après les premiers défis |
+| Une équipe pleine ne reçoit personne | Échanger deux joueurs demande de passer par « Sans équipe » | « Équilibrer » le fait d'un coup |
 | Aucune vraie partie TFT lue pour l'instant | Noms des traits et unités à confirmer | Premier essai avec une clé Riot valable |
 | Un joueur non classé n'a pas de rang de départ | Progression impossible à calculer | Départ fixé à la fin des placements |
 | Riot ne donne pas les LP de chaque partie | Rien d'affiché si deux parties finissent entre deux lectures | Lecture toutes les 5 minutes, LP montrés seulement quand ils sont sûrs |
@@ -72,11 +74,10 @@
 
 ### Elorace
 
-1. Équipes, avec un classement cumulé.
-2. Statut Twitch en direct des participants.
-3. Valorant, après une demande propre à ce jeu.
-4. Défis récurrents, par mois ou par saison.
-5. Alerte à la création si une saison finit pendant le défi : la date serait à saisir à la main.
+1. Statut Twitch en direct des participants.
+2. Valorant, après une demande propre à ce jeu.
+3. Défis récurrents, par mois ou par saison.
+4. Alerte à la création si une saison finit pendant le défi : la date serait à saisir à la main.
 
 ### Commun
 
