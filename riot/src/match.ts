@@ -1,12 +1,36 @@
 import type { Match, Timeline } from './types'
 
+const playerOf = ({ info, metadata }: Match, puuid: string) => {
+  const me = info.participants.find((p) => p.puuid === puuid)
+  if (!me) {
+    throw new Error(`Joueur absent de la partie ${metadata.matchId}`)
+  }
+  return me
+}
+
+/** Le résultat seul, sans le déroulé de la partie. */
+export function readResult(match: Match, puuid: string) {
+  const me = playerOf(match, puuid)
+  return {
+    championId: me.championId,
+    win: me.win,
+    remake: me.gameEndedInEarlySurrender,
+    kills: me.kills,
+    deaths: me.deaths,
+    assists: me.assists,
+    cs: me.totalMinionsKilled + me.neutralMinionsKilled,
+    vision: me.visionScore,
+    teamId: me.teamId,
+    duration: match.info.gameDuration,
+    startedAt: new Date(match.info.gameStartTimestamp),
+    endedAt: new Date(match.info.gameEndTimestamp),
+  }
+}
+
 /** La partie vue par un joueur : son résultat et qui il a tué ou aidé à tuer. */
 export function readGame(match: Match, timeline: Timeline, puuid: string) {
   const { info } = match
-  const me = info.participants.find((p) => p.puuid === puuid)
-  if (!me) {
-    throw new Error(`Joueur absent de la partie ${match.metadata.matchId}`)
-  }
+  const me = playerOf(match, puuid)
   const championOf = new Map(
     info.participants.map((p) => [p.participantId, p.championId]),
   )

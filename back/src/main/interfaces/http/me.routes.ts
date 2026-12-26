@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
+import { handOver } from '../../domain/elorace/challenges'
 import { Refusal } from '../../domain/errors'
 import { leaveGroup } from '../../domain/groups/groups'
 import { PROVIDERS } from '../../infra/oauth/providers'
@@ -86,6 +87,7 @@ export const meRoutes =
       for (const { groupId } of groups) {
         await leaveGroup(prisma, groupId, id)
       }
+      await handOver(prisma, id)
       await prisma.user.delete({ where: { id } })
       dropCookie(reply, request.siteOrigin, SESSION)
       return reply.code(204).send()

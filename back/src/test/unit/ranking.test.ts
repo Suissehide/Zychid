@@ -1,0 +1,255 @@
+import {
+  gains,
+  type Played,
+  pointsOf,
+  type Racer,
+  type Reading,
+  type Rules,
+  standings,
+  withMoves,
+} from '../../main/domain/elorace/ranking'
+
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+
+const rules = (over: Partial<Rules> = {}): Rules => ({
+  startsAt: 0,
+  endsAt: 30 * DAY,
+  maxGames: 100,
+  rankBy: 'final',
+  ...over,
+})
+const read = (
+  at: number,
+  leaguePoints: number | null,
+  division = 'III',
+  tier = 'GOLD',
+): Reading =>
+  leaguePoints === null
+    ? { at, tier: null, division: null, leaguePoints: null }
+    : { at, tier, division, leaguePoints }
+
+let next = 0
+const game = (endedAt: number, win = true, over = {}): Played => ({
+  matchId: `EUW1_${++next}`,
+  championId: 1,
+  win,
+  remake: false,
+  kills: 5,
+  deaths: 2,
+  assists: 7,
+  cs: 200,
+  vision: 20,
+  duration: 1800,
+  teamId: 100,
+  startedAt: endedAt - HOUR / 2,
+  endedAt,
+  ...over,
+})
+const racer = (
+  id: string,
+  readings: Reading[],
+  games: Played[] = [],
+  joinedAt = -DAY,
+): Racer => ({ id, joinedAt, accounts: [{ id: `c-${id}`, readings, games }] })
+
+test('un rang devient un nombre de LP, du Fer au Challenger', () => {
+  expect(pointsOf(read(0, 0, 'IV', 'IRON'))).toBe(0)
+  expect(pointsOf(read(0, 58))).toBe(1358)
+  expect(pointsOf(read(0, 20, 'I', 'MASTER'))).toBe(2820)
+  expect(pointsOf(read(0, 900, 'I', 'CHALLENGER'))).toBe(3700)
+  expect(pointsOf(read(0, null))).toBeNull()
+})
+
+describe('classement', () => {
+  const now = 10 * DAY
+
+  test('rang final : le plus haut gagne, peu importe le départ', () => {
+    const rows = standings(
+      rules(),
+      [
+        racer('leo', [read(1, 0, 'IV'), read(DAY, 90)], [game(DAY - HOUR)]),
+        racer('mira', [read(1, 80, 'II'), read(DAY, 60, 'II')]),
+      ],
+      now,
+    )
+    expect(rows.map((row) => [row.id, row.place, row.gain])).toEqual([
+      ['mira', 1, -20],
+      ['leo', 2, 190],
+    ])
+  })
+
+  test('progression : le plus de LP pris gagne', () => {
+    const rows = standings(
+      rules({ rankBy: 'progress' }),
+      [
+        racer('mira', [read(1, 80, 'II'), read(DAY, 90, 'II')]),
+        racer('leo', [read(1, 0, 'IV'), read(DAY, 90)]),
+      ],
+      now,
+    )
+    expect(rows.map((row) => row.id)).toEqual(['leo', 'mira'])
+  })
+
+  test('à égalité, le winrate tranche, sinon ils partagent la place', () => {
+    const level = [read(1, 50)]
+    const rows = standings(
+      rules(),
+      [
+        racer('noe', level, [game(HOUR), game(2 * HOUR, false)]),
+        racer('ines', level, [game(HOUR)]),
+        racer('tom', level, [game(HOUR), game(2 * HOUR, false)]),
+        racer('max', [read(1, 10)]),
+      ],
+      now,
+    )
+    expect(rows.map((row) => [row.id, row.place])).toEqual([
+      ['ines', 1],
+      ['noe', 2],
+      ['tom', 2],
+      ['max', 4],
+    ])
+  })
+
+  test('un joueur non classé attend en bas, puis part de son premier rang', () => {
+    const [ranked, waiting] = standings(
+      rules(),
+      [
+        racer('eliott', [read(1, null)], [game(HOUR)]),
+        racer('leo', [read(1, 10)]),
+      ],
+      now,
+    )
+    expect(ranked?.id).toBe('leo')
+    expect(waiting).toMatchObject({ place: null, gain: null, wins: 1 })
+    const [placed] = standings(
+      rules(),
+      [racer('eliott', [read(1, null), read(DAY, 40), read(2 * DAY, 60)])],
+      now,
+    )
+    expect(placed).toMatchObject({ place: 1, gain: 20 })
+  })
+
+  test('au maximum de parties, le rang et le bilan sont bloqués', () => {
+    const [row] = standings(
+      rules({ maxGames: 2 }),
+      [
+        racer(
+          'noe',
+          [read(1, 0), read(3 * HOUR, 20), read(5 * HOUR, 40), read(DAY, 90)],
+          [game(2 * HOUR), game(4 * HOUR), game(10 * HOUR)],
+        ),
+      ],
+      now,
+    )
+    expect(row).toMatchObject({ isFull: true, wins: 2, gain: 40 })
+    expect(row?.rank?.leaguePoints).toBe(40)
+  })
+
+  test('après la fin, plus rien ne bouge', () => {
+    const end = 5 * DAY
+    const one = racer(
+      'leo',
+      [read(1, 0), read(DAY, 20), read(end + HOUR, 45), read(end + DAY, 90)],
+      // La première finit juste avant la fin et n'est lue qu'après.
+      [game(end - 60_000), game(end + 5 * HOUR)],
+    )
+    const [row] = standings(rules({ endsAt: end }), [one], now)
+    expect(row).toMatchObject({ wins: 1, gain: 45 })
+    const idle = racer('mira', [read(1, 0), read(DAY, 20), read(end + 1, 0)])
+    expect(standings(rules({ endsAt: end }), [idle], now)[0]?.gain).toBe(20)
+  })
+
+  test('les parties d’avant le départ ou d’avant l’arrivée ne comptent pas', () => {
+    const before = [game(-HOUR), game(HOUR / 4), game(2 * DAY)]
+    const [row] = standings(
+      rules(),
+      [racer('leo', [read(-DAY, 0), read(1, 30), read(3 * DAY, 50)], before)],
+      now,
+    )
+    expect(row).toMatchObject({ wins: 1, gain: 20 })
+    const late = racer('max', [read(DAY, 10)], [game(HOUR)], DAY)
+    expect(standings(rules(), [late], now)[0]?.wins).toBe(0)
+  })
+
+  test('sans lecture au départ, le rang de l’inscription sert de départ', () => {
+    const [row] = standings(
+      rules(),
+      [racer('leo', [read(-DAY, 10), read(2 * DAY, 70)], [game(DAY)])],
+      now,
+    )
+    expect(row?.gain).toBe(60)
+  })
+
+  test('avec deux comptes, le meilleur compte et le maximum est commun', () => {
+    const [row] = standings(
+      rules({ maxGames: 3 }),
+      [
+        {
+          id: 'leo',
+          joinedAt: -1,
+          accounts: [
+            { id: 'a', readings: [read(1, 10)], games: [game(HOUR)] },
+            {
+              id: 'b',
+              readings: [read(1, 10, 'I')],
+              games: [game(2 * HOUR), game(3 * HOUR, false), game(4 * HOUR)],
+            },
+          ],
+        },
+      ],
+      now,
+    )
+    expect(row).toMatchObject({ accountId: 'b', wins: 2, losses: 1 })
+  })
+
+  test('les remakes ne comptent pas et la série suit les dernières parties', () => {
+    const [row] = standings(
+      rules(),
+      [
+        racer(
+          'leo',
+          [read(1, 10)],
+          [
+            game(HOUR, false),
+            game(2 * HOUR),
+            game(3 * HOUR),
+            game(4 * HOUR, false, { remake: true }),
+          ],
+        ),
+      ],
+      now,
+    )
+    expect(row).toMatchObject({ wins: 2, losses: 1, streak: 2 })
+  })
+
+  test('garde le plus haut rang atteint', () => {
+    const [row] = standings(
+      rules(),
+      [racer('leo', [read(1, 10), read(DAY, 90), read(2 * DAY, 30)])],
+      now,
+    )
+    expect(row?.best?.leaguePoints).toBe(90)
+  })
+
+  test('dit qui a gagné ou perdu une place depuis la veille', () => {
+    const racers = [
+      racer('leo', [read(1, 10), read(now - HOUR, 60)]),
+      racer('mira', [read(1, 40)]),
+    ]
+    const moves = withMoves(rules(), racers, now).map((r) => [r.id, r.move])
+    expect(moves).toEqual([
+      ['leo', 1],
+      ['mira', -1],
+    ])
+  })
+})
+
+test('les LP d’une partie ne sont connus que si elle est seule entre deux lectures', () => {
+  const alone = game(HOUR)
+  const twins = [game(3 * HOUR), game(4 * HOUR)]
+  const readings = [read(1, 0), read(2 * HOUR, 21), read(5 * HOUR, 50)]
+  const found = gains(readings, [alone, ...twins])
+  expect(found.get(alone.matchId)).toBe(21)
+  expect(found.size).toBe(1)
+})

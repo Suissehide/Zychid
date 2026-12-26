@@ -18,6 +18,7 @@ const envSchema = z.object({
   OPEN_SIGNUP: z.stringbool().default(false),
   DEV_LOGIN: z.stringbool().default(false),
   RIOT_KEY_NUZLOL: z.string().default(''),
+  RIOT_KEY_ELORACE: z.string().default(''),
 })
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -34,6 +35,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     openSignup: parsed.OPEN_SIGNUP,
     devLogin: parsed.DEV_LOGIN,
     riotKey: parsed.RIOT_KEY_NUZLOL,
+    riotKeyElorace: parsed.RIOT_KEY_ELORACE,
     providers: {
       discord: provider(env, 'DISCORD'),
       google: provider(env, 'GOOGLE'),

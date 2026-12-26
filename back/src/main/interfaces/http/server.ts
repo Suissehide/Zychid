@@ -13,6 +13,7 @@ import { Refusal } from '../../domain/errors'
 import type { OAuthClients } from '../../infra/oauth/providers'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { authRoutes } from './auth.routes'
+import { challengeRoutes, publicChallengeRoutes } from './challenge.routes'
 import { groupRoutes } from './group.routes'
 import { meRoutes } from './me.routes'
 import { publicRoutes } from './public.routes'
@@ -25,8 +26,9 @@ export interface Deps {
   prisma: PrismaClient
   oauth: OAuthClients
   champions: Champions
-  /** Absent sans clé d'API. */
+  /** Absents sans clé d'API. */
   riot?: RiotClient
+  riotElorace?: RiotClient
 }
 
 declare module 'fastify' {
@@ -92,12 +94,14 @@ export async function buildServer(
       })
       await api.register(authRoutes(deps))
       await api.register(publicRoutes(deps))
+      await api.register(publicChallengeRoutes(deps))
       await api.register(async (signedIn) => {
         requireSession(signedIn, prisma)
         await signedIn.register(meRoutes(deps))
         await signedIn.register(riotRoutes(deps))
         await signedIn.register(runRoutes(deps))
         await signedIn.register(groupRoutes(deps))
+        await signedIn.register(challengeRoutes(deps))
       })
     },
     { prefix: '/api' },

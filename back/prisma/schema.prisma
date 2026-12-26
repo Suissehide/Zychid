@@ -18,18 +18,21 @@ enum Locale {
 }
 
 model User {
-  id          String     @id @default(uuid())
-  displayName String
-  avatarUrl   String?
-  locale      Locale     @default(fr)
-  createdAt   DateTime   @default(now())
-  identities  Identity[]
-  sessions    Session[]
-  accounts    RiotAccount[]
-  claim       RiotClaim?
-  runs        Run[]
-  memberships GroupMember[]
-  ownedGroups Group[]
+  id              String        @id @default(uuid())
+  displayName     String
+  avatarUrl       String?
+  locale          Locale        @default(fr)
+  createdAt       DateTime      @default(now())
+  identities      Identity[]
+  sessions        Session[]
+  accounts        RiotAccount[]
+  claim           RiotClaim?
+  runs            Run[]
+  memberships     GroupMember[]
+  ownedGroups     Group[]
+  ownedChallenges Challenge[]
+  participations  Participant[]
+  favourites      Favourite[]
 }
 
 model Identity {
@@ -62,18 +65,23 @@ model Invite {
 
 /// Compte Riot vérifié : un seul propriétaire à la fois.
 model RiotAccount {
-  id            String       @id @default(uuid())
+  id           String             @id @default(uuid())
   /// Chiffré par Riot pour chaque clé d'API : relu si la clé change.
-  puuid         String       @unique
-  gameName      String
-  tagLine       String
-  region        String
-  tier          String?
-  division      String?
-  leaguePoints  Int?
-  userId        String
-  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  runs          RunAccount[]
+  puuid        String             @unique
+  /// Le même compte, vu par la clé d'Elorace.
+  puuidElorace String?            @unique
+  gameName     String
+  tagLine      String
+  region       String
+  tier         String?
+  division     String?
+  leaguePoints Int?
+  userId       String
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  runs         RunAccount[]
+  challenges   ChallengeAccount[]
+  rankedGames  RankedGame[]
+  rankReadings RankReading[]
 
   @@index([userId])
 }
@@ -183,4 +191,103 @@ model RunGame {
 
   @@id([runId, matchId])
   @@index([runId, endedAt])
+}
+
+/// Partie classée d'un compte, lue pour Elorace et partagée entre ses défis.
+model RankedGame {
+  accountId  String
+  matchId    String
+  account    RiotAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  championId Int
+  win        Boolean
+  remake     Boolean
+  kills      Int
+  deaths     Int
+  assists    Int
+  cs         Int
+  vision     Int
+  duration   Int
+  teamId     Int
+  startedAt  DateTime
+  endedAt    DateTime
+
+  @@id([accountId, matchId])
+  @@index([accountId, endedAt])
+}
+
+/// Rang d'un compte à un moment donné : Riot ne donne que le rang actuel.
+model RankReading {
+  accountId    String
+  at           DateTime
+  account      RiotAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// Vide tant que le compte n'est pas classé.
+  tier         String?
+  division     String?
+  leaguePoints Int?
+
+  @@id([accountId, at])
+}
+
+enum RankBy {
+  final
+  progress
+}
+
+model Challenge {
+  id              String        @id @default(uuid())
+  name            String
+  startsAt        DateTime
+  endsAt          DateTime
+  maxGames        Int
+  rankBy          RankBy
+  isPublic        Boolean
+  inviteCode      String        @unique
+  inviteExpiresAt DateTime
+  ownerId         String
+  owner           User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Dernière lecture réussie chez Riot, puis dernier essai.
+  readAt          DateTime?
+  triedAt         DateTime?
+  readFailed      Boolean       @default(false)
+  /// Dernière lecture faite après la fin : plus rien ne bouge.
+  closedAt        DateTime?
+  participants    Participant[]
+  favourites      Favourite[]
+
+  @@index([ownerId])
+  @@index([closedAt])
+}
+
+model Participant {
+  challengeId String
+  userId      String
+  challenge   Challenge          @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt    DateTime           @default(now())
+  accounts    ChallengeAccount[]
+  /// Comptes, parties et rangs copiés à la fin : retirer un compte ne change pas un défi terminé.
+  record      Json?
+
+  @@id([challengeId, userId])
+  @@index([userId])
+}
+
+model ChallengeAccount {
+  challengeId String
+  accountId   String
+  userId      String
+  participant Participant @relation(fields: [challengeId, userId], references: [challengeId, userId], onDelete: Cascade)
+  account     RiotAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([challengeId, accountId])
+  @@index([accountId])
+}
+
+model Favourite {
+  userId      String
+  challengeId String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, challengeId])
 }

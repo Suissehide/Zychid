@@ -1,5 +1,5 @@
 import { createRiotClient, RiotError } from '@zychid/riot/client'
-import { readGame } from '@zychid/riot/match'
+import { readGame, readResult } from '@zychid/riot/match'
 import type { Match } from '@zychid/riot/types'
 
 const person = (participantId: number, championId: number, over = {}) => ({
@@ -12,6 +12,8 @@ const person = (participantId: number, championId: number, over = {}) => ({
   assists: 1,
   totalMinionsKilled: 150,
   neutralMinionsKilled: 20,
+  visionScore: 18,
+  teamId: 100,
   gameEndedInEarlySurrender: false,
   ...over,
 })
@@ -54,6 +56,17 @@ test('distingue les champions tués, ceux aidés à tuer et ceux qui l’ont tu�
     killedBy: [80, 80],
     cs: 170,
     startedAt: 0,
+  })
+})
+
+test('lit le résultat seul, avec la vision et l’équipe', () => {
+  expect(readResult(match, 'p1')).toMatchObject({
+    championId: 10,
+    kills: 1,
+    cs: 170,
+    vision: 18,
+    teamId: 100,
+    endedAt: new Date(60_000),
   })
 })
 

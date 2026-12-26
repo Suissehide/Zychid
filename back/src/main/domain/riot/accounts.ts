@@ -108,8 +108,11 @@ export async function verifyClaim(
   const account = await prisma.$transaction(async (tx) => {
     const previous = await tx.riotAccount.findUnique({ where: { puuid } })
     if (previous && previous.userId !== userId) {
-      // Le compte change de joueur : il ne nourrit plus les runs de l'ancien.
+      // Le compte change de joueur : il ne nourrit plus les runs ni les défis de l'ancien.
       await tx.runAccount.deleteMany({ where: { accountId: previous.id } })
+      await tx.challengeAccount.deleteMany({
+        where: { accountId: previous.id },
+      })
     }
     await tx.riotClaim.delete({ where: { userId } })
     return tx.riotAccount.upsert({
@@ -122,22 +125,30 @@ export async function verifyClaim(
   return refreshRank(prisma, riot, account).catch(() => account)
 }
 
-export async function refreshRank(
+/** Rang SoloQ actuel, vide si le compte n'est pas classé. */
+export async function readRank(
+  riot: RiotClient,
+  region: Region,
+  puuid: string,
+) {
+  const leagues = await riot.leagues(region, puuid)
+  const solo = leagues.find((l) => l.queueType === 'RANKED_SOLO_5x5')
+  return {
+    tier: solo?.tier ?? null,
+    division: solo?.rank ?? null,
+    leaguePoints: solo?.leaguePoints ?? null,
+  }
+}
+
+export const refreshRank = async (
   prisma: PrismaClient,
   riot: RiotClient,
   account: { id: string; puuid: string; region: string },
-) {
-  const leagues = await riot.leagues(account.region as Region, account.puuid)
-  const solo = leagues.find((l) => l.queueType === 'RANKED_SOLO_5x5')
-  return prisma.riotAccount.update({
+) =>
+  prisma.riotAccount.update({
     where: { id: account.id },
-    data: {
-      tier: solo?.tier ?? null,
-      division: solo?.rank ?? null,
-      leaguePoints: solo?.leaguePoints ?? null,
-    },
+    data: await readRank(riot, account.region as Region, account.puuid),
   })
-}
 
 export async function removeAccount(
   prisma: PrismaClient,
@@ -145,12 +156,20 @@ export async function removeAccount(
   id: string,
 ) {
   const { count } = await prisma.riotAccount.deleteMany({
-    where: { id, userId, runs: { none: { run: { endedAt: null } } } },
+    where: {
+      id,
+      userId,
+      runs: { none: { run: { endedAt: null } } },
+      challenges: { none: { participant: { challenge: { closedAt: null } } } },
+    },
   })
   if (count === 0) {
     throw new Refusal(409, 'compte-engage')
   }
 }
+
+/** Riot chiffre le puuid pour chaque clé d'API : une colonne par site. */
+type PuuidField = 'puuid' | 'puuidElorace'
 
 /** Une clé d'API différente change les puuid : on les relit par Riot ID. */
 export async function withFreshPuuid<T>(
@@ -158,31 +177,36 @@ export async function withFreshPuuid<T>(
   riot: RiotClient,
   account: {
     id: string
-    puuid: string
     region: string
     gameName: string
     tagLine: string
-  },
+  } & { [field in PuuidField]?: string | null },
   read: (puuid: string) => Promise<T>,
+  field: PuuidField = 'puuid',
 ): Promise<T> {
-  try {
-    return await read(account.puuid)
-  } catch (error) {
-    if (!(error instanceof RiotError && error.status === 400)) {
-      throw error
+  const known = account[field]
+  let failure: unknown
+  if (known) {
+    try {
+      return await read(known)
+    } catch (error) {
+      if (!(error instanceof RiotError && error.status === 400)) {
+        throw error
+      }
+      failure = error
     }
-    const { puuid } = await riot.account(
-      account.region as Region,
-      account.gameName,
-      account.tagLine,
-    )
-    if (puuid === account.puuid) {
-      throw error
-    }
-    await prisma.riotAccount.update({
-      where: { id: account.id },
-      data: { puuid },
-    })
-    return read(puuid)
   }
+  const { puuid } = await riot.account(
+    account.region as Region,
+    account.gameName,
+    account.tagLine,
+  )
+  if (puuid === known) {
+    throw failure
+  }
+  await prisma.riotAccount.update({
+    where: { id: account.id },
+    data: { [field]: puuid },
+  })
+  return read(puuid)
 }

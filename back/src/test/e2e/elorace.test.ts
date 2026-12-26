@@ -1,0 +1,401 @@
+import { execFileSync } from 'node:child_process'
+import { RiotError } from '@zychid/riot/client'
+
+import { loadConfig } from '../../main/application/config'
+import { syncOpenChallenges } from '../../main/domain/elorace/sync'
+import { openSession } from '../../main/domain/sessions'
+import { createPrisma } from '../../main/infra/orm/prisma'
+import { buildServer } from '../../main/interfaces/http/server'
+
+const databaseUrl =
+  process.env.TEST_DATABASE_URL ??
+  'postgresql://zychid:zychid@127.0.0.1:5471/zychid_test'
+if (!new URL(databaseUrl).pathname.endsWith('_test')) {
+  throw new Error('TEST_DATABASE_URL doit nommer une base en _test')
+}
+
+const SITE = 'https://elorace.test'
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+const prisma = createPrisma(databaseUrl)
+const riot = {
+  account: jest.fn(),
+  summoner: jest.fn(),
+  leagues: jest.fn(),
+  matchIds: jest.fn(),
+  match: jest.fn(),
+  timeline: jest.fn(),
+}
+let app: Awaited<ReturnType<typeof buildServer>>
+
+const player = async (displayName: string) => {
+  const user = await prisma.user.create({
+    data: {
+      displayName,
+      identities: { create: { provider: 'discord', subject: displayName } },
+      accounts: {
+        create: {
+          gameName: displayName,
+          tagLine: 'EUW',
+          region: 'euw1',
+          puuid: `p-${displayName}`,
+        },
+      },
+    },
+    include: { accounts: true },
+  })
+  const token = await openSession(prisma, user.id)
+  const call = async (
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+    url: string,
+    payload?: object,
+  ) => {
+    const response = await app.inject({
+      method,
+      url: `/api${url}`,
+      payload,
+      cookies: { '__Host-zychid-session': token },
+      headers: { host: 'elorace.test', origin: SITE },
+    })
+    return {
+      status: response.statusCode,
+      body: response.body ? response.json() : null,
+    }
+  }
+  return { id: user.id, accountId: user.accounts[0]?.id ?? '', call }
+}
+type Player = Awaited<ReturnType<typeof player>>
+
+const visitor = async (url: string) => {
+  const response = await app.inject({
+    url: `/api${url}`,
+    headers: { host: 'elorace.test' },
+  })
+  return { status: response.statusCode, body: response.json() }
+}
+
+const date = (offset: number) => new Date(Date.now() + offset).toISOString()
+const newChallenge = async (owner: Player, over: object = {}) => {
+  const input = {
+    name: 'Course de janvier',
+    startsAt: date(0),
+    endsAt: date(30 * DAY),
+    maxGames: 100,
+    rankBy: 'final',
+    isPublic: true,
+    accountIds: [owner.accountId],
+    ...over,
+  }
+  const { status, body } = await owner.call('POST', '/challenges', input)
+  const page = body.id
+    ? (await owner.call('GET', `/challenges/${body.id}`)).body
+    : null
+  return { status, body, id: body.id, code: page?.invite.code, input }
+}
+const join = (who: Player, code: string, accountIds = [who.accountId]) =>
+  who.call('POST', `/challenge-invites/${code}/join`, { accountIds })
+
+const rank = (leaguePoints: number, division = 'III') => [
+  { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: division, leaguePoints },
+]
+const serveMatch = (id: string, over = {}, puuid = 'e-leo') => {
+  const start = Date.now() + 1000
+  riot.matchIds.mockResolvedValue([id])
+  riot.match.mockResolvedValue({
+    metadata: { matchId: id },
+    info: {
+      queueId: 420,
+      gameStartTimestamp: start,
+      gameEndTimestamp: start + 1,
+      gameDuration: 1800,
+      participants: [
+        {
+          participantId: 1,
+          puuid,
+          championId: 157,
+          win: true,
+          kills: 9,
+          deaths: 2,
+          assists: 6,
+          totalMinionsKilled: 200,
+          neutralMinionsKilled: 8,
+          visionScore: 21,
+          teamId: 100,
+          gameEndedInEarlySurrender: false,
+          ...over,
+        },
+      ],
+    },
+  })
+}
+/** Recule le défi dans le temps : ses dates, ses inscriptions et ses lectures. */
+const age = async (id: string, ms: number) => {
+  const shift = `${ms / 1000} seconds`
+  await prisma.$executeRaw`UPDATE "Challenge" SET "startsAt" = "startsAt" - ${shift}::interval, "endsAt" = "endsAt" - ${shift}::interval, "triedAt" = NULL WHERE id = ${id}`
+  await prisma.$executeRaw`UPDATE "Participant" SET "joinedAt" = "joinedAt" - ${shift}::interval`
+  await prisma.$executeRaw`UPDATE "RankReading" SET at = at - ${shift}::interval`
+  await prisma.$executeRaw`UPDATE "RankedGame" SET "startedAt" = "startedAt" - ${shift}::interval, "endedAt" = "endedAt" - ${shift}::interval`
+}
+const sync = () => syncOpenChallenges(prisma, riot, () => undefined)
+
+beforeAll(async () => {
+  execFileSync('npx', ['prisma', 'migrate', 'deploy'], {
+    env: { ...process.env, DATABASE_URL: databaseUrl },
+  })
+  app = await buildServer({
+    config: loadConfig({ DATABASE_URL: databaseUrl, SITE_ORIGINS: SITE }),
+    prisma,
+    oauth: {},
+    riotElorace: riot,
+    champions: () => Promise.reject(new Error('inutile ici')),
+  })
+}, 60_000)
+
+beforeEach(async () => {
+  await prisma.$executeRaw`TRUNCATE "User", "Invite" CASCADE`
+  for (const mock of Object.values(riot)) {
+    mock.mockReset()
+  }
+  riot.account.mockImplementation((_, gameName: string) =>
+    Promise.resolve({ puuid: `e-${gameName}`, gameName, tagLine: 'EUW' }),
+  )
+  riot.leagues.mockResolvedValue(rank(10))
+  riot.matchIds.mockResolvedValue([])
+})
+afterAll(async () => {
+  await app.close()
+  await prisma.$disconnect()
+})
+
+describe('créer', () => {
+  test('l’organisateur est inscrit, avec son rang de départ', async () => {
+    const leo = await player('leo')
+    const { status, id } = await newChallenge(leo)
+    expect(status).toBe(201)
+    const { body } = await visitor(`/challenges/${id}`)
+    expect(body).toMatchObject({ isIn: false, isOwner: false, invite: null })
+    expect(body.players).toMatchObject([
+      { id: leo.id, place: 1, start: { tier: 'GOLD', leaguePoints: 10 } },
+    ])
+    // Le puuid propre à la clé d'Elorace ne remplace pas celui de Nuzlol.
+    expect(
+      await prisma.riotAccount.findUnique({ where: { id: leo.accountId } }),
+    ).toMatchObject({ puuid: 'p-leo', puuidElorace: 'e-leo' })
+  })
+
+  test('refuse des dates à l’envers et le compte d’un autre', async () => {
+    const [leo, max] = [await player('leo'), await player('max')]
+    const wrong = await newChallenge(leo, { endsAt: date(-HOUR) })
+    expect(wrong).toMatchObject({ status: 400, body: { error: 'dates' } })
+    const stolen = await newChallenge(leo, { accountIds: [max.accountId] })
+    expect(stolen).toMatchObject({ status: 400, body: { error: 'compte' } })
+  })
+
+  test('une panne de Riot n’empêche pas de créer', async () => {
+    const leo = await player('leo')
+    riot.leagues.mockRejectedValue(new RiotError(503))
+    const { status, id } = await newChallenge(leo)
+    expect(status).toBe(201)
+    const { body } = await leo.call('GET', `/challenges/${id}`)
+    expect(body.players[0].place).toBeNull()
+  })
+})
+
+describe('rejoindre', () => {
+  test('par lien, une seule fois, avec un compte à soi', async () => {
+    const [leo, max] = [await player('leo'), await player('max')]
+    const { id, code } = await newChallenge(leo, { isPublic: false })
+    expect((await visitor(`/challenges/${id}`)).status).toBe(403)
+    expect((await max.call('GET', `/challenges/${id}`)).status).toBe(403)
+    expect((await visitor(`/challenge-invites/${code}`)).body).toMatchObject({
+      name: 'Course de janvier',
+      owner: { displayName: 'leo' },
+      challengeId: null,
+      players: [{ displayName: 'leo' }],
+    })
+    expect((await join(max, code, [leo.accountId])).status).toBe(400)
+    expect((await join(max, code)).body).toEqual({ id })
+    expect((await join(max, code)).status).toBe(200)
+    const { body } = await max.call('GET', `/challenges/${id}`)
+    expect(body.players).toHaveLength(2)
+    expect(body.isIn).toBe(true)
+  })
+
+  test('plus personne n’entre après la fin ou avec un vieux lien', async () => {
+    const [leo, max] = [await player('leo'), await player('max')]
+    const { id, code } = await newChallenge(leo)
+    await leo.call('POST', `/challenges/${id}/invite`)
+    expect((await join(max, code)).status).toBe(410)
+    const { body } = await leo.call('GET', `/challenges/${id}`)
+    await age(id, 31 * DAY)
+    expect(await join(max, body.invite.code)).toMatchObject({
+      status: 410,
+      body: { error: 'defi-fini' },
+    })
+  })
+})
+
+describe('lire les parties', () => {
+  test('une partie est lue une fois, avec les LP pris', async () => {
+    const leo = await player('leo')
+    const { id } = await newChallenge(leo)
+    await age(id, HOUR)
+    serveMatch('EUW1_1')
+    // La partie finit dans une seconde : on la vieillit avec le reste.
+    riot.leagues.mockResolvedValue(rank(32))
+    await leo.call('POST', `/challenges/${id}/refresh`)
+    await prisma.$executeRaw`UPDATE "RankedGame" SET "startedAt" = "startedAt" - interval '10 minutes', "endedAt" = "endedAt" - interval '10 minutes'`
+    const { body } = await leo.call('GET', `/challenges/${id}`)
+    expect(body).toMatchObject({
+      readFailed: false,
+      readAt: expect.any(String),
+    })
+    expect(body.players[0]).toMatchObject({
+      wins: 1,
+      losses: 0,
+      gain: 22,
+      streak: 1,
+      champion: 157,
+      games: [{ matchId: 'EUW1_1', lp: 22, vision: 21, teamId: 100 }],
+    })
+    await leo.call('POST', `/challenges/${id}/refresh`)
+    expect(riot.matchIds).toHaveBeenCalledTimes(1)
+    await prisma.challenge.updateMany({ data: { triedAt: null } })
+    await leo.call('POST', `/challenges/${id}/refresh`)
+    expect(riot.match).toHaveBeenCalledTimes(1)
+    expect(riot.timeline).not.toHaveBeenCalled()
+  })
+
+  test('sans nouvelle partie, le rang est relu une fois par jour', async () => {
+    const leo = await player('leo')
+    const { id } = await newChallenge(leo)
+    await sync()
+    expect(riot.leagues).toHaveBeenCalledTimes(1)
+    await age(id, 25 * HOUR)
+    await sync()
+    expect(riot.leagues).toHaveBeenCalledTimes(2)
+  })
+
+  test('avant le début, rien n’est lu ; au début, le rang de départ', async () => {
+    const leo = await player('leo')
+    const { id } = await newChallenge(leo, { startsAt: date(DAY) })
+    await sync()
+    expect(riot.matchIds).not.toHaveBeenCalled()
+    await age(id, DAY + 60_000)
+    riot.leagues.mockResolvedValue(rank(70))
+    await sync()
+    const { body } = await leo.call('GET', `/challenges/${id}`)
+    expect(body.players[0]).toMatchObject({
+      start: { leaguePoints: 70 },
+      gain: 0,
+    })
+  })
+
+  test('une panne se voit et ne ferme pas le défi', async () => {
+    const leo = await player('leo')
+    const { id } = await newChallenge(leo)
+    await age(id, 30 * DAY + HOUR)
+    riot.matchIds.mockRejectedValue(new RiotError(503))
+    await sync()
+    const { body } = await leo.call('GET', `/challenges/${id}`)
+    expect(body).toMatchObject({ readFailed: true, isClosed: false })
+  })
+
+  test('une fois fermé, retirer son compte ne change pas le classement', async () => {
+    const [leo, max] = [await player('leo'), await player('max')]
+    const { id, code } = await newChallenge(leo)
+    await join(max, code)
+    const remove = () => leo.call('DELETE', `/riot/accounts/${leo.accountId}`)
+    expect((await remove()).status).toBe(409)
+    await age(id, 30 * DAY + HOUR)
+    riot.leagues.mockResolvedValue(rank(90))
+    await sync()
+    const before = await visitor(`/challenges/${id}`)
+    expect(before.body).toMatchObject({ isClosed: true })
+    expect((await remove()).status).toBe(204)
+    expect((await visitor(`/challenges/${id}`)).body).toEqual(before.body)
+    riot.matchIds.mockClear()
+    await sync()
+    expect(riot.matchIds).not.toHaveBeenCalled()
+  })
+})
+
+describe('gérer', () => {
+  test('une fois lancé, seuls le nom, la fin et la visibilité changent', async () => {
+    const leo = await player('leo')
+    const { id } = await newChallenge(leo)
+    const edit = (body: object) => leo.call('PATCH', `/challenges/${id}`, body)
+    expect((await edit({ name: 'Autre', isPublic: false })).status).toBe(204)
+    expect(await edit({ maxGames: 5 })).toMatchObject({
+      status: 409,
+      body: { error: 'defi-lance' },
+    })
+    expect((await edit({ maxGames: 100 })).status).toBe(204)
+    expect((await edit({ endsAt: date(-1) })).status).toBe(400)
+    await age(id, 31 * DAY)
+    expect((await edit({ name: 'Trop tard' })).body.error).toBe('defi-fini')
+  })
+
+  test('avant le début, tout change', async () => {
+    const leo = await player('leo')
+    const { id } = await newChallenge(leo, { startsAt: date(DAY) })
+    const { status } = await leo.call('PATCH', `/challenges/${id}`, {
+      maxGames: 5,
+      rankBy: 'progress',
+    })
+    expect(status).toBe(204)
+  })
+
+  test('seul l’organisateur retire un joueur, et l’ancien lien meurt', async () => {
+    const [leo, max] = [await player('leo'), await player('max')]
+    const { id, code } = await newChallenge(leo)
+    await join(max, code)
+    const kick = (who: Player, target: Player) =>
+      who.call('DELETE', `/challenges/${id}/participants/${target.id}`)
+    expect((await kick(max, leo)).status).toBe(403)
+    expect((await kick(leo, max)).status).toBe(204)
+    expect((await join(max, code)).status).toBe(410)
+    expect((await max.call('DELETE', `/challenges/${id}`)).status).toBe(403)
+    expect((await leo.call('DELETE', `/challenges/${id}`)).status).toBe(204)
+    expect((await visitor(`/challenges/${id}`)).status).toBe(404)
+  })
+
+  test('le défi survit au départ de l’organisateur', async () => {
+    const [leo, max] = [await player('leo'), await player('max')]
+    const { id, code } = await newChallenge(leo)
+    await join(max, code)
+    await leo.call('DELETE', '/me')
+    const { body } = await max.call('GET', `/challenges/${id}`)
+    expect(body).toMatchObject({ isOwner: true })
+    expect(body.players).toHaveLength(1)
+  })
+})
+
+test('mes défis : les miens et mes favoris, avec ma place', async () => {
+  const [leo, max] = [await player('leo'), await player('max')]
+  const mine = await newChallenge(leo)
+  const other = await newChallenge(max)
+  const secret = await newChallenge(max, { isPublic: false })
+  const star = (id: string) => leo.call('PUT', `/challenges/${id}/favourite`)
+  expect((await star(secret.id)).status).toBe(403)
+  expect((await star(other.id)).status).toBe(204)
+  const { body } = await leo.call('GET', '/challenges')
+  expect(body).toHaveLength(2)
+  expect(body.find((one: { id: string }) => one.id === mine.id)).toMatchObject({
+    isIn: true,
+    isFavourite: false,
+    players: [{ place: 1, displayName: 'leo' }],
+  })
+  await leo.call('DELETE', `/challenges/${other.id}/favourite`)
+  expect((await leo.call('GET', '/challenges')).body).toHaveLength(1)
+})
+
+test('le compte engagé annonce son défi', async () => {
+  const leo = await player('leo')
+  const { id } = await newChallenge(leo)
+  const { body } = await leo.call('GET', '/riot/accounts')
+  expect(body[0]).toMatchObject({
+    activeRuns: [],
+    activeChallenges: [{ id, name: 'Course de janvier' }],
+  })
+})

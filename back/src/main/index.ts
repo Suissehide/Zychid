@@ -2,6 +2,7 @@ import { createChampions } from '@zychid/riot/champions'
 import { createRiotClient } from '@zychid/riot/client'
 
 import { loadConfig } from './application/config'
+import { syncOpenChallenges } from './domain/elorace/sync'
 import { syncActiveRuns } from './domain/nuzlol/runs'
 import { createOAuthClients } from './infra/oauth/providers'
 import { createPrisma } from './infra/orm/prisma'
@@ -9,7 +10,12 @@ import { buildServer } from './interfaces/http/server'
 
 const config = loadConfig()
 const prisma = createPrisma(config.databaseUrl)
-const riot = config.riotKey ? createRiotClient(config.riotKey) : undefined
+const client = (key: string) => (key ? createRiotClient(key) : undefined)
+const nuzlolKey = client(config.riotKey)
+const eloraceKey = client(config.riotKeyElorace)
+// Riot demande une clé par site ; en développement, une seule sert aux deux.
+const riot = nuzlolKey ?? eloraceKey
+const riotElorace = eloraceKey ?? nuzlolKey
 const app = await buildServer(
   {
     config,
@@ -17,24 +23,28 @@ const app = await buildServer(
     oauth: createOAuthClients(config.providers),
     champions: createChampions(),
     riot,
+    riotElorace,
   },
   { logger: true },
 )
 
 const READ_EVERY_MS = 5 * 60 * 1000
 let isReading = false
-const readRuns = async () => {
-  if (!riot || isReading) {
+const readGames = async () => {
+  if (!riot || !riotElorace || isReading) {
     return
   }
   isReading = true
-  await syncActiveRuns(prisma, riot, (error) => app.log.warn(error))
-    .catch((error) => app.log.error(error))
-    .finally(() => {
-      isReading = false
-    })
+  const warn = (error: unknown) => app.log.warn(error)
+  const fail = (error: unknown) => app.log.error(error)
+  // Un site en panne ne retient pas l'autre.
+  await Promise.all([
+    syncActiveRuns(prisma, riot, warn).catch(fail),
+    syncOpenChallenges(prisma, riotElorace, warn).catch(fail),
+  ])
+  isReading = false
 }
-const timer = setInterval(readRuns, READ_EVERY_MS)
+const timer = setInterval(readGames, READ_EVERY_MS)
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
@@ -46,4 +56,4 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 }
 
 await app.listen({ host: config.host, port: config.port })
-readRuns()
+readGames()

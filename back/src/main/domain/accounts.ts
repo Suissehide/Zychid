@@ -51,14 +51,18 @@ export async function signIn(
       const used = await tx.$executeRaw`
         UPDATE "Invite" SET uses = uses + 1
         WHERE code = ${inviteCode ?? ''} AND uses < "maxUses" AND "expiresAt" > now()`
-      // Le lien d'un groupe vaut invitation : un ami arrive sans code.
-      const byGroup = await tx.group.count({
-        where: {
-          inviteCode: inviteCode ?? '',
-          inviteExpiresAt: { gt: new Date() },
-        },
-      })
-      if (used === 0 && byGroup === 0) {
+      // Le lien d'un groupe ou d'un défi vaut invitation : un ami arrive sans code.
+      const link = {
+        inviteCode: inviteCode ?? '',
+        inviteExpiresAt: { gt: new Date() },
+      }
+      const byLink =
+        used ||
+        (await tx.group.count({ where: link })) ||
+        (await tx.challenge.count({
+          where: { ...link, endsAt: { gt: new Date() } },
+        }))
+      if (!byLink) {
         return { error: 'invitation' as const }
       }
     }

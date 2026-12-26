@@ -27,6 +27,9 @@ export interface Participant {
   assists: number
   totalMinionsKilled: number
   neutralMinionsKilled: number
+  visionScore: number
+  /** 100 ou 200. */
+  teamId: number
   gameEndedInEarlySurrender: boolean
 }
 

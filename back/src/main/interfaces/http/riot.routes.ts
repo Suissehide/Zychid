@@ -43,12 +43,23 @@ export const riotRoutes =
             where: { run: { endedAt: null } },
             select: { run: { select: { id: true, name: true } } },
           },
+          challenges: {
+            where: { participant: { challenge: { closedAt: null } } },
+            select: {
+              participant: {
+                select: { challenge: { select: { id: true, name: true } } },
+              },
+            },
+          },
         },
         orderBy: { gameName: 'asc' },
       })
-      return accounts.map(({ runs, ...account }) => ({
+      return accounts.map(({ runs, challenges, ...account }) => ({
         ...account,
         activeRuns: runs.map(({ run }) => run),
+        activeChallenges: challenges.map(
+          ({ participant }) => participant.challenge,
+        ),
       }))
     })
 
