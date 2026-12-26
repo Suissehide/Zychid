@@ -53,6 +53,15 @@
     scroll-padding-top: 24px;
   }
 
+  /* Derrière une fenêtre ouverte, la page ne défile pas. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  dialog {
+    overscroll-behavior: contain;
+  }
+
   body {
     min-width: 320px;
     color: var(--color-ink);
@@ -109,6 +118,8 @@
   ::before,
   ::after {
     animation-duration: 1ms;
+    /* Sans cela, une animation sans fin clignoterait mille fois par seconde. */
+    animation-iteration-count: 1;
     transition-duration: 1ms;
   }
 }

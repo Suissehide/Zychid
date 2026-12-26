@@ -9,6 +9,7 @@ import { api, queryClient, refresh } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
+import { useTitle } from '@zychid/ui/site/title'
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -33,6 +34,7 @@ export function RoulettePage({
   matchId: string
 }) {
   const { data: run, error } = useQuery(queries.run(runId))
+  useTitle(run?.name)
   if (error && !run) {
     return <Problem error={error} />
   }

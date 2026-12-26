@@ -554,8 +554,13 @@ function MobileRow({
                 : t.games(row.played)}
             </span>
           </span>
-          {row.gain !== null && !(isFresh || isCrowded) && (
-            <span className="num w-11 shrink-0 text-right text-[20px]">
+          {row.gain !== null && !isFresh && (
+            <span
+              className={cn(
+                'num w-11 shrink-0 text-right text-[20px]',
+                isCrowded && 'max-[359px]:hidden',
+              )}
+            >
               {signed(row.gain)}
             </span>
           )}

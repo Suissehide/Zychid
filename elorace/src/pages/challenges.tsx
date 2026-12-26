@@ -6,6 +6,7 @@ import { TextField } from '@zychid/ui/field'
 import { PageTitle, tabLink } from '@zychid/ui/layout'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
+import { useTitle } from '@zychid/ui/site/title'
 import { Link2, Plus } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
@@ -85,6 +86,7 @@ export function ChallengesPage({
   const { t } = useLanguage()
   const now = useNow()
   const { data, error } = useQuery(queries.challenges)
+  useTitle(t.list.title)
   if (error) {
     return <Problem error={error} />
   }
@@ -208,6 +210,7 @@ function NoChallenge() {
         </Button>
       </div>
       <Dialog
+        close={t.close}
         onClose={() => setIsOpen(false)}
         open={isOpen}
         title={t.list.haveLink}

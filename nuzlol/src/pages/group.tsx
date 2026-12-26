@@ -16,6 +16,7 @@ import { api, type Player, refresh, useMe } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
+import { useTitle } from '@zychid/ui/site/title'
 import { DoorOpen, RefreshCw, Trophy, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
@@ -28,6 +29,7 @@ export function GroupPage({ id }: { id: string }) {
   const { t } = useLanguage()
   const me = useMe()
   const { data: group, error } = useQuery(queries.group(id))
+  useTitle(group?.name)
   if (error && !group) {
     return <Problem error={error} />
   }
@@ -190,6 +192,9 @@ function Invite({ group }: { group: Group }) {
           {t.groups.renew}
         </Button>
       )}
+      {group.isOwner && !isExpired && (
+        <span className="-mt-3 text-muted text-xs">{t.groups.renewText}</span>
+      )}
     </section>
   )
 }
@@ -236,24 +241,33 @@ function Manage({ group }: { group: Group }) {
           required
           value={name}
         />
-        <Button type="submit" variant="secondary">
+        <Button
+          disabled={!name.trim() || name.trim() === group.name}
+          type="submit"
+          variant="secondary"
+        >
           {t.groups.rename}
         </Button>
       </form>
       <ChoiceCards
         legend={t.groups.visibility}
         name="visibility"
-        onChange={(value) => update.mutate({ isPrivate: value === 'private' })}
+        onChange={(value) =>
+          update.mutate(
+            { isPrivate: value === 'private' },
+            { onSuccess: () => toast(t.groups.visibilitySaved) },
+          )
+        }
         options={[
-          {
-            value: 'private',
-            title: t.status.private,
-            text: t.groups.privateText,
-          },
           {
             value: 'public',
             title: t.status.public,
             text: t.groups.publicText,
+          },
+          {
+            value: 'private',
+            title: t.status.private,
+            text: t.groups.privateText,
           },
         ]}
         value={group.isPrivate ? 'private' : 'public'}

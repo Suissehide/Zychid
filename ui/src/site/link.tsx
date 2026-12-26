@@ -22,6 +22,7 @@ import { HEROES, useChampions } from './champions'
 import { useLanguage } from './language'
 import { Loading, Problem } from './problems'
 import { AccountRow } from './riot-account'
+import { useTitle } from './title'
 
 const REGIONS = [
   ['euw1', { fr: 'Europe de l’Ouest', en: 'Europe West' }],
@@ -44,7 +45,9 @@ const REGIONS = [
 type Linked = Omit<RiotAccount, 'activeRuns'>
 
 export function LinkPage({ retour = '/' }: { retour?: string }) {
+  const { t } = useLanguage()
   const { art } = useChampions()
+  useTitle(t.account.link)
   const { data, error } = useQuery(queries.claim)
   const [linked, setLinked] = useState<Linked>()
   const [confirmed, setConfirmed] = useState(false)

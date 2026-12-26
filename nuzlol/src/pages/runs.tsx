@@ -5,6 +5,7 @@ import { EmptyState } from '@zychid/ui/feedback'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
+import { useTitle } from '@zychid/ui/site/title'
 import { ArrowRight } from 'lucide-react'
 
 import { queries } from '../api'
@@ -14,6 +15,7 @@ import { useLanguage } from '../i18n'
 export function RunsPage() {
   const { t } = useLanguage()
   const { data, error } = useQuery(queries.runs)
+  useTitle(t.runs.title)
   if (error) {
     return <Problem error={error} />
   }

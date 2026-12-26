@@ -4,6 +4,7 @@ import { PageTitle } from '@zychid/ui/layout'
 import { HEROES, useChampions } from '@zychid/ui/site/champions'
 import { Questions } from '@zychid/ui/site/landing'
 import { Page } from '@zychid/ui/site/page'
+import { useTitle } from '@zychid/ui/site/title'
 import type { ReactNode } from 'react'
 
 import { useLanguage } from '../i18n'
@@ -57,6 +58,7 @@ function Example({
 
 export function RulesPage() {
   const { t } = useLanguage()
+  useTitle(t.rules.title)
   const { name } = useChampions()
   const { ahri, lux, yasuo } = HEROES
   const { rules } = t

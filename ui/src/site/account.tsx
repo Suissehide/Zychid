@@ -6,7 +6,7 @@ import { type FormEvent, type ReactNode, useState } from 'react'
 import { Button } from '../button'
 import { Avatar, Verified } from '../data'
 import { Confirm, Dialog, EmptyBox, toast } from '../feedback'
-import { SelectField, TextField } from '../field'
+import { focusError, SelectField, TextField } from '../field'
 import { PageTitle, SectionTitle } from '../layout'
 import {
   api,
@@ -24,6 +24,7 @@ import { PROVIDERS, providerUrl } from './login'
 import { Page } from './page'
 import { AccountRow } from './riot-account'
 import { LanguageOptions } from './shell'
+import { useTitle } from './title'
 
 /** `link` mène au run ou au défi qui retient le compte, s'il est sur ce site. */
 export function AccountPage({
@@ -33,6 +34,7 @@ export function AccountPage({
 }) {
   const { t } = useLanguage()
   const me = useMe()
+  useTitle(t.account.title)
   if (!me) {
     return null
   }
@@ -55,6 +57,7 @@ function Profile({ me }: { me: Me }) {
   const { t, setLocale, errorText } = useLanguage()
   const [displayName, setDisplayName] = useState(me.displayName)
   const [locale, setChosen] = useState<Locale>(me.locale)
+  const [tried, setTried] = useState(false)
   const save = useMutation({
     mutationFn: () =>
       api<Me>('/me', 'PATCH', { displayName: displayName.trim(), locale }),
@@ -69,22 +72,25 @@ function Profile({ me }: { me: Me }) {
     },
     onError: (error) => toast(errorText(error), 'error'),
   })
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    setTried(true)
     if (displayName.trim()) {
       save.mutate()
+    } else {
+      focusError(event.currentTarget)
     }
   }
   return (
-    <form className="flex flex-col gap-4" onSubmit={submit}>
+    <form className="flex flex-col gap-4" noValidate onSubmit={submit}>
       <SectionTitle>{t.account.profile}</SectionTitle>
       <Avatar name={me.displayName} size={72} url={me.avatarUrl} />
       <TextField
+        error={tried && !displayName.trim() && t.account.nameError}
         hint={t.account.nameHint}
         label={t.account.name}
         maxLength={16}
         onChange={(event) => setDisplayName(event.target.value)}
-        required
         value={displayName}
       />
       <SelectField
@@ -130,7 +136,9 @@ function RiotAccounts({ link }: { link: (account: RiotAccount) => ReactNode }) {
       {data?.map((account) => (
         <AccountRow account={account} key={account.id}>
           <button
-            aria-label={t.account.remove(account.gameName)}
+            aria-label={t.account.remove(
+              `${account.gameName}#${account.tagLine}`,
+            )}
             className="grid size-11 shrink-0 place-items-center border-0 bg-transparent text-ink hover:bg-raised"
             onClick={() => setChosen(account)}
             type="button"
@@ -148,6 +156,7 @@ function RiotAccounts({ link }: { link: (account: RiotAccount) => ReactNode }) {
         </Button>
       )}
       <Dialog
+        close={t.close}
         onClose={close}
         open={Boolean(engaged)}
         title={t.account.engaged(chosen?.gameName ?? '')}
@@ -165,7 +174,7 @@ function RiotAccounts({ link }: { link: (account: RiotAccount) => ReactNode }) {
         onConfirm={() => chosen && remove.mutate(chosen.id)}
         open={Boolean(chosen) && !engaged}
         text={t.account.removeText}
-        title={`${t.account.remove(chosen?.gameName ?? '')} ?`}
+        title={`${t.account.remove(chosen ? `${chosen.gameName}#${chosen.tagLine}` : '')} ?`}
       />
     </section>
   )

@@ -251,6 +251,8 @@ export const fr = {
     manage: 'Gérer le groupe',
     rename: 'Renommer',
     renamed: 'Groupe renommé',
+    nameError: 'Il lui faut un nom',
+    visibilitySaved: 'Visibilité changée',
     visibility: 'Visibilité',
     privateText: 'Sur invitation.',
     publicText: 'Lisible par lien, sans compte.',

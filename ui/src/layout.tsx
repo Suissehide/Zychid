@@ -1,5 +1,5 @@
 import { Menu, X } from 'lucide-react'
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react'
 
 import { cn } from './cn'
 
@@ -81,7 +81,17 @@ export function SiteHeader({
             <X aria-hidden size={24} />
           </button>
         </div>
-        {menu}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: seuls ses liens réagissent. */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: Entrée sur un lien produit aussi un clic. */}
+        <div
+          onClick={(event) => {
+            if ((event.target as Element).closest('a')) {
+              dialog.current?.close()
+            }
+          }}
+        >
+          {menu}
+        </div>
       </dialog>
     </header>
   )
@@ -96,15 +106,19 @@ export function PageTitle({
   size?: 'md' | 'lg'
   className?: string
 }) {
+  // Sur téléphone, un mot long rapetisse au lieu d'être coupé n'importe où.
+  const words = typeof children === 'string' ? children.split(/\s+/) : []
+  const longest = Math.max(1, ...words.map(({ length }) => length))
   return (
     <h1
       className={cn(
-        'display wrap-anywhere m-0',
+        'display wrap-anywhere m-0 max-lg:leading-[0.96]',
         size === 'md'
-          ? 'text-[60px] leading-[58px] lg:text-[92px] lg:leading-[88px]'
-          : 'text-[72px] leading-[66px] lg:text-[124px] lg:leading-[114px]',
+          ? 'text-[min(60px,calc((100vw-40px)*2.2/var(--longest)))] lg:text-[92px] lg:leading-[88px]'
+          : 'text-[min(72px,calc((100vw-40px)*2.2/var(--longest)))] lg:text-[124px] lg:leading-[114px]',
         className,
       )}
+      style={{ '--longest': longest } as CSSProperties}
     >
       {children}
     </h1>

@@ -8,6 +8,7 @@ import { TextField } from '../field'
 import { type Provider, queries, useMe } from './api'
 import { HEROES, useChampions } from './champions'
 import { useLanguage } from './language'
+import { useTitle } from './title'
 
 export const PROVIDERS: Record<Provider, string> = {
   discord: 'Discord',
@@ -43,6 +44,7 @@ export function LoginPage({
   const { art } = useChampions()
   const { data } = useQuery(queries.providers)
   const [invite, setInvite] = useState(invitation)
+  useTitle(t.nav.signIn)
   if (me && !erreur) {
     return <Navigate href={retour ?? '/'} replace to="." />
   }
@@ -95,6 +97,7 @@ export function LoginPage({
         {data?.inviteRequired && (
           <TextField
             autoComplete="off"
+            autoFocus={erreur === 'invitation'}
             error={erreur === 'invitation' && t.login.codeError}
             hint={t.login.codeHint}
             label={t.login.code}

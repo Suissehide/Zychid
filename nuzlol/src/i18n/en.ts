@@ -251,6 +251,8 @@ export const en: Dictionary = {
     manage: 'Manage the group',
     rename: 'Rename',
     renamed: 'Group renamed',
+    nameError: 'It needs a name',
+    visibilitySaved: 'Visibility changed',
     visibility: 'Visibility',
     privateText: 'By invitation.',
     publicText: 'Readable by link, no account needed.',
