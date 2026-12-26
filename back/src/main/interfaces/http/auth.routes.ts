@@ -24,20 +24,28 @@ export const DEMO_SUBJECT = 'demo-leo'
 const OAUTH = 'zychid-oauth'
 const OAUTH_SECONDS = 600
 
-const failure = (code: string) => `/connexion?erreur=${code}`
+/** Garde l'invitation et la page demandée, pour réessayer sans tout refaire. */
+const failure = (erreur: string, { invite, next }: Partial<Pending> = {}) =>
+  `/connexion?${new URLSearchParams({
+    erreur,
+    ...(invite && { invitation: invite }),
+    ...(next && { retour: next }),
+  })}`
 
-/** Chemin interne seulement, jamais une autre adresse. */
+/** Chemin interne seulement, jamais une autre adresse : sinon, l'accueil. */
 const nextSchema = z
   .string()
-  .max(200)
-  .regex(/^\/(?![/\\])[\w\-/]*$/)
+  .max(500)
+  .regex(/^\/(?![/\\])[\w\-/]*(\?[\w\-=&%.~+]*)?$/)
+  .optional()
+  .catch(undefined)
 
 const pendingSchema = z.object({
   provider: z.enum(PROVIDERS),
   state: z.string(),
   codeVerifier: z.string(),
   invite: z.string().optional(),
-  next: nextSchema.optional(),
+  next: nextSchema,
 })
 
 function parsePending(cookie: string | undefined) {
@@ -62,9 +70,10 @@ async function finishSignIn(
   { prisma, config }: Deps,
   request: FastifyRequest,
   reply: FastifyReply,
-  { provider, invite, next }: Pending,
+  pending: Pending,
   profile: Profile,
 ) {
+  const { provider, invite, next } = pending
   const origin = request.siteOrigin
   const current = await findSessionUser(
     prisma,
@@ -78,7 +87,7 @@ async function finishSignIn(
     openSignup: config.openSignup,
   })
   if ('error' in result) {
-    return failure(result.error)
+    return failure(result.error, pending)
   }
   if (current) {
     return '/compte'
@@ -125,7 +134,7 @@ export const authRoutes =
           params,
           querystring: z.object({
             invite: z.string().max(64).optional(),
-            next: nextSchema.optional(),
+            next: nextSchema,
           }),
         },
       },
@@ -188,7 +197,7 @@ export const authRoutes =
           return reply.redirect(failure('expiree'))
         }
         if (error || !code) {
-          return reply.redirect(failure('annulee'))
+          return reply.redirect(failure('annulee', pending))
         }
 
         const profile = await client
@@ -202,7 +211,7 @@ export const authRoutes =
             return null
           })
         if (!profile) {
-          return reply.redirect(failure('fournisseur'))
+          return reply.redirect(failure('fournisseur', pending))
         }
 
         return reply.redirect(

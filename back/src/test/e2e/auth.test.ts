@@ -50,10 +50,11 @@ const connect = async ({
   invite = '',
   cookies = {} as Cookies,
   query = 'code=abc',
+  next = '',
   forgeState = false,
 } = {}) => {
   const start = await app.inject({
-    url: `/api/auth/${provider}/start?invite=${invite}`,
+    url: `/api/auth/${provider}/start?${new URLSearchParams({ invite, ...(next && { next }) })}`,
     headers: { host: HOST },
     cookies,
   })
@@ -124,7 +125,9 @@ describe('inscription', () => {
   ])('refusée avec un code %s', async (_, code, over) => {
     await invite(over)
     const response = await connect({ invite: code })
-    expect(response.headers.location).toBe('/connexion?erreur=invitation')
+    expect(response.headers.location).toMatch(
+      /^\/connexion\?erreur=invitation(&|$)/,
+    )
     expect(await prisma.user.count()).toBe(0)
   })
 
@@ -144,6 +147,33 @@ describe('inscription', () => {
     await app.close()
     app = await build({ OPEN_SIGNUP: 'true' })
     expect((await connect()).headers.location).toBe('/')
+  })
+})
+
+describe('retour après la connexion', () => {
+  test.each([
+    ['/compte', '/compte'],
+    ['/defis?onglet=termines', '/defis?onglet=termines'],
+    ['/lier?retour=%2Fi%2Fabc-1', '/lier?retour=%2Fi%2Fabc-1'],
+    ['//ailleurs.test', '/'],
+    ['/\\ailleurs.test', '/'],
+    ['https://ailleurs.test', '/'],
+    ['/compte\r\nx: y', '/'],
+  ])('%j mène à %s', async (next, expected) => {
+    await invite()
+    const response = await connect({ invite: 'NOEL', next })
+    expect(response.headers.location).toBe(expected)
+  })
+
+  test('un échec garde l’invitation et la page demandée', async () => {
+    const response = await connect({
+      invite: 'NOEL',
+      next: '/i/NOEL',
+      query: 'error=access_denied',
+    })
+    expect(response.headers.location).toBe(
+      '/connexion?erreur=annulee&invitation=NOEL&retour=%2Fi%2FNOEL',
+    )
   })
 })
 
