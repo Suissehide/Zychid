@@ -58,7 +58,9 @@ export function momentOf(
   const days = Math.max(1, Math.floor((to - from) / DAY))
   const day = Math.floor((index * days) / count)
   const first = Math.ceil((day * count) / days)
-  const at = new Date(from + day * DAY)
+  const at = new Date(from)
+  // Pas en heures : un jour de changement d'heure n'en fait pas 24.
+  at.setDate(at.getDate() + day)
   at.setHours(hour, Math.floor(draw() * 9), 0, 0)
   const minutes = 22 + Math.floor(draw() * 16)
   const endedAt = Math.min(
