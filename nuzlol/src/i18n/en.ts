@@ -120,7 +120,7 @@ export const en: Dictionary = {
       'You choose nothing. You take the five we hand you and make it work.',
     spinTitle: 'You win, it spins',
     spinText:
-      'Some games put the roulette in play. Win and it spins with the champions you killed, and you leave with one. Too many? The rest wait in storage.',
+      'Roulettes are hidden at random in your games, and you only find out at the end. Win and it spins with the champions you killed, and you leave with one. Too many? The rest wait in storage.',
     nextTitle: 'Who’s next?',
     nextText:
       'The one about to ditch you is right at the top, in huge. You can’t miss it.',
@@ -129,6 +129,10 @@ export const en: Dictionary = {
       'Padlock: catching their breath',
       'Everyone else: go',
     ],
+    routeTitle: 'Your run is a road',
+    routeText:
+      'One step per game, and your dead by the roadside. It keeps going as long as someone’s alive.',
+    routeImage: 'A 3D forest road, with one step per game',
     benchTitle: 'No more one-tricks',
     benchText: 'Forget a champion and they bail. Spam one and they lock.',
     loyaltyText:
@@ -303,7 +307,7 @@ export const en: Dictionary = {
     ],
     [
       'You win, it spins',
-      'The roulette may drop a champion you killed in that game.',
+      'There may be a roulette hidden in the game. If so, you leave with a champion you killed.',
     ],
     [
       'You lose, they’re dead',
@@ -368,13 +372,26 @@ export const en: Dictionary = {
   tabs: {
     label: 'Run sections',
     team: 'Team',
+    route: 'Route',
     stats: 'Stats',
     storage: 'Storage',
   },
+  route: {
+    game: (n) => `Game ${n}`,
+    of: (n) => `of ${n}`,
+    cs: (n) => `${n} CS`,
+    alive: (n) => `${n} alive after that`,
+    toPlay: 'To play',
+    fog: 'Beyond, it’s all fog. Play it and it lifts.',
+    team: 'Your team for the trip',
+    previous: 'Previous game',
+    next: 'Next game',
+    replay: 'Replay the run',
+    drag: 'Drag, click a step or use the arrow keys, up to the fog.',
+    swipe: 'Swipe left to move on, up to the fog.',
+    scene: 'The road of the run, one step per game',
+  },
   roulette: {
-    inPlay: 'Roulette in play',
-    inPlayKills: 'Win the next one with a kill and it spins.',
-    inPlayAssists: 'Win the next one with a kill or an assist and it spins.',
     waiting: 'Your roulette is waiting',
     inside: (n) => `${n} champion${s(n)} inside`,
     noRush: 'It’s not going anywhere. Spin it whenever you like.',
@@ -383,8 +400,11 @@ export const en: Dictionary = {
     noKill: 'Zero kills, nobody inside',
     nobodyNew: 'Nobody new inside',
     tryAssists: 'Turn on assists next run if you main support.',
-    lost: 'No roulette',
-    lostText: 'Double whammy. It happens.',
+    lost: 'Missed roulette',
+    lostText: 'It was hidden in that one. Double whammy, it happens.',
+    none: 'No roulette',
+    next: 'Maybe the next one',
+    stillCounts: 'The win still counts.',
     from: (name, n) => `Win with ${name}, game ${n}`,
     title: 'Spin it',
     kills: (n) => `You killed these ${n} champions. Only one comes with you.`,
@@ -523,7 +543,7 @@ export const en: Dictionary = {
       ],
       [
         'The roulette',
-        'Some games put the roulette in play, your run tells you when. You win: it spins with the champions you killed in that game. With the assist option, the ones you helped kill are in too. It stops on one, and it’s yours.',
+        'Roulettes are hidden at random in your games. Nothing announces them, you only find out at the end, so play every game to win. You win and there was one: it spins with the champions you killed in that game. With the assist option, the ones you helped kill are in too. It stops on one, and it’s yours.',
       ],
       [
         'The storage',
@@ -554,6 +574,10 @@ export const en: Dictionary = {
       [
         'Is the roulette rigged?',
         'No. Your champion is drawn before it spins. The fake stops and the steps back are just for your heart.',
+      ],
+      [
+        'Can I know which game has a roulette?',
+        'No, nobody can. It’s drawn at random and you find out at the end. If you lose, we also tell you what you missed.',
       ],
       ['What about a remake?', 'It doesn’t count. No gauge moves.'],
       [

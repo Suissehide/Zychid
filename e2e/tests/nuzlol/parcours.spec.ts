@@ -1,0 +1,73 @@
+import { champion, expect, test, world } from '../../support.ts'
+import { playGame, starters, startRun } from './helpers.ts'
+
+test('le parcours suit le run, partie par partie', async ({
+  player,
+  isMobile,
+}) => {
+  const { page, riotId } = await player('Route')
+  const id = await startRun(page, 'Sur la route')
+  await page.getByRole('link', { name: 'Parcours' }).click()
+  await expect(page.getByRole('heading', { name: 'Partie 1' })).toBeVisible()
+  await expect(page.getByText('À jouer').first()).toBeVisible()
+  const before = page.getByRole('button', { name: 'Partie d’avant' })
+  const after = page.getByRole('button', { name: 'Partie d’après' })
+  await expect(before).toBeDisabled()
+  await expect(after).toBeDisabled()
+
+  const [first, second] = await starters(page, id)
+  await world.play(riotId, { championId: first, win: true })
+  await world.readRun(id)
+  await world.roulette(id, false)
+  await playGame(page, riotId, id, { championId: second, win: false })
+  await page.getByRole('link', { name: 'Parcours' }).click()
+
+  const route = page.getByRole('region', { name: 'Parcours' })
+  await expect(route.getByRole('heading', { name: 'Partie 2' })).toBeVisible()
+  await expect(route.getByText(`Mort de ${champion(second)}`)).toBeVisible()
+  await expect(route.getByText('4 en vie après ça')).toBeVisible()
+
+  await before.click()
+  await expect(route.getByRole('heading', { name: 'Partie 1' })).toBeVisible()
+  await expect(route.getByText('5 en vie après ça')).toBeVisible()
+  await expect(before).toBeDisabled()
+
+  await after.click()
+  await after.click()
+  await expect(route.getByRole('heading', { name: 'Partie 3' })).toBeVisible()
+  await expect(route.getByText('Joue-la et il se lève.')).toBeVisible()
+  await expect(after).toBeDisabled()
+
+  if (!isMobile) {
+    await route
+      .getByRole('button', { name: `Partie 1, ${champion(first)}, Victoire` })
+      .click()
+    await expect(route.getByRole('heading', { name: 'Partie 1' })).toBeVisible()
+  }
+
+  await route.getByRole('button', { name: 'Rejouer le run' }).click()
+  for (const name of ['Partie 1', 'Partie 2', 'Partie 3']) {
+    await expect(route.getByRole('heading', { name })).toBeVisible()
+  }
+})
+
+test('un run fini s’arrête à sa dernière partie', async ({
+  player,
+  visitor,
+}) => {
+  const { page, riotId } = await player('Fini')
+  const id = await startRun(page, 'Terminus')
+  for (const championId of await starters(page, id)) {
+    await world.play(riotId, { championId, win: false })
+    await world.readRun(id)
+    await world.roulette(id, false).catch(() => undefined)
+  }
+  // Lisible sans compte, comme le reste d'un run public.
+  const guest = await visitor()
+  await guest.goto(`/runs/${id}?onglet=parcours`)
+  await expect(guest.getByRole('heading', { name: 'Partie 5' })).toBeVisible()
+  await expect(guest.getByText('0 en vie après ça')).toBeVisible()
+  await expect(
+    guest.getByRole('button', { name: 'Partie d’après' }),
+  ).toBeDisabled()
+})

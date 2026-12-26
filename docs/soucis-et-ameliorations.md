@@ -25,7 +25,7 @@
 | Avec peu de vivants, ils peuvent être bannis ou pris | Le joueur est forcé de jouer hors équipe | Règle actuelle conservée, à revoir après les premiers runs |
 | Un support fait peu de kills | Roulette souvent vide | Option qui ajoute les assistances à la roulette |
 | Une victoire sans kill, ou seulement des champions déjà connus | Roulette vide | Affiché clairement dans l'historique |
-| La roulette n'est en jeu qu'une partie sur trois | Runs plus courts, 12 parties en médiane à 50 % de victoires | Fréquence à ajuster après les premiers runs |
+| Une partie sur trois seulement cache une roulette | Runs plus courts, 12 parties en médiane à 50 % de victoires | Fréquence à ajuster après les premiers runs |
 | Le stockage protège les champions de la perte de loyauté | Un joueur peut y mettre ses favoris à l'abri | Voulu, ils ne peuvent pas être joués tant qu'ils y sont |
 | Un joueur peut perdre sur un compte ou dans une file non engagés | Défaites cachées | Files et comptes du run affichés, confiance entre amis |
 | Chaque compte engagé a sa ligne et son maximum de parties sur Elorace | Engager plusieurs comptes donne plus de chances de gagner | Lignes reliées par le pseudo, confiance entre amis |

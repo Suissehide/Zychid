@@ -118,7 +118,7 @@ export const fr = {
       'Tu choisis rien. Tu prends les cinq qu’on te file et tu te débrouilles.',
     spinTitle: 'Tu gagnes, ça tourne',
     spinText:
-      'Certaines parties mettent la roulette en jeu. Tu gagnes, elle tourne avec ceux que tu as tués, et tu repars avec un. Trop de monde ? Le reste attend au stockage.',
+      'Des roulettes sont cachées au hasard dans tes parties, et tu le sais qu’à la fin. Tu gagnes, elle tourne avec ceux que tu as tués, et tu repars avec un. Trop de monde ? Le reste attend au stockage.',
     nextTitle: 'Qui jouer ensuite ?',
     nextText:
       'Celui qui va te lâcher est tout en haut, en énorme. Tu peux pas le rater.',
@@ -127,6 +127,10 @@ export const fr = {
       'Cadenas : il souffle',
       'Le reste : go',
     ],
+    routeTitle: 'Ton run, c’est une route',
+    routeText:
+      'Une étape par partie, et tes morts sur le bas-côté. Elle s’allonge tant que t’as quelqu’un en vie.',
+    routeImage: 'Une route de forêt en 3D, avec une étape par partie',
     benchTitle: 'Fini les OTP',
     benchText:
       'Tu oublies un champion, il se casse. Tu spammes le même, il est lock.',
@@ -308,7 +312,7 @@ export const fr = {
     ],
     [
       'Tu gagnes, ça tourne',
-      'La roulette peut te lâcher un champion que tu as tué dans la partie.',
+      'Y a peut-être une roulette cachée dans la partie. Si oui, tu repars avec un champion que tu as tué.',
     ],
     [
       'Tu perds, il est mort',
@@ -373,14 +377,26 @@ export const fr = {
   tabs: {
     label: 'Sections du run',
     team: 'Équipe',
+    route: 'Parcours',
     stats: 'Stats',
     storage: 'Stockage',
   },
+  route: {
+    game: (n: number) => `Partie ${n}`,
+    of: (n: number) => `sur ${n}`,
+    cs: (n: number) => `${n} CS`,
+    alive: (n: number) => `${n} en vie après ça`,
+    toPlay: 'À jouer',
+    fog: 'Derrière, c’est le brouillard. Joue-la et il se lève.',
+    team: 'Ton équipe pour y aller',
+    previous: 'Partie d’avant',
+    next: 'Partie d’après',
+    replay: 'Rejouer le run',
+    drag: 'Glisse, clique une étape ou joue avec les flèches, jusqu’au brouillard.',
+    swipe: 'Glisse vers la gauche pour avancer, jusqu’au brouillard.',
+    scene: 'La route du run, une étape par partie',
+  },
   roulette: {
-    inPlay: 'Roulette en jeu',
-    inPlayKills: 'Gagne la prochaine avec un kill et elle tourne.',
-    inPlayAssists:
-      'Gagne la prochaine avec un kill ou un assist et elle tourne.',
     waiting: 'Ta roulette t’attend',
     inside: (n: number) => `${n} champion${s(n)} dedans`,
     noRush: 'Elle bouge pas. Tu la lances quand tu veux.',
@@ -389,8 +405,11 @@ export const fr = {
     noKill: 'Zéro kill, personne dedans',
     nobodyNew: 'Personne de nouveau dedans',
     tryAssists: 'Active les assists au prochain run si tu main support.',
-    lost: 'Pas de roulette',
-    lostText: 'Double peine. Ça arrive.',
+    lost: 'Roulette ratée',
+    lostText: 'Elle était cachée dans celle-là. Double peine, ça arrive.',
+    none: 'Pas de roulette',
+    next: 'Peut-être la prochaine',
+    stillCounts: 'La victoire compte quand même.',
     from: (name: string, n: number) => `Victoire avec ${name}, partie ${n}`,
     title: 'Fais tourner',
     kills: (n: number) =>
@@ -533,7 +552,7 @@ export const fr = {
       ],
       [
         'La roulette',
-        'Certaines parties mettent la roulette en jeu, c’est marqué sur ton run. Tu gagnes : elle tourne avec les champions que tu as tués dans la partie. Avec l’option assists, ceux que tu as aidé à tuer sont dedans aussi. Elle s’arrête sur un, il est à toi.',
+        'Des roulettes sont cachées au hasard dans tes parties. Rien l’annonce, tu le sais qu’à la fin, donc joue chaque game à fond. Tu gagnes et y en avait une : elle tourne avec les champions que tu as tués dans la partie. Avec l’option assists, ceux que tu as aidé à tuer sont dedans aussi. Elle s’arrête sur un, il est à toi.',
       ],
       [
         'Le stockage',
@@ -564,6 +583,10 @@ export const fr = {
       [
         'La roulette est truquée ?',
         'Non. Ton champion est tiré avant qu’elle tourne. Les faux arrêts et les retours en arrière, c’est juste pour ton cœur.',
+      ],
+      [
+        'Je peux savoir quelle partie a une roulette ?',
+        'Non, personne. C’est tiré au hasard et tu le découvres à la fin. Si tu perds, on te dit aussi ce que tu as raté.',
       ],
       ['Et un remake ?', 'Ça compte pas. Aucune jauge ne bouge.'],
       [

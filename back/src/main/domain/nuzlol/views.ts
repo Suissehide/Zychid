@@ -54,7 +54,6 @@ export const toRunCard = (run: FullRun) => {
     wins: state.wins,
     captures: state.captures,
     games: state.games,
-    roulette: state.roulette,
     /** Roulettes gagnées qui attendent d'être lancées. */
     spins: state.pending.length,
     lastGame: last ? toGame(last, state) : null,

@@ -48,7 +48,7 @@ test('une victoire, une défaite et un remake', async ({ player }) => {
     kills: others([]).slice(0, 2),
   })
   await page.getByRole('button', { name: 'Actualiser' }).click()
-  await expect(page.getByText(`Victoire avec ${champion(first)}`)).toBeVisible()
+  await expect(page.getByText('Pas de roulette')).toBeVisible()
   await expect(page.getByText('Victoire, partie 1')).toBeVisible()
   const after = await teamOf(page, id)
   expect(after.map(({ loyalty, energy }) => [loyalty, energy])).toEqual([
@@ -202,7 +202,7 @@ test('Riot en panne : le run le dit, puis se rattrape', async ({ player }) => {
   await world.riotDown(riotId, false)
   await world.readRun(id)
   await page.reload()
-  await expect(page.getByText(`Victoire avec ${champion(first)}`)).toBeVisible()
+  await expect(page.getByText('Pas de roulette')).toBeVisible()
   await expect(page.getByText(/^À jour/)).toBeVisible()
 })
 

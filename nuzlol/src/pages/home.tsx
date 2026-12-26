@@ -29,6 +29,8 @@ import {
 import { useEffect, useState } from 'react'
 
 import { queries, type RunCard } from '../api'
+import road from '../assets/route.jpg'
+import roadMobile from '../assets/route-mobile.jpg'
 import { FaceDown, Revealed, Turning } from '../components/draw'
 import { Reel } from '../components/reel'
 import { Figures, Ranking, RunGrid } from '../components/runs'
@@ -284,6 +286,18 @@ function Landing() {
               </article>
             ))}
           </div>
+        </Section>
+
+        <Section text={t.landing.routeText} title={t.landing.routeTitle}>
+          <picture className="mx-[calc(50%-50vw)] block">
+            <source media="(min-width: 768px)" srcSet={road} />
+            <img
+              alt={t.landing.routeImage}
+              className="block aspect-[3/4] max-h-[800px] w-full object-cover md:aspect-[9/5]"
+              loading="lazy"
+              src={roadMobile}
+            />
+          </picture>
         </Section>
 
         <Section text={t.landing.friendsText} title={t.landing.friendsTitle}>

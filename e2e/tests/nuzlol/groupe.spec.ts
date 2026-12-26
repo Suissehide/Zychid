@@ -162,6 +162,7 @@ test('des noms très larges ne débordent pas', async ({ player }) => {
     '/commencer',
     '/regles',
     `/runs/${id}`,
+    `/runs/${id}?onglet=parcours`,
     `/runs/${id}?onglet=stockage`,
     '/groupes',
     group,

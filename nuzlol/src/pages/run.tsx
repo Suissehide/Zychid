@@ -14,7 +14,6 @@ import {
   ArrowRight,
   ChartColumn,
   CircleCheck,
-  Dices,
   Download,
   RefreshCw,
   Share2,
@@ -24,6 +23,7 @@ import type { ReactNode } from 'react'
 
 import { queries, type Run } from '../api'
 import { GameCard, History, SpinCard } from '../components/games'
+import { Route } from '../components/route'
 import { Figures, StatusTag } from '../components/runs'
 import { Stats } from '../components/stats'
 import { Storage } from '../components/storage'
@@ -39,7 +39,7 @@ import {
 import { useLanguage } from '../i18n'
 import { saveShareImage, useShareImage } from '../shareImage'
 
-export type RunTab = 'stats' | 'stockage'
+export type RunTab = 'parcours' | 'stats' | 'stockage'
 
 export function RunPage({
   id,
@@ -151,6 +151,7 @@ function OngoingRun({
 
       <Tabs run={run} tab={tab} />
       {tab === undefined && <TeamTab run={run} />}
+      {tab === 'parcours' && <Route run={run} />}
       {tab === 'stats' && <Stats run={run} />}
       {tab === 'stockage' && <Storage picked={champion} run={run} />}
 
@@ -170,6 +171,7 @@ function Tabs({ run, tab }: { run: Run; tab?: RunTab }) {
   const { t } = useLanguage()
   const tabs: [string, RunTab | undefined][] = [
     [t.tabs.team, undefined],
+    [t.tabs.route, 'parcours'],
     [t.tabs.stats, 'stats'],
     ...(run.endedAt ? [] : [[t.tabs.storage, 'stockage'] as [string, RunTab]]),
   ]
@@ -196,34 +198,11 @@ function Tabs({ run, tab }: { run: Run; tab?: RunTab }) {
   )
 }
 
-/** Une roulette à lancer passe avant l'annonce de la prochaine. */
-function Chance({ run }: { run: Run }) {
-  const { t } = useLanguage()
-  const waiting = run.history.filter(
-    ({ roulette }) => roulette?.candidates.length && !roulette.isSpun,
-  )
-  if (run.isMine && waiting.length > 0) {
-    return waiting.map((game) => (
-      <SpinCard game={game} key={game.matchId} runId={run.id} />
-    ))
-  }
-  return run.roulette ? (
-    <div className="flex items-center gap-3.5 bg-primary p-3.5 text-ground">
-      <span className="grid size-12 shrink-0 place-items-center bg-ground text-primary">
-        <Dices aria-hidden size={28} />
-      </span>
-      <span className="flex flex-col">
-        <span className="display text-[28px] leading-7">
-          {t.roulette.inPlay}
-        </span>
-        <span className="font-semibold text-sm">
-          {run.captureOn === 'kills'
-            ? t.roulette.inPlayKills
-            : t.roulette.inPlayAssists}
-        </span>
-      </span>
-    </div>
-  ) : null
+/** Les roulettes gagnées, à lancer. La prochaine reste cachée : rien ne l'annonce. */
+function Spins({ run }: { run: Run }) {
+  return run.history
+    .filter(({ roulette }) => roulette?.candidates.length && !roulette.isSpun)
+    .map((game) => <SpinCard game={game} key={game.matchId} runId={run.id} />)
 }
 
 function Stored({ run }: { run: Run }) {
@@ -294,7 +273,7 @@ function TeamTab({ run }: { run: Run }) {
           )}
         </div>
         <div className="flex flex-col gap-9">
-          <Chance run={run} />
+          {run.isMine && <Spins run={run} />}
           {last && (
             <section className="flex flex-col gap-4">
               <SectionTitle>{t.run.lastGame}</SectionTitle>

@@ -144,3 +144,28 @@ test('seul le joueur lance sa roulette', async ({ player, visitor }) => {
     guest.getByRole('button', { name: 'Lancer la roulette' }),
   ).toHaveCount(0)
 })
+
+test('la roulette est cachée jusqu’à la fin de la partie', async ({
+  player,
+}) => {
+  const { page, riotId } = await player('Cachée')
+  const id = await startRun(page, 'Surprise')
+  const [first, second] = await starters(page, id)
+  await world.roulette(id, true)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Surprise' })).toBeVisible()
+  await expect(page.getByText('Roulette en jeu')).toHaveCount(0)
+
+  await playGame(page, riotId, id, { championId: first, win: false })
+  await expect(
+    page.getByText('Roulette ratée', { exact: true }).first(),
+  ).toBeVisible()
+  await expect(
+    page.getByText('Elle était cachée dans celle-là. Double peine, ça arrive.'),
+  ).toBeVisible()
+
+  await world.roulette(id, false)
+  await playGame(page, riotId, id, { championId: second, win: true })
+  await expect(page.getByText('Pas de roulette')).toBeVisible()
+  await expect(page.getByText('Peut-être la prochaine')).toBeVisible()
+})

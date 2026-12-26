@@ -69,10 +69,11 @@ Base de travail pour les maquettes. Les règles sont celles validées le 24 déc
 Page principale, consultée après chaque partie.
 
 - **En-tête** : nom, joueur, statut (en cours, terminé), victoires, captures, vivants, heure de la dernière lecture, boutons « Actualiser » et « Partager ».
-- **Onglets** : Équipe, Stats, Stockage. Le Parcours reste à décider.
+- **Onglets** : Équipe, Parcours, Stats, Stockage.
+- **Parcours** : la route du run vue du dessus, une étape par partie, puis le brouillard. On avance en glissant, avec les flèches ou en cliquant une étape, et on peut rejouer le run.
 - **Stats** : winrate, KDA, séries, roulettes, détail par partie et par champion, awards, vivants au fil du run, horaires, bourreaux, comparaison avec les anciens runs.
 - **Stockage** : l'équipe (5 au plus) et les champions en réserve. On échange en glissant ou en touchant deux cartes, et on peut annuler.
-- **Roulette** : annoncée avant la partie où elle est en jeu. Une fois gagnée, elle attend que le joueur la lance, sur sa propre page.
+- **Roulette** : cachée au hasard dans une partie, le joueur ne le découvre qu'à la fin, même s'il a perdu. Une fois gagnée, elle attend que le joueur la lance, sur sa propre page.
 - **Équipe vivante** : une carte par champion, cinq au plus.
   - Portrait et nom.
   - Loyauté, de 10 à 0 : descend quand on joue quelqu'un d'autre. À 0, il part.

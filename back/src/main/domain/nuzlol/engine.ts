@@ -2,7 +2,7 @@ export const STARTERS = 5
 export const MAX_LOYALTY = 10
 export const MAX_ENERGY = 5
 export const LOCK_GAMES = 2
-/** Une partie sur trois, en moyenne, met la roulette en jeu. */
+/** Une partie sur trois, en moyenne, cache une roulette. */
 const ROULETTE_ODDS = 1 / 3
 
 /** Nombre dans [0, 1[. */
@@ -36,7 +36,7 @@ export interface RunState {
   games: number
   wins: number
   captures: number
-  /** La prochaine partie met la roulette en jeu. */
+  /** Une roulette est cachée dans la prochaine partie : le joueur ne doit pas le savoir. */
   roulette: boolean
   /** Champions gagnés dont la roulette n'a pas encore tourné. */
   pending: number[]

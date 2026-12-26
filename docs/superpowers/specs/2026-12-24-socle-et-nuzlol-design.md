@@ -67,7 +67,7 @@ Chaque site appelle son API sur sa propre adresse (`/api`). La session est un co
 Le joueur crée un run : nom, comptes Riot, files comptées (SoloQ, Flex, normale draft, une ou plusieurs), capture sur les kills ou sur les assistances, public ou privé. Les parties commencées après la création comptent, dans l'ordre de leur fin.
 
 1. **Départ** : cinq champions différents tirés au hasard parmi tous. On suppose que le joueur les possède tous.
-2. **Roulette** : une partie sur trois en moyenne la met en jeu, et le run l'annonce avant la partie. En cas de victoire, le gagnant est tiré au hasard parmi les champions que le joueur a tués, ou aidé à tuer selon l'option du run. Les champions déjà vivants, morts ou partis sont exclus. S'il n'en reste aucun, la roulette est vide. Le serveur tire le gagnant tout de suite et le garde caché jusqu'à ce que le joueur lance la roulette.
+2. **Roulette** : une partie sur trois en moyenne en cache une. Rien ne l'annonce, l'API non plus : on le découvre à la fin de la partie. En cas de victoire, le gagnant est tiré au hasard parmi les champions que le joueur a tués, ou aidé à tuer selon l'option du run. Les champions déjà vivants, morts ou partis sont exclus. S'il n'en reste aucun, la roulette est vide. Le serveur tire le gagnant tout de suite et le garde caché jusqu'à ce que le joueur lance la roulette.
 3. **Équipe et stockage** : l'équipe compte cinq champions au plus, les suivants vont au stockage. Leurs jauges y sont en pause et ils ne peuvent pas être joués. Le joueur échange librement ; un échange fait pendant une partie compte pour la suivante.
 4. **Défaite** : le champion joué meurt définitivement.
 5. **Remake** : ignoré.

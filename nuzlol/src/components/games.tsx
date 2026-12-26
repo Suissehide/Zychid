@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Button } from '@zychid/ui/button'
 import { ChampionImage } from '@zychid/ui/champion'
+import { cn } from '@zychid/ui/cn'
 import { Note } from '@zychid/ui/data'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Dices, DoorOpen, Flag, Lock, Minus, Skull, X } from 'lucide-react'
@@ -83,7 +84,11 @@ function useRoulette({ roulette, win, kills, assists }: Game) {
     return null
   }
   if (!win) {
-    return { text: t.roulette.lost, className: 'text-muted' }
+    return {
+      text: t.roulette.lost,
+      className: 'text-muted',
+      detail: t.roulette.lostText,
+    }
   }
   if (roulette.candidates.length > 0) {
     return { text: t.roulette.waiting, className: 'text-primary' }
@@ -92,7 +97,7 @@ function useRoulette({ roulette, win, kills, assists }: Game) {
     text: t.roulette.empty,
     className: 'text-muted',
     // Sans kill mais avec des assists, l'autre réglage aurait rempli la roulette.
-    detail: kills ? t.roulette.nobodyNew : t.roulette.noKill,
+    detail: `${kills ? t.roulette.nobodyNew : t.roulette.noKill}.`,
     hint: kills === 0 && assists > 0 ? t.roulette.tryAssists : null,
   }
 }
@@ -127,6 +132,13 @@ export function GameCard({ game }: { game: Game }) {
   const { name, tile } = useChampions()
   const headline = useHeadline()
   const result = game.win ? t.game.win : t.game.loss
+  // Gagnée avec un champion de l'équipe, sans roulette ni rien d'autre à dire.
+  const isPlain =
+    game.win &&
+    !game.remake &&
+    !game.roulette &&
+    game.events.length === 0 &&
+    game.team.includes(game.championId)
   return (
     <article className="flex min-h-[132px] bg-surface">
       <ChampionImage
@@ -147,16 +159,19 @@ export function GameCard({ game }: { game: Game }) {
           <Score game={game} />
         </div>
         <span className="display text-[28px] leading-[30px]">
-          {headline(game)}
+          {isPlain ? t.roulette.none : headline(game)}
         </span>
-        <Effects game={game} />
-        {chance?.detail && (
-          <span className="text-muted text-xs">
-            {chance.detail}. {chance.hint}
-          </span>
+        {isPlain ? (
+          <Note className="text-muted" icon={Minus}>
+            {t.roulette.next}
+          </Note>
+        ) : (
+          <Effects game={game} />
         )}
-        {chance && !game.win && (
-          <span className="text-muted text-xs">{t.roulette.lostText}</span>
+        {(chance?.detail || isPlain) && (
+          <span className="text-muted text-xs">
+            {isPlain ? t.roulette.stillCounts : chance?.detail} {chance?.hint}
+          </span>
         )}
       </div>
     </article>
@@ -204,8 +219,14 @@ export function SpinCard({ runId, game }: { runId: string; game: Game }) {
   )
 }
 
-const Score = ({ game }: { game: Game }) => (
-  <span className="num text-[20px] leading-6">
+export const Score = ({
+  game,
+  className,
+}: {
+  game: Game
+  className?: string
+}) => (
+  <span className={cn('num text-[20px] leading-6', className)}>
     {game.kills}/{game.deaths}/{game.assists}
   </span>
 )

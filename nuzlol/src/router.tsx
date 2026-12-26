@@ -74,7 +74,9 @@ const run = createRoute({
     search: Record<string, unknown>,
   ): { onglet?: RunTab; champion?: number } => ({
     onglet:
-      search.onglet === 'stats' || search.onglet === 'stockage'
+      search.onglet === 'parcours' ||
+      search.onglet === 'stats' ||
+      search.onglet === 'stockage'
         ? search.onglet
         : undefined,
     champion: Number(search.champion) || undefined,

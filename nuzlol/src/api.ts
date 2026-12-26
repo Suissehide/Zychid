@@ -32,7 +32,7 @@ export interface Game {
   duration: number
   endedAt: string
   events: RunEvent[]
-  /** Vide si la roulette n'était pas en jeu. */
+  /** Vide si aucune roulette n'était cachée dans la partie. */
   roulette: {
     candidates: { championId: number; kills: number }[]
     /** Caché tant que le joueur ne l'a pas lancée. */
@@ -54,8 +54,6 @@ export interface RunCard {
   wins: number
   captures: number
   games: number
-  /** La prochaine partie met la roulette en jeu. */
-  roulette: boolean
   /** Roulettes gagnées qui attendent d'être lancées. */
   spins: number
   lastGame: Game | null

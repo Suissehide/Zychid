@@ -315,6 +315,16 @@ describe('run', () => {
     })
   })
 
+  test('rien n’annonce qu’une roulette est cachée dans la prochaine partie', async () => {
+    const leo = await player('leo')
+    const { body } = await newRun(leo)
+    await setState(body.id, { roulette: true })
+    const { body: page } = await leo.call('GET', `/runs/${body.id}`)
+    expect(page).not.toHaveProperty('roulette')
+    const { body: runs } = await leo.call('GET', '/runs')
+    expect(runs[0]).not.toHaveProperty('roulette')
+  })
+
   test('le gagnant de la roulette reste caché jusqu’à ce que le joueur la lance', async () => {
     const [leo, max] = [await player('leo'), await player('max')]
     const { body } = await newRun(leo)

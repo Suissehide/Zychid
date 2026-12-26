@@ -173,10 +173,10 @@ export const wide = (length: number) => 'W'.repeat(length)
 /** Rien ne dépasse à droite : ni sur cet écran, ni sur une tablette en paysage. */
 export const expectFits = async (page: Page, path: string) => {
   const screen = page.viewportSize() ?? { width: 1280, height: 720 }
-  await page.goto(path)
-  await expect(page.getByRole('heading').first()).toBeVisible()
   for (const width of screen.width < 1024 ? [screen.width] : [1024, 1280]) {
     await page.setViewportSize({ ...screen, width })
+    await page.goto(path)
+    await expect(page.getByRole('heading').first()).toBeVisible()
     const wider = await page.evaluate(async () => {
       await document.fonts.ready
       return document.documentElement.scrollWidth <= innerWidth
