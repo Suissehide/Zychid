@@ -147,9 +147,12 @@ function ByGame({ stats }: { stats: RunStats }) {
           </span>
         </div>
         <ol
+          aria-label={t.stats.byGame}
           className="m-0 flex min-w-0 flex-1 list-none gap-[3px] overflow-x-auto p-0 lg:gap-4"
           // Un long run dépasse du téléphone : on arrive sur les dernières parties.
           ref={scrollToEnd}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: pour défiler au clavier.
+          tabIndex={0}
         >
           {stats.games.map((game) => {
             const text = t.stats.gameBar(
