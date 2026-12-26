@@ -1,13 +1,15 @@
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@zychid/ui/button'
 import { Banner } from '@zychid/ui/feedback'
-import { Checkbox, ChoiceCards, SelectField, TextField } from '@zychid/ui/field'
+import { Checkbox, ChoiceCards, TextField } from '@zychid/ui/field'
 import type { RiotAccount } from '@zychid/ui/site/api'
 import { useRankName } from '@zychid/ui/site/riot-account'
 import { Lock } from 'lucide-react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 
-import type { RankBy, Rules } from '../api'
+import { type GameId, queries, type RankBy, type Rules } from '../api'
 import { useLanguage } from '../i18n'
+import { GAMES } from './game-tag'
 
 const NAME_MAX = 32
 const GAMES_MAX = 1000
@@ -23,31 +25,59 @@ const zone = () => {
   return (name.split('/').at(-1) ?? name).replaceAll('_', ' ')
 }
 
+/** Le rang de chaque compte dans le jeu du défi. */
+function useRanks(game: GameId, accounts: RiotAccount[]) {
+  const { t } = useLanguage()
+  const rankName = useRankName()
+  const isTft = game === 'tft'
+  const { data } = useQuery({ ...queries.tftAccounts, enabled: isTft })
+  const found = (id: string) => data?.find((one) => one.id === id)
+  return {
+    /** Pas de rang tant que Riot n'a pas répondu. */
+    text: (account: RiotAccount) => {
+      const rank = isTft ? found(account.id) : account
+      if (!rank || (isTft && found(account.id)?.hasPlayed === null)) {
+        return
+      }
+      if (isTft && found(account.id)?.hasPlayed === false) {
+        return t.tft.neverPlayed
+      }
+      return [
+        rankName(rank),
+        ...(rank.leaguePoints === null ? [] : [t.lp(rank.leaguePoints)]),
+      ].join(', ')
+    },
+    /** Aucun des comptes choisis n'a joué à ce jeu. */
+    isNewcomer: (ids: string[]) =>
+      isTft &&
+      accounts.length > 0 &&
+      ids.length > 0 &&
+      ids.every((id) => found(id)?.hasPlayed === false),
+  }
+}
+
 export function AccountChoice({
+  game,
   accounts,
   value,
   onChange,
   error,
 }: {
+  game: GameId
   accounts: RiotAccount[]
   value: string[]
   onChange: (ids: string[]) => void
   error?: string | false
 }) {
   const { t } = useLanguage()
-  const rankName = useRankName()
+  const ranks = useRanks(game, accounts)
   return (
     <fieldset className="m-0 border-0 p-0">
       <legend className="mb-1 p-0 font-bold text-sm">{t.form.accounts}</legend>
       {accounts.map((account) => (
         <Checkbox
           checked={value.includes(account.id)}
-          hint={[
-            rankName(account),
-            ...(account.leaguePoints === null
-              ? []
-              : [t.lp(account.leaguePoints)]),
-          ].join(', ')}
+          hint={ranks.text(account)}
           key={account.id}
           label={`${account.gameName}#${account.tagLine}`}
           onChange={(event) =>
@@ -69,6 +99,11 @@ export function AccountChoice({
             {t.form.accountsHint}
           </span>
         )
+      )}
+      {ranks.isNewcomer(value) && (
+        <div className="mt-3">
+          <Banner title={t.tft.newcomer}>{t.tft.newcomerText}</Banner>
+        </div>
       )}
     </fieldset>
   )
@@ -123,11 +158,46 @@ function useErrors({
   }
 }
 
-function RankByChoice({
+function GameChoice({
   value,
   isLocked,
   onChange,
 }: {
+  value: GameId
+  isLocked: boolean
+  onChange: (value: GameId) => void
+}) {
+  const { t } = useLanguage()
+  if (isLocked) {
+    return <Locked label={t.form.game} value={GAMES[value]} />
+  }
+  return (
+    <ChoiceCards<GameId | 'valorant'>
+      legend={t.form.whichGame}
+      name="jeu"
+      onChange={(game) => game !== 'valorant' && onChange(game)}
+      options={[
+        { value: 'lol', title: 'League of Legends', text: t.form.lol },
+        { value: 'tft', title: 'TFT', text: t.form.tft },
+        {
+          value: 'valorant',
+          title: 'Valorant',
+          text: t.form.valorant,
+          closed: t.form.soon,
+        },
+      ]}
+      value={value}
+    />
+  )
+}
+
+function RankByChoice({
+  game,
+  value,
+  isLocked,
+  onChange,
+}: {
+  game: GameId
   value: RankBy
   isLocked: boolean
   onChange: (value: RankBy) => void
@@ -153,7 +223,7 @@ function RankByChoice({
           value={value}
         />
       )}
-      <span className="text-muted text-xs">{t.form.tie}</span>
+      <span className="text-muted text-xs">{t.form.tie[game]}</span>
     </div>
   )
 }
@@ -177,6 +247,7 @@ export function ChallengeForm({
   onSubmit: (rules: Partial<Rules>, accountIds: string[]) => void
 }) {
   const { t, errorText } = useLanguage()
+  const [game, setGame] = useState<GameId>(initial.game)
   const [name, setName] = useState(initial.name)
   const [startsAt, setStartsAt] = useState(toField(new Date(initial.startsAt)))
   const [endsAt, setEndsAt] = useState(toField(new Date(initial.endsAt)))
@@ -205,6 +276,7 @@ export function ChallengeForm({
         endsAt: new Date(endsAt).toISOString(),
         isPublic: visibility === 'public',
         ...(!isStarted && {
+          game,
           startsAt: new Date(startsAt).toISOString(),
           maxGames: max,
           rankBy,
@@ -215,6 +287,7 @@ export function ChallengeForm({
   }
   return (
     <form className="flex flex-col gap-6" noValidate onSubmit={send}>
+      <GameChoice isLocked={isStarted} onChange={setGame} value={game} />
       <TextField
         error={tried && errors.name}
         hint={t.form.nameHint}
@@ -223,11 +296,6 @@ export function ChallengeForm({
         onChange={(event) => setName(event.target.value)}
         value={name}
       />
-      {!isStarted && (
-        <SelectField hint={t.form.gameHint} label={t.form.game}>
-          <option>League of Legends</option>
-        </SelectField>
-      )}
       <div className="flex flex-col gap-2">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField
@@ -264,11 +332,17 @@ export function ChallengeForm({
         <AccountChoice
           accounts={accounts}
           error={tried && accountsError && t.form.accountsError}
+          game={game}
           onChange={setAccountIds}
           value={accountIds}
         />
       )}
-      <RankByChoice isLocked={isStarted} onChange={setRankBy} value={rankBy} />
+      <RankByChoice
+        game={game}
+        isLocked={isStarted}
+        onChange={setRankBy}
+        value={rankBy}
+      />
       <ChoiceCards
         legend={t.form.who}
         name="visibilite"

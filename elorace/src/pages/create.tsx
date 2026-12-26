@@ -33,6 +33,7 @@ function startingFrom(source?: Challenge): Rules {
   const start = dayAt(1, 18, 0)
   if (!source) {
     return {
+      game: 'lol',
       name: '',
       startsAt: start.toISOString(),
       endsAt: dayAt(1 + WEEKS_4, 23, 59).toISOString(),
@@ -45,8 +46,9 @@ function startingFrom(source?: Challenge): Rules {
     DAY,
     new Date(source.endsAt).getTime() - new Date(source.startsAt).getTime(),
   )
-  const { name, maxGames, rankBy, isPublic } = source
+  const { game, name, maxGames, rankBy, isPublic } = source
   return {
+    game,
     name,
     maxGames,
     rankBy,

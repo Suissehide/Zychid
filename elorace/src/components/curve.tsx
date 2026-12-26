@@ -55,6 +55,7 @@ export function RankCurve({
   meId,
   rivalId,
   empty,
+  cut,
 }: {
   players: Curved[]
   from: number
@@ -64,6 +65,8 @@ export function RankCurve({
   /** Suivi au départ, à la place du premier. */
   rivalId?: string
   empty?: string
+  /** Un nouveau set a fait baisser tous les rangs : la courbe s'y coupe. */
+  cut?: { at: number; label: string }
 }) {
   const { t } = useLanguage()
   const { axis } = useDates()
@@ -127,6 +130,13 @@ export function RankCurve({
               </span>
             </div>
           ))}
+          {cut && (
+            <span
+              aria-hidden
+              className="absolute inset-y-0 w-2.5 -translate-x-1/2 bg-raised lg:w-3.5"
+              style={{ left: `${x(cut.at)}%` }}
+            />
+          )}
           <svg
             aria-label={t.challenge.curveOf(drawn.map(nameOf).join(', '))}
             className="absolute inset-0 size-full overflow-visible"
@@ -139,11 +149,17 @@ export function RankCurve({
               .map(({ player, tone }) => (
                 <path
                   className={tone.path}
-                  d={`M${player.curve
+                  d={split(player.curve, cut?.at)
                     .map(
-                      (reading) => `${x(reading.at)} ${y(pointsOf(reading))}`,
+                      (part) =>
+                        `M${part
+                          .map(
+                            (reading) =>
+                              `${x(reading.at)} ${y(pointsOf(reading))}`,
+                          )
+                          .join('L')}`,
                     )
-                    .join('L')}`}
+                    .join('')}
                   fill="none"
                   key={player.id}
                   strokeDasharray={tone === TONES.second ? '7 5' : undefined}
@@ -210,6 +226,12 @@ export function RankCurve({
           ))}
         </div>
       </div>
+      {cut && (
+        <span className="flex items-center gap-2 font-semibold text-sm">
+          <span aria-hidden className="h-[18px] w-3.5 bg-raised" />
+          {cut.label}
+        </span>
+      )}
       {others.length > 2 && (
         <fieldset className="m-0 flex flex-wrap gap-1.5 border-0 p-0">
           <legend className="mb-2 p-0 text-muted text-sm">
@@ -233,6 +255,13 @@ export function RankCurve({
     </div>
   )
 }
+
+/** La courbe avant et après la coupure. */
+const split = (curve: Reading[], at = Number.POSITIVE_INFINITY) =>
+  [
+    curve.filter((reading) => reading.at < at),
+    curve.filter((reading) => reading.at >= at),
+  ].filter((part) => part.length > 0)
 
 /** Les noms en bout de courbe, écartés quand deux courbes finissent ensemble. */
 function namesOf<T extends { player: Curved; isFollowed: boolean }>(

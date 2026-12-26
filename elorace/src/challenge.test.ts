@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import type { Game, Racer, Reading } from './api'
+import type { LolGame, Racer, Reading } from './api'
 import {
   compare,
   dailyLp,
   duelOf,
+  feederOf,
   hours,
   meetings,
   mineOf,
@@ -21,7 +22,7 @@ import {
 
 const at = (day: number, hour = 20) => new Date(2027, 0, day, hour).getTime()
 let next = 0
-const game = (day: number, over: Partial<Game> = {}): Game => ({
+const game = (day: number, over: Partial<LolGame> = {}): LolGame => ({
   matchId: `G${++next}`,
   championId: 1,
   win: true,
@@ -47,7 +48,10 @@ const read = (
   division,
   leaguePoints,
 })
-const racer = (id: string, over: Partial<Racer> = {}): Racer => {
+const racer = (
+  id: string,
+  over: Partial<Racer<LolGame>> = {},
+): Racer<LolGame> => {
   const games = over.games ?? []
   const wins = games.filter(({ win }) => win).length
   const curve = over.curve ?? [read(4, 10)]
@@ -69,7 +73,9 @@ const racer = (id: string, over: Partial<Racer> = {}): Racer => {
     losses: games.length - wins,
     streak: 0,
     isFull: false,
+    average: null,
     champion: null,
+    unit: null,
     games,
     curve,
     ...over,
@@ -176,7 +182,7 @@ test('les records vont au bon joueur', () => {
   assert.equal(found.comeback?.lp, 80)
   assert.equal(found.noLife?.player.id, 'tom')
   assert.equal(found.stuck?.player.id, 'tom')
-  assert.equal(found.feeder?.game.deaths, 14)
+  assert.equal(feederOf(rows)?.game.deaths, 14)
   assert.deepEqual([found.night?.player.id, found.night?.count], ['tom', 1])
   assert.deepEqual(records([racer('leo')], at(4), at(31)), {})
 })

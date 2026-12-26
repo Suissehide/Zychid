@@ -9,7 +9,16 @@ import { useChampions } from '@zychid/ui/site/champions'
 import { Crown } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 
-import type { Challenge, Racer } from '../api'
+import type {
+  Challenge,
+  LolChallenge,
+  LolGame,
+  Played,
+  Racer,
+  RankBy,
+  TftChallenge,
+  TftGame,
+} from '../api'
 import {
   compare,
   duelOf,
@@ -20,24 +29,146 @@ import {
   type StatKey,
 } from '../challenge'
 import { useLanguage } from '../i18n'
+import { compareTft, type TftStatKey, tables, traitsOf } from '../tft'
 import { Duel, usePlayerText } from './duel'
+import { useFaces } from './faces'
 import { GameRow, scoreOf } from './games'
+import { PlaceTile, UsedList } from './tft'
+import { useDates } from './time'
 
 const MAINS = 3
 
-export function FaceToFace({
+interface Compared<K extends string> {
+  key: K
+  values: readonly [number, number]
+  better: 0 | 1 | null
+}
+
+type Wrap = (children: ReactNode) => ReactNode
+
+/** Le contenu tient dans la page ; le duel, lui, va d'un bord à l'autre. */
+export const FaceToFace = ({
   challenge,
   wrap,
 }: {
   challenge: Challenge
-  /** Le contenu tient dans la page ; le duel, lui, va d'un bord à l'autre. */
-  wrap: (children: ReactNode) => ReactNode
+  wrap: Wrap
+}) =>
+  challenge.game === 'tft' ? (
+    <TftFaces challenge={challenge} wrap={wrap} />
+  ) : (
+    <LolFaces challenge={challenge} wrap={wrap} />
+  )
+
+function LolFaces({
+  challenge,
+  wrap,
+}: {
+  challenge: LolChallenge
+  wrap: Wrap
+}) {
+  const { t, decimal, percent } = useLanguage()
+  const show = (stat: StatKey, value: number) => {
+    if (stat === 'winrate') {
+      return percent(value)
+    }
+    if (stat === 'lp') {
+      return signedDecimal(decimal(value), value)
+    }
+    if (stat === 'tilt') {
+      return t.versus.losses(value)
+    }
+    return stat === 'games' || stat === 'streak'
+      ? String(value)
+      : decimal(value)
+  }
+  return (
+    <Faces
+      compare={compare}
+      details={(a, b, isMine) => (
+        <>
+          <Mains player={a} tone="bg-ink" />
+          <Mains player={b} tone="bg-primary" />
+          <Meetings a={a} b={b} isMine={isMine} />
+        </>
+      )}
+      labels={t.versus.rows}
+      players={challenge.players}
+      rankBy={challenge.rankBy}
+      show={show}
+      wrap={wrap}
+    />
+  )
+}
+
+function TftFaces({
+  challenge,
+  wrap,
+}: {
+  challenge: TftChallenge
+  wrap: Wrap
+}) {
+  const { t, decimal, percent } = useLanguage()
+  const show = (stat: TftStatKey, value: number) => {
+    if (stat === 'top4') {
+      return percent(value)
+    }
+    if (stat === 'lp') {
+      return signedDecimal(decimal(value), value)
+    }
+    if (stat === 'tilt') {
+      return t.tft.inARow(value)
+    }
+    return stat === 'average' ? decimal(value) : String(value)
+  }
+  return (
+    <Faces
+      compare={compareTft}
+      details={(a, b, isMine) => (
+        <>
+          <Comps player={a} />
+          <Comps player={b} />
+          <Tables a={a} b={b} isMine={isMine} />
+        </>
+      )}
+      labels={t.tft.rows}
+      players={challenge.players}
+      rankBy={challenge.rankBy}
+      show={show}
+      wrap={wrap}
+    />
+  )
+}
+
+const signedDecimal = (text: string, value: number) =>
+  `${value > 0 ? '+' : ''}${text.replace('-', '−')}`
+
+function Faces<G extends Played, K extends string>({
+  players,
+  rankBy,
+  compare: compareTwo,
+  labels,
+  show,
+  details,
+  wrap,
+}: {
+  players: Racer<G>[]
+  rankBy: RankBy
+  compare: (
+    a: Racer<G>,
+    b: Racer<G>,
+  ) => { rows: Compared<K>[]; score: readonly [number, number] }
+  labels: Record<K, string>
+  show: (stat: K, value: number) => string
+  /** Sous les stats : ce que chacun joue, et leurs parties communes. */
+  details: (a: Racer<G>, b: Racer<G>, isMine: boolean) => ReactNode
+  wrap: Wrap
 }) {
   const { t } = useLanguage()
   const me = useMe()
   const textOf = usePlayerText()
-  const { players } = challenge
-  const duel = duelOf(players, challenge.rankBy, me?.id)
+  const { art } = useFaces(players.some(({ unit }) => unit))
+  const duel = duelOf(players, rankBy, me?.id)
   const mine = mineOf(players, me?.id)
   const second = duel?.right ?? mine ?? players[1]
   const first = duel?.left ?? players.find((one) => one !== second)
@@ -49,7 +180,7 @@ export function FaceToFace({
   const idle = [a, b].find(({ games }) => games.length === 0)
   const { rows, score } = idle
     ? { rows: [], score: [0, 0] as const }
-    : compare(a, b)
+    : compareTwo(a, b)
   const select = (side: 0 | 1, label: string) => (
     <SelectField
       label={label}
@@ -67,9 +198,9 @@ export function FaceToFace({
         ))}
     </SelectField>
   )
-  const side = (one: Racer) => ({
+  const side = (one: Racer<G>) => ({
     name: one.displayName,
-    champion: one.champion,
+    ...art(one),
     text: textOf(one, me?.id),
   })
   return (
@@ -99,19 +230,14 @@ export function FaceToFace({
                 <StatRow
                   better={row.better}
                   key={row.key}
-                  stat={row.key}
+                  label={labels[row.key]}
+                  show={(value) => show(row.key, value)}
                   values={row.values}
                 />
               ))}
             </ul>
             <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 lg:gap-14">
-              <Mains player={a} tone="bg-ink" />
-              <Mains player={b} tone="bg-primary" />
-              <Meetings
-                a={a}
-                b={b}
-                isMine={[a.userId, b.userId].includes(me?.id ?? '')}
-              />
+              {details(a, b, [a.userId, b.userId].includes(me?.id ?? ''))}
             </div>
           </>
         ),
@@ -121,27 +247,16 @@ export function FaceToFace({
 }
 
 function StatRow({
-  stat,
+  label,
   values,
   better,
+  show,
 }: {
-  stat: StatKey
+  label: string
   values: readonly [number, number]
   better: 0 | 1 | null
+  show: (value: number) => string
 }) {
-  const { t, decimal, percent } = useLanguage()
-  const show = (value: number) => {
-    if (stat === 'winrate') {
-      return percent(value)
-    }
-    if (stat === 'lp') {
-      return `${value > 0 ? '+' : ''}${decimal(value).replace('-', '−')}`
-    }
-    if (stat === 'tilt') {
-      return t.versus.losses(value)
-    }
-    return stat === 'games' || stat === 'streak' ? value : decimal(value)
-  }
   const most = Math.max(...values.map(Math.abs)) || 1
   const half = (side: 0 | 1) => (
     <Half
@@ -155,7 +270,7 @@ function StatRow({
   return (
     <li className="relative flex gap-1 border-line border-t-2 pt-2.5 pb-3 lg:pt-4">
       <span className="absolute inset-x-0 top-3.5 text-center font-bold text-xs lg:top-6 lg:text-base">
-        {t.versus.rows[stat]}
+        {label}
       </span>
       {half(0)}
       {half(1)}
@@ -224,7 +339,7 @@ function Half({
   )
 }
 
-function Mains({ player, tone }: { player: Racer; tone: string }) {
+function Mains({ player, tone }: { player: Racer<LolGame>; tone: string }) {
   const { t, percent } = useLanguage()
   const { name, tile } = useChampions()
   return (
@@ -254,7 +369,94 @@ function Mains({ player, tone }: { player: Racer; tone: string }) {
   )
 }
 
-function Meetings({ a, b, isMine }: { a: Racer; b: Racer; isMine: boolean }) {
+function Comps({ player }: { player: Racer<TftGame> }) {
+  const { t } = useLanguage()
+  return (
+    <section className="flex flex-col gap-2.5">
+      <h2 className="m-0 font-bold text-nav">{t.tft.comps(nameOf(player))}</h2>
+      <UsedList
+        items={traitsOf(player.games).slice(0, MAINS)}
+        kind="trait"
+        note={t.tft.average}
+      />
+    </section>
+  )
+}
+
+/** Leurs parties à la même table, avec la place de chacun. */
+function Tables({
+  a,
+  b,
+  isMine,
+}: {
+  a: Racer<TftGame>
+  b: Racer<TftGame>
+  isMine: boolean
+}) {
+  const { t } = useLanguage()
+  const { short } = useDates()
+  const met = tables(a, b)
+  const won = met.filter(([one, two]) => one.placement < two.placement).length
+  const lead = won * 2 >= met.length ? a : b
+  return (
+    <section className="flex flex-col gap-4">
+      <SectionTitle>
+        {isMine ? t.versus.together : t.versus.togetherOf}
+      </SectionTitle>
+      {met.length === 0 ? (
+        <EmptyBox text={t.tft.neverText} title={t.versus.never} />
+      ) : (
+        <>
+          <div className="flex items-center gap-4">
+            <span className="display text-[60px] leading-[52px]">
+              {met.length}
+            </span>
+            <span className="flex flex-col text-nav">
+              <span className="font-bold">{t.tft.together(met.length)}</span>
+              <span className="font-semibold text-muted">
+                {t.tft.ahead(
+                  nameOf(lead),
+                  Math.max(won, met.length - won),
+                  met.length,
+                )}
+              </span>
+            </span>
+          </div>
+          <ul className="m-0 list-none p-0">
+            {met.map(([one, two]) => (
+              <li
+                className="flex items-center gap-2.5 border-line border-t-2 py-3"
+                key={one.matchId}
+              >
+                <PlaceTile place={one.placement} />
+                <span className="min-w-0 flex-1 truncate font-bold text-sm">
+                  {a.displayName}
+                </span>
+                <span className="shrink-0 font-semibold text-muted text-xs">
+                  {short(one.endedAt)}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-right font-bold text-primary text-sm">
+                  {b.displayName}
+                </span>
+                <PlaceTile place={two.placement} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+function Meetings({
+  a,
+  b,
+  isMine,
+}: {
+  a: Racer<LolGame>
+  b: Racer<LolGame>
+  isMine: boolean
+}) {
   const { t } = useLanguage()
   const { name } = useChampions()
   const met = meetings(a, b)

@@ -47,7 +47,8 @@ function Manage({ challenge }: { challenge: Challenge }) {
         <PageTitle>{t.manage.title}</PageTitle>
         <div className="flex flex-wrap items-center gap-3 font-semibold text-muted text-nav">
           <StatusTag status={status} />
-          {challenge.name}, {t.players(playersOf(challenge.players).length)}
+          {challenge.name},{' '}
+          {t.players(playersOf<Racer>(challenge.players).length)}
         </div>
       </div>
       {isDone && <Banner title={t.manage.done}>{t.manage.doneText}</Banner>}
@@ -104,7 +105,7 @@ function Players({
     onError: (error) => toast(errorText(error), 'error'),
   })
   const { owner } = challenge
-  const players = playersOf(challenge.players)
+  const players = playersOf<Racer>(challenge.players)
   return (
     <section className="flex flex-col gap-4">
       <SectionTitle>{t.manage.players}</SectionTitle>
@@ -206,7 +207,7 @@ function Delete({ challenge }: { challenge: Challenge }) {
   const { t, errorText } = useLanguage()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
-  const count = playersOf(challenge.players).length
+  const count = playersOf<Racer>(challenge.players).length
   const remove = useMutation({
     mutationFn: () => api(`/challenges/${challenge.id}`, 'DELETE'),
     onSuccess: async () => {

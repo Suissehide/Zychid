@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
-import { type Challenge, queries, type Racer } from '../api'
+import { type Challenge, queries, type Racer, type Row } from '../api'
 import {
   duelOf,
   mineOf,
@@ -41,9 +41,11 @@ import {
 import { StarButton, StatusTag } from '../components/cards'
 import { RankCurve } from '../components/curve'
 import { ChallengeDuel } from '../components/duel'
+import { useFaces } from '../components/faces'
+import { GameTag } from '../components/game-tag'
 import { GameRow } from '../components/games'
 import { InviteLink } from '../components/invite-link'
-import { PlayerPanel } from '../components/player'
+import { PlayerPanel, useSetCut } from '../components/player'
 import {
   Alias,
   Crest,
@@ -54,21 +56,67 @@ import {
   signed,
 } from '../components/ranking'
 import { Stats } from '../components/stats'
+import { TftGameRow } from '../components/tft'
 import { useDates, useNow } from '../components/time'
 import { FaceToFace } from '../components/versus'
 import { useLanguage } from '../i18n'
+import { traitsOf } from '../tft'
 
 export type ChallengeTab = 'stats' | 'duel'
 
 const MAINS = 3
+const TRAITS = 2
 const LAST_GAMES = 5
 const SLOTS = 4
 
-const toLine = (player: Racer): Line => ({
-  ...player,
-  played: player.games.length,
-  mains: picks(player.games, MAINS).map(({ championId }) => championId),
-})
+/** Les lignes du classement, avec ce que chacun joue le plus. */
+const linesOf = (challenge: Challenge): Line[] =>
+  challenge.game === 'tft'
+    ? challenge.players.map((player) => ({
+        ...player,
+        played: player.games.length,
+        mains: [],
+        traits: traitsOf(player.games)
+          .slice(0, TRAITS)
+          .map(({ id }) => id),
+      }))
+    : challenge.players.map((player) => ({
+        ...player,
+        played: player.games.length,
+        mains: picks(player.games, MAINS).map(({ championId }) => championId),
+        traits: [],
+      }))
+
+/** Les dernières parties, tous joueurs confondus. */
+const lastOf = <G extends { endedAt: number }>(
+  players: (Row & { games: G[] })[],
+) =>
+  players
+    .flatMap((player) => player.games.map((game) => ({ player, game })))
+    .sort((a, b) => b.game.endedAt - a.game.endedAt)
+    .slice(0, LAST_GAMES)
+
+function LastGames({ challenge }: { challenge: Challenge }) {
+  return (
+    <ul className="m-0 list-none p-0">
+      {challenge.game === 'tft'
+        ? lastOf(challenge.players).map(({ player, game }) => (
+            <TftGameRow
+              game={game}
+              key={`${player.id}${game.matchId}`}
+              who={nameOf(player)}
+            />
+          ))
+        : lastOf(challenge.players).map(({ player, game }) => (
+            <GameRow
+              game={game}
+              key={`${player.id}${game.matchId}`}
+              who={nameOf(player)}
+            />
+          ))}
+    </ul>
+  )
+}
 
 export function ChallengePage({
   id,
@@ -205,7 +253,8 @@ function Head({
       </div>
       <div className="flex flex-col gap-x-6 gap-y-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-col gap-x-6 gap-y-1.5 lg:flex-row lg:flex-wrap lg:items-center">
-          <span className="flex items-center gap-3 font-bold lg:gap-6">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-bold lg:gap-x-6">
+            <GameTag game={challenge.game} />
             <StatusTag status={status} />
             {when[status]()}
           </span>
@@ -362,8 +411,11 @@ function Hero({
 function Winner({ challenge }: { challenge: Challenge }) {
   const { t } = useLanguage()
   const { art } = useChampions()
+  const isTft = challenge.game === 'tft'
+  const faces = useFaces(isTft)
   const rankName = useRankName()
-  const winners = challenge.players.filter(({ place }) => place === 1)
+  const players: Racer[] = challenge.players
+  const winners = players.filter(({ place }) => place === 1)
   const [first] = winners
   const names = [...new Set(winners.map(({ displayName }) => displayName))]
   const again = (
@@ -393,11 +445,12 @@ function Winner({ challenge }: { challenge: Challenge }) {
       </Versus>
     )
   }
+  const rank = `${rankName(first.rank)}, ${t.lp(first.rank.leaguePoints ?? 0)}`
   return (
     <Versus
       className="items-start"
       height={420}
-      {...(first.champion && art(first.champion))}
+      {...faces.art(first)}
       imageHeight={210}
       tone="ink"
       width="52%"
@@ -410,11 +463,13 @@ function Winner({ challenge }: { challenge: Challenge }) {
       </h2>
       {winners.length === 1 && <Alias className="text-lead" row={first} />}
       <p className="m-0 mt-2 font-bold text-lead">
-        {t.challenge.winnerText(
-          `${rankName(first.rank)}, ${t.lp(first.rank.leaguePoints ?? 0)}`,
-          signed(first.gain ?? 0),
-          first.games.length,
-        )}
+        {isTft
+          ? t.tft.winnerText(rank, first.wins, first.games.length)
+          : t.challenge.winnerText(
+              rank,
+              signed(first.gain ?? 0),
+              first.games.length,
+            )}
       </p>
       {again}
     </Versus>
@@ -429,14 +484,23 @@ function Remarks({
   challenge: Challenge
   isFresh: boolean
 }) {
-  const { t, percent } = useLanguage()
-  const { players, rankBy, maxGames } = challenge
+  const { t, percent, decimal } = useLanguage()
+  const { day } = useDates()
+  const { rankBy, maxGames } = challenge
+  const players: Row[] = challenge.players
+  const isTft = challenge.game === 'tft'
+  const cut = useSetCut(challenge)
   const unranked = players.filter(({ rank }) => !rank)
   const full = players.filter(({ isFull }) => isFull)
   const isDone = statusOf(challenge) === 'done'
+  const breaker = (row: Row) =>
+    isTft ? decimal(row.average ?? 0) : percent(winrate(row))
   const names = new Intl.ListFormat(t.languageName === 'English' ? 'en' : 'fr')
   return (
     <>
+      {cut && (
+        <Banner title={t.tft.newSet(day(cut.at))}>{t.tft.newSetText}</Banner>
+      )}
       {unranked.length > 0 && !isDone && challenge.readAt && (
         <p className="m-0 text-muted text-nav">
           {t.challenge.unranked(
@@ -461,12 +525,12 @@ function Remarks({
               ? t.challenge.tieFinal
               : t.challenge.tieProgress}{' '}
             {isPerfect
-              ? t.challenge.tiePerfect
-              : t.challenge.tieBroken(
+              ? (isTft ? t.tft : t.challenge).tiePerfect
+              : (isTft ? t.tft : t.challenge).tieBroken(
                   nameOf(first),
-                  percent(winrate(first)),
+                  breaker(first),
                   nameOf(second),
-                  percent(winrate(second)),
+                  breaker(second),
                 )}
           </Banner>
         ))}
@@ -483,13 +547,10 @@ function RankingTab({
 }) {
   const { t } = useLanguage()
   const me = useMe()
-  const { players } = challenge
+  const players: Racer[] = challenge.players
+  const cut = useSetCut(challenge)
   const isFresh = players.every(({ games }) => games.length === 0)
   const duel = duelOf(players, challenge.rankBy, me?.id)
-  const last = players
-    .flatMap((player) => player.games.map((game) => ({ player, game })))
-    .sort((a, b) => b.game.endedAt - a.game.endedAt)
-    .slice(0, LAST_GAMES)
   return (
     <>
       <Hero challenge={challenge} isFresh={isFresh} status={status} />
@@ -497,10 +558,11 @@ function RankingTab({
         <div className="flex flex-col gap-4">
           <Ranking
             challengeId={challenge.id}
+            game={challenge.game}
             isDone={status === 'done'}
             maxGames={challenge.maxGames}
             meId={me?.id}
-            rows={players.map(toLine)}
+            rows={linesOf(challenge)}
           />
           <Remarks challenge={challenge} isFresh={isFresh} />
         </div>
@@ -508,6 +570,7 @@ function RankingTab({
           <section className="flex min-w-0 flex-col gap-3.5">
             <SectionTitle>{t.challenge.curve}</SectionTitle>
             <RankCurve
+              cut={cut}
               empty={isFresh ? t.challenge.curveEmpty : undefined}
               from={new Date(challenge.startsAt).getTime()}
               meId={mineOf(players, me?.id)?.id}
@@ -518,21 +581,13 @@ function RankingTab({
           </section>
           <section className="flex flex-col gap-3.5">
             <SectionTitle>{t.challenge.last}</SectionTitle>
-            {last.length > 0 ? (
-              <ul className="m-0 list-none p-0">
-                {last.map(({ player, game }) => (
-                  <GameRow
-                    game={game}
-                    key={`${player.id}${game.matchId}`}
-                    who={nameOf(player)}
-                  />
-                ))}
-              </ul>
-            ) : (
+            {isFresh ? (
               <EmptyBox
                 text={t.challenge.noGamesText}
                 title={t.challenge.noGames}
               />
+            ) : (
+              <LastGames challenge={challenge} />
             )}
           </section>
         </div>
@@ -546,7 +601,8 @@ function Upcoming({ challenge, now }: { challenge: Challenge; now: number }) {
   const { left } = useDates()
   const rankName = useRankName()
   const me = useMe()
-  const { players, invite } = challenge
+  const { invite } = challenge
+  const players: Row[] = challenge.players
   const count = playersOf(players).length
   const free = invite
     ? Array.from(

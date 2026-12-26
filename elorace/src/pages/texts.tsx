@@ -66,7 +66,7 @@ const TERMS = {
   fr: [
     [
       'Le site',
-      'Elorace compare le rang d’un groupe d’amis sur League of Legends pendant une période choisie. Il est gratuit et fait par un joueur, pour ses amis.',
+      'Elorace compare le rang d’un groupe d’amis sur League of Legends ou TFT pendant une période choisie. Il est gratuit et fait par un joueur, pour ses amis.',
     ],
     [
       'Ton compte',
@@ -86,13 +86,13 @@ const TERMS = {
     ],
     [
       'Riot Games',
-      'Elorace n’est pas soutenu par Riot Games. League of Legends et ses personnages appartiennent à Riot Games.',
+      'Elorace n’est pas soutenu par Riot Games. League of Legends, TFT et leurs personnages appartiennent à Riot Games.',
     ],
   ],
   en: [
     [
       'The site',
-      'Elorace compares the rank of a group of friends on League of Legends over a chosen period. It is free and made by a player, for friends.',
+      'Elorace compares the rank of a group of friends on League of Legends or TFT over a chosen period. It is free and made by a player, for friends.',
     ],
     [
       'Your account',
@@ -112,7 +112,7 @@ const TERMS = {
     ],
     [
       'Riot Games',
-      'Elorace isn’t endorsed by Riot Games. League of Legends and its characters belong to Riot Games.',
+      'Elorace isn’t endorsed by Riot Games. League of Legends, TFT and their characters belong to Riot Games.',
     ],
   ],
 } as const

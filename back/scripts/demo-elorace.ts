@@ -1,29 +1,22 @@
+import type { TftSet } from '@zychid/riot/tft'
+
 import type { User } from '../src/generated/client'
 import type { PrismaClient } from '../src/main/infra/orm/prisma'
+import { addTftGames } from './demo-tft'
+import {
+  createDraw,
+  DAY,
+  HOUR,
+  MINUTE,
+  momentOf,
+  rankOf,
+  resultsOf,
+  type Span,
+} from './demo-tools'
 
-const MINUTE = 60_000
-const HOUR = 60 * MINUTE
-const DAY = 24 * HOUR
 const LOSS_LP = 16
 /** Le deuxième compte de Léo, avec sa propre ligne. */
 const SECOND = 'Léo du soir'
-
-const TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM']
-const DIVISIONS = ['IV', 'III', 'II', 'I']
-const rankOf = (points: number) => ({
-  tier: TIERS[Math.floor(points / 400)] ?? 'IRON',
-  division: DIVISIONS[Math.floor((points % 400) / 100)] ?? 'IV',
-  leaguePoints: points % 100,
-})
-
-/** Tirage toujours identique d'un lancement à l'autre. */
-const createDraw = (seed: number) => {
-  let state = seed
-  return () => {
-    state = (state * 48_271) % 2_147_483_647
-    return state / 2_147_483_647
-  }
-}
 
 interface Season {
   /** Points au départ (Or IV = 1200) ; vide tant que le joueur n'est pas classé. */
@@ -40,48 +33,25 @@ interface Season {
 
 type Game = ReturnType<typeof gamesOf>[number]
 
-/** Victoires et défaites mélangées, avec la série voulue à la fin. */
-function resultsOf({ wins, losses, streak }: Season, draw: () => number) {
-  const isHot = streak > 0
-  const length = Math.abs(streak)
-  let won = wins - (isHot ? length : 0)
-  let lost = losses - (isHot ? 0 : length)
-  const results: boolean[] = []
-  while (won + lost > 0) {
-    // La partie juste avant la série va dans l'autre sens.
-    const isLast = won + lost === 1 || (isHot ? lost : won) === 1
-    const win = isLast && won + lost > 1 ? isHot : draw() < won / (won + lost)
-    const canWin = win ? won > 0 : lost === 0
-    results.push(canWin)
-    won -= canWin ? 1 : 0
-    lost -= canWin ? 0 : 1
-  }
-  return [...results, ...Array.from({ length }, () => isHot)]
-}
-
 function gamesOf(
   season: Season,
   name: string,
-  { from, to }: { from: number; to: number },
+  { from, to }: Span,
   id: (key: string) => number,
 ) {
   const draw = createDraw(
     name.length * 7919 + season.wins * 104_729 + (from % 7),
   )
   const results = resultsOf(season, draw)
-  const days = Math.max(1, Math.floor((to - from) / DAY))
   const winLp = (season.gain + LOSS_LP * season.losses) / season.wins
   let sum = 0
   return results.map((win, index) => {
-    // Réparties sur les jours, à la suite dans une même soirée.
-    const day = Math.floor((index * days) / results.length)
-    const first = Math.ceil((day * results.length) / days)
-    const at = new Date(from + day * DAY)
-    at.setHours(season.hour, Math.floor(draw() * 9), 0, 0)
-    const minutes = 22 + Math.floor(draw() * 16)
-    const endedAt = Math.min(
-      at.getTime() + (index - first) * 48 * MINUTE + minutes * MINUTE,
-      to - (results.length - index) * 45 * MINUTE,
+    const { minutes, endedAt } = momentOf(
+      season.hour,
+      index,
+      results.length,
+      { from, to },
+      draw,
     )
     sum += win ? winLp : -LOSS_LP
     const best = season.champions[0] ?? 'Ahri'
@@ -128,6 +98,7 @@ export async function addChallenges(
   prisma: PrismaClient,
   users: Record<string, User>,
   id: (key: string) => number,
+  tftSet: TftSet,
 ) {
   const now = Date.now()
   const user = (name: string) => {
@@ -240,12 +211,15 @@ export async function addChallenges(
     }
   }
 
+  await addTftGames(prisma, accountOf, tftSet, { current, past })
+
   const add = (
     name: string,
     names: string[],
     startsAt: Date,
     endsAt: Date,
     more: {
+      game?: 'lol' | 'tft'
       rankBy?: 'final' | 'progress'
       isPublic?: boolean
       maxGames?: number
@@ -256,6 +230,7 @@ export async function addChallenges(
     prisma.challenge.create({
       data: {
         name,
+        game: more.game ?? 'lol',
         startsAt,
         endsAt,
         maxGames: more.maxGames ?? 100,
@@ -315,5 +290,19 @@ export async function addChallenges(
     ['Mira', 'Léo', 'Sacha', 'Tom'],
     new Date(past.from),
     new Date(past.to + HOUR),
+  )
+  await add(
+    'Course TFT',
+    ['Mira', 'Léo', 'Sacha', 'Noé', 'Inès', 'Tom', 'Jade', 'Eliott'],
+    start,
+    dayAt(6, 23),
+    { game: 'tft', maxGames: 60 },
+  )
+  await add(
+    'TFT à cheval sur deux sets',
+    ['Léo', 'Noé', 'Inès'],
+    new Date(past.from),
+    new Date(past.to + HOUR),
+    { game: 'tft', maxGames: 60 },
   )
 }

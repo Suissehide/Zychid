@@ -1,9 +1,9 @@
-import type { Game, Head, Racer, Rank, RankBy, Row } from './api'
+import type { Head, LolGame, Played, Racer, Rank, RankBy, Row } from './api'
 
-const sum = (games: Game[], of: (game: Game) => number) =>
+export const sum = <G>(games: G[], of: (game: G) => number) =>
   games.reduce((total, game) => total + of(game), 0)
 
-const top = <T>(items: T[], of: (item: T) => number) =>
+export const top = <T>(items: T[], of: (item: T) => number) =>
   items.reduce<T | undefined>(
     (best, item) => (best === undefined || of(item) > of(best) ? item : best),
     undefined,
@@ -111,6 +111,8 @@ export function dailyLp(
   { curve }: Pick<Racer, 'curve'>,
   from: number,
   to: number,
+  /** Le nouveau set a baissé les rangs ce jour-là : ce n'est pas une perte. */
+  resetAt?: number,
 ) {
   const days: { day: number; lp: number }[] = []
   const day = new Date(from)
@@ -121,13 +123,15 @@ export function dailyLp(
     day.setDate(day.getDate() + 1)
     const last = curve.filter(({ at }) => at < day.getTime()).at(-1)
     const points = last ? pointsOf(last) : before
-    days.push({ day: start, lp: points - before })
+    const isReset =
+      resetAt !== undefined && resetAt >= start && resetAt < day.getTime()
+    days.push({ day: start, lp: isReset ? 0 : points - before })
     before = points
   }
   return days
 }
 
-const longest = (games: Game[], win: boolean) => {
+export const longest = (games: Played[], win: boolean) => {
   let run = 0
   let best = 0
   for (const game of games) {
@@ -137,27 +141,51 @@ const longest = (games: Game[], win: boolean) => {
   return best
 }
 
-const isNight = ({ startedAt }: Game) => new Date(startedAt).getHours() < 6
+const isNight = ({ startedAt }: Played) => new Date(startedAt).getHours() < 6
 const STUCK_FROM = 10
 const FEED_FROM = 7
 
-/** Les records du groupe ; un record que personne ne mérite reste absent. */
-export function records(players: Racer[], from: number, to: number) {
+/** Le joueur au plus haut score, s'il atteint le minimum. */
+export const bestOf = <P, T>(
+  players: P[],
+  of: (player: P) => T,
+  score: (value: T) => number,
+  least: number,
+) => {
+  const found = top(
+    players.map((player) => ({ player, value: of(player) })),
+    ({ value }) => score(value),
+  )
+  return found && score(found.value) >= least ? found : undefined
+}
+
+/** La pire partie d'un joueur : le plus de morts, puis le moins de kills. */
+export const feederOf = (players: Racer<LolGame>[]) => {
+  const found = bestOf(
+    players,
+    ({ games }) => top(games, ({ deaths, kills }) => deaths - kills / 100),
+    (game) => game?.deaths ?? 0,
+    FEED_FROM,
+  )
+  return found?.value && { player: found.player, game: found.value }
+}
+
+/** Les records de tous les jeux ; un record que personne ne mérite reste absent. */
+export function records(
+  players: Racer[],
+  from: number,
+  to: number,
+  resetAt?: number,
+) {
   const best = <T>(
     of: (player: Racer) => T,
     score: (value: T) => number,
     least: number,
-  ) => {
-    const found = top(
-      players.map((player) => ({ player, value: of(player) })),
-      ({ value }) => score(value),
-    )
-    return found && score(found.value) >= least ? found : undefined
-  }
+  ) => bestOf(players, of, score, least)
   const same = (count: number) => count
   const fire = best(({ games }) => longest(games, true), same, 2)
   const comeback = best(
-    (player) => top(dailyLp(player, from, to), ({ lp }) => lp),
+    (player) => top(dailyLp(player, from, to, resetAt), ({ lp }) => lp),
     (day) => day?.lp ?? 0,
     1,
   )
@@ -169,11 +197,6 @@ export function records(players: Racer[], from: number, to: number) {
         : 0,
     same,
     STUCK_FROM,
-  )
-  const feeder = best(
-    ({ games }) => top(games, ({ deaths, kills }) => deaths - kills / 100),
-    (game) => game?.deaths ?? 0,
-    FEED_FROM,
   )
   const night = best(({ games }) => games.filter(isNight).length, same, 1)
   return {
@@ -189,9 +212,6 @@ export function records(players: Racer[], from: number, to: number) {
     }),
     ...(noLife && { noLife: { player: noLife.player, count: noLife.value } }),
     ...(stuck && { stuck: { player: stuck.player, count: stuck.value } }),
-    ...(feeder?.value && {
-      feeder: { player: feeder.player, game: feeder.value },
-    }),
     ...(night && { night: { player: night.player, count: night.value } }),
   }
 }
@@ -211,7 +231,7 @@ export function hours(players: Pick<Racer, 'games'>[]) {
   return grid
 }
 
-export function picks(games: Game[], limit: number) {
+export function picks(games: LolGame[], limit: number) {
   const found = new Map<
     number,
     { championId: number; games: number; wins: number }
@@ -227,13 +247,20 @@ export function picks(games: Game[], limit: number) {
     .slice(0, limit)
 }
 
-/** Chaque stat, et si le plus petit l'emporte. Le nombre de parties ne se gagne pas. */
+/** Une ligne du face-à-face, et si le plus petit l'emporte. Le nombre de parties ne se gagne pas. */
+export interface Stat<G extends Played> {
+  of: (one: Racer<G>) => number
+  low?: boolean
+  neutral?: boolean
+  isPercent?: boolean
+}
+
 const STATS = {
-  winrate: { of: (one: Racer) => winrate(one) },
-  games: { of: ({ games }: Racer) => games.length, neutral: true },
-  lp: { of: ({ gain, games }: Racer) => (gain ?? 0) / games.length },
+  winrate: { of: (one) => winrate(one), isPercent: true },
+  games: { of: ({ games }) => games.length, neutral: true },
+  lp: { of: ({ gain, games }) => (gain ?? 0) / games.length },
   kda: {
-    of: ({ games }: Racer) =>
+    of: ({ games }) =>
       sum(games, (g) => g.kills + g.assists) /
       Math.max(
         1,
@@ -241,40 +268,37 @@ const STATS = {
       ),
   },
   kills: {
-    of: ({ games }: Racer) => sum(games, (g) => g.kills) / games.length,
+    of: ({ games }) => sum(games, (g) => g.kills) / games.length,
   },
   deaths: {
-    of: ({ games }: Racer) => sum(games, (g) => g.deaths) / games.length,
+    of: ({ games }) => sum(games, (g) => g.deaths) / games.length,
     low: true,
   },
   cs: {
-    of: ({ games }: Racer) =>
+    of: ({ games }) =>
       sum(games, (g) => g.cs) / (sum(games, (g) => g.duration) / 60),
   },
   vision: {
-    of: ({ games }: Racer) =>
+    of: ({ games }) =>
       sum(games, (g) => g.vision) / (sum(games, (g) => g.duration) / 60),
   },
-  streak: { of: ({ games }: Racer) => longest(games, true) },
-  tilt: { of: ({ games }: Racer) => longest(games, false), low: true },
-} satisfies Record<
-  string,
-  { of: (one: Racer) => number; low?: boolean; neutral?: boolean }
->
+  streak: { of: ({ games }) => longest(games, true) },
+  tilt: { of: ({ games }) => longest(games, false), low: true },
+} satisfies Record<string, Stat<LolGame>>
 export type StatKey = keyof typeof STATS
 
 /** À n'appeler que si les deux ont joué. */
-export function compare(a: Racer, b: Racer) {
-  const rows = (Object.keys(STATS) as StatKey[]).map((key) => {
-    const stat: {
-      of: (one: Racer) => number
-      low?: boolean
-      neutral?: boolean
-    } = STATS[key]
+export function compareOn<K extends string, G extends Played>(
+  stats: Record<K, Stat<G>>,
+  a: Racer<G>,
+  b: Racer<G>,
+) {
+  const rows = (Object.keys(stats) as K[]).map((key) => {
+    const stat = stats[key]
     const values = [stat.of(a), stat.of(b)] as const
     // Comme à l'écran : deux chiffres identiques ne se départagent pas.
     const [one = 0, two = 0] = values.map((value) =>
-      Number(value.toFixed(key === 'winrate' ? 2 : 1)),
+      Number(value.toFixed(stat.isPercent ? 2 : 1)),
     )
     const isFirst = stat.low ? one < two : one > two
     const better: 0 | 1 | null =
@@ -286,8 +310,11 @@ export function compare(a: Racer, b: Racer) {
   return { rows, score: [won(0), won(1)] as const }
 }
 
+export const compare = (a: Racer<LolGame>, b: Racer<LolGame>) =>
+  compareOn<StatKey, LolGame>(STATS, a, b)
+
 /** Leurs parties l'un contre l'autre, la plus récente d'abord. */
-export const meetings = (a: Racer, b: Racer) =>
+export const meetings = (a: Racer<LolGame>, b: Racer<LolGame>) =>
   a.games
     .flatMap((game) => {
       const other = b.games.find(({ matchId }) => matchId === game.matchId)

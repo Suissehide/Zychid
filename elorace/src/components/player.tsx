@@ -9,9 +9,18 @@ import { AccountRow, useRankName } from '@zychid/ui/site/riot-account'
 import { X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
-import type { Challenge, Racer, Reading } from '../api'
-import { nameOf, picks } from '../challenge'
+import type {
+  Challenge,
+  LolGame,
+  Played,
+  Racer,
+  Reading,
+  Row,
+  TftGame,
+} from '../api'
+import { nameOf, picks, winrate } from '../challenge'
 import { useLanguage } from '../i18n'
+import { newSetAt, traitsOf, unitsOf } from '../tft'
 import { RankCurve } from './curve'
 import { GameRow } from './games'
 import {
@@ -22,10 +31,13 @@ import {
   placementsLeft,
   signed,
 } from './ranking'
+import { PlaceTile, Spread, TftGameRow, UsedList } from './tft'
+import { useDates } from './time'
 
 const FIRST_GAMES = 3
 const CELLS = 10
 const PLACEMENTS = 5
+const USED = 3
 
 export function PlayerPanel({
   challenge,
@@ -34,19 +46,21 @@ export function PlayerPanel({
   onClose,
 }: {
   challenge: Challenge
-  player: Racer
+  player: Racer<LolGame> | Racer<TftGame>
   isMe: boolean
   onClose: () => void
 }) {
-  const { t } = useLanguage()
+  const { t, decimal, percent } = useLanguage()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     ref.current?.showModal()
   }, [])
-  const { games, rank, start, best, gain } = player
-  const lines = challenge.players.filter(
-    ({ userId }) => userId === player.userId,
-  )
+  const { rank, start, best, gain, average } = player
+  const games: Played[] = player.games
+  const isTft = challenge.game === 'tft'
+  const rows: Row[] = challenge.players
+  const lines = rows.filter(({ userId }) => userId === player.userId)
+  const cut = useSetCut(challenge)
   const place = player.place === null ? null : t.place(player.place)
   const where = () => {
     if (!place) {
@@ -103,16 +117,37 @@ export function PlayerPanel({
             size="sm"
             value={games.length}
           />
-          <KeyFigure
-            label={t.table.recordOf}
-            size="sm"
-            value={`${player.wins} / ${player.losses}`}
-          />
-          <KeyFigure
-            label={t.player.gained}
-            size="sm"
-            value={gain === null ? '–' : signed(gain)}
-          />
+          {isTft ? (
+            <>
+              <KeyFigure
+                label={
+                  games.length
+                    ? t.tft.rateOf(percent(winrate(player)))
+                    : t.tft.topsOf
+                }
+                size="sm"
+                value={player.wins}
+              />
+              <KeyFigure
+                label={t.tft.averageOf}
+                size="sm"
+                value={average === null ? '–' : decimal(average)}
+              />
+            </>
+          ) : (
+            <>
+              <KeyFigure
+                label={t.table.recordOf}
+                size="sm"
+                value={`${player.wins} / ${player.losses}`}
+              />
+              <KeyFigure
+                label={t.player.gained}
+                size="sm"
+                value={gain === null ? '–' : signed(gain)}
+              />
+            </>
+          )}
         </div>
         {!rank && games.length > 0 && (
           <Banner
@@ -125,6 +160,7 @@ export function PlayerPanel({
         <Block title={t.player.curve}>
           {games.length > 0 && player.curve.length > 0 ? (
             <RankCurve
+              cut={cut}
               from={new Date(challenge.startsAt).getTime()}
               meId={player.id}
               players={[player]}
@@ -137,13 +173,15 @@ export function PlayerPanel({
             />
           )}
         </Block>
-        <Block title={t.player.champions}>
-          <Champions isMe={isMe} player={player} />
-        </Block>
-        {games.length > 0 && (
-          <Block title={t.player.games}>
-            <Games player={player} />
-          </Block>
+        {challenge.game === 'tft' ? (
+          <TftDetails
+            player={challenge.players.find(({ id }) => id === player.id)}
+          />
+        ) : (
+          <LolDetails
+            isMe={isMe}
+            player={challenge.players.find(({ id }) => id === player.id)}
+          />
         )}
         <Block title={t.player.accounts(lines.length)}>
           {lines.map(
@@ -169,6 +207,91 @@ export function PlayerPanel({
       </div>
     </dialog>
   )
+}
+
+function LolDetails({
+  player,
+  isMe,
+}: {
+  player?: Racer<LolGame>
+  isMe: boolean
+}) {
+  const { t } = useLanguage()
+  return (
+    player && (
+      <>
+        <Block title={t.player.champions}>
+          <Champions isMe={isMe} player={player} />
+        </Block>
+        {player.games.length > 0 && (
+          <Block title={t.player.games}>
+            <Games
+              games={player.games}
+              row={(game) => <GameRow game={game} key={game.matchId} />}
+            />
+          </Block>
+        )}
+      </>
+    )
+  )
+}
+
+function TftDetails({ player }: { player?: Racer<TftGame> }) {
+  const { t } = useLanguage()
+  if (!player?.games.length) {
+    return null
+  }
+  const { games } = player
+  return (
+    <>
+      <Block title={t.tft.places}>
+        <Spread games={games} />
+      </Block>
+      <Block title={t.tft.traitsPlayed}>
+        <UsedList
+          items={traitsOf(games).slice(0, USED)}
+          kind="trait"
+          note={t.tft.lowest}
+        />
+      </Block>
+      <Block title={t.tft.unitsPlayed}>
+        <UsedList
+          items={unitsOf(games).slice(0, USED)}
+          kind="unit"
+          note={t.tft.lowest}
+        />
+      </Block>
+      <Block title={t.player.games}>
+        {games.length >= CELLS && (
+          <div className="flex flex-col gap-2">
+            <span className="font-semibold text-muted text-sm">
+              {t.tft.lastTen}
+            </span>
+            <span className="flex gap-1">
+              {games
+                .slice(-CELLS)
+                .reverse()
+                .map(({ matchId, placement }) => (
+                  <PlaceTile isSmall key={matchId} place={placement} />
+                ))}
+            </span>
+          </div>
+        )}
+        <Games
+          games={games}
+          row={(game) => <TftGameRow game={game} key={game.matchId} />}
+        />
+      </Block>
+    </>
+  )
+}
+
+/** Où couper les courbes quand un set est sorti pendant le défi. */
+export function useSetCut(challenge: Challenge) {
+  const { t } = useLanguage()
+  const { day } = useDates()
+  const at = challenge.game === 'tft' ? newSetAt(challenge.players) : undefined
+  return at === undefined ? undefined : { at, label: t.tft.newSetMark(day(at)) }
 }
 
 const Block = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -201,7 +324,13 @@ function RankBox({ label, rank }: { label: string; rank: Reading | null }) {
   )
 }
 
-function Champions({ player, isMe }: { player: Racer; isMe: boolean }) {
+function Champions({
+  player,
+  isMe,
+}: {
+  player: Racer<LolGame>
+  isMe: boolean
+}) {
   const { t, percent } = useLanguage()
   const { name, tile } = useChampions()
   if (player.games.length === 0) {
@@ -266,16 +395,14 @@ function Champions({ player, isMe }: { player: Racer; isMe: boolean }) {
   )
 }
 
-function Games({ player: { games } }: { player: Racer }) {
+function Games<G>({ games, row }: { games: G[]; row: (game: G) => ReactNode }) {
   const { t } = useLanguage()
   const [all, setAll] = useState(false)
   const latest = [...games].reverse()
   return (
     <>
       <ul className="m-0 list-none p-0">
-        {(all ? latest : latest.slice(0, FIRST_GAMES)).map((game) => (
-          <GameRow game={game} key={game.matchId} />
-        ))}
+        {(all ? latest : latest.slice(0, FIRST_GAMES)).map(row)}
       </ul>
       {!all && games.length > FIRST_GAMES && (
         <Button onClick={() => setAll(true)} variant="secondary">

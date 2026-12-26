@@ -16,6 +16,7 @@ import {
   statusOf,
 } from '../challenge'
 import { useLanguage } from '../i18n'
+import { GameTag } from './game-tag'
 import { daysTo, useDates, useNow } from './time'
 
 export function StatusTag({ status }: { status: Status }) {
@@ -154,7 +155,8 @@ function ChallengeCard({ card }: { card: Card }) {
           {when[status]()}
         </span>
       </div>
-      <span className="flex">
+      <span className="flex items-center gap-3">
+        <GameTag game={card.game} />
         <StatusTag status={status} />
       </span>
     </li>

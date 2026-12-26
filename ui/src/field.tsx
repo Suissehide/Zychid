@@ -129,7 +129,7 @@ export function Checkbox({
   )
 }
 
-/** Choix unique en deux cartes. */
+/** Choix unique en cartes, deux par ligne ou trois côte à côte. */
 export function ChoiceCards<T extends string>({
   legend,
   name,
@@ -141,20 +141,34 @@ export function ChoiceCards<T extends string>({
   name: string
   value: T
   onChange: (value: T) => void
-  options: { value: T; title: string; text: string }[]
+  options: {
+    value: T
+    title: string
+    text: string
+    /** Pas encore ouvert : le mot l'annonce, le texte dit pourquoi. */
+    closed?: string
+  }[]
 }) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="mb-2 p-0 font-bold text-sm">{legend}</legend>
-      <div className="grid grid-cols-2 gap-3 max-[360px]:grid-cols-1">
+      <div
+        className={cn(
+          'grid gap-3',
+          options.length === 3
+            ? 'grid-cols-1 sm:grid-cols-3'
+            : 'grid-cols-2 max-[360px]:grid-cols-1',
+        )}
+      >
         {options.map((option) => (
           <label
-            className="group relative flex min-h-24 flex-col gap-1.5 border border-muted bg-surface p-[18px] text-muted has-checked:border-3 has-checked:border-primary has-checked:bg-raised has-checked:p-4 has-checked:text-ink has-focus-visible:outline-3 has-focus-visible:outline-primary has-focus-visible:outline-offset-3"
+            className="group relative flex min-h-24 flex-col gap-1.5 border border-muted bg-surface p-[18px] text-muted has-disabled:border-dashed has-disabled:bg-transparent has-checked:border-3 has-checked:border-primary has-checked:bg-raised has-checked:p-4 has-checked:text-ink has-focus-visible:outline-3 has-focus-visible:outline-primary has-focus-visible:outline-offset-3"
             key={option.value}
           >
             <input
               checked={value === option.value}
               className="sr-only"
+              disabled={Boolean(option.closed)}
               name={name}
               onChange={() => onChange(option.value)}
               type="radio"
@@ -167,6 +181,11 @@ export function ChoiceCards<T extends string>({
                 className="hidden group-has-checked:block"
                 size={20}
               />
+              {option.closed && (
+                <span className="border border-muted px-2 font-bold font-sans text-xs normal-case leading-[22px]">
+                  {option.closed}
+                </span>
+              )}
             </span>
             <span className="text-sm">{option.text}</span>
           </label>

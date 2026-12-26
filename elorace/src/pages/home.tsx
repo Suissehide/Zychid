@@ -31,6 +31,7 @@ import { duelOf, statusOf } from '../challenge'
 import { CardGrid } from '../components/cards'
 import { RankCurve } from '../components/curve'
 import { ChallengeDuel, Duel } from '../components/duel'
+import { GameTag } from '../components/game-tag'
 import { Ranking } from '../components/ranking'
 import { Records } from '../components/stats'
 import { useDates, useNow } from '../components/time'
@@ -43,7 +44,7 @@ const STEP_ICONS = [Link2, Swords, TrendingUp]
 
 function Landing() {
   const { t } = useLanguage()
-  const { art, name } = useChampions()
+  const { art, name, tile } = useChampions()
   const { day } = useDates()
   const rankName = useRankName()
   const { garen, jinx, lux, teemo, yasuo, zyra } = HEROES
@@ -56,8 +57,8 @@ function Landing() {
     </Button>
   )
   const silver = rankName({ tier: 'SILVER', division: 'IV', leaguePoints: 0 })
-  const gold = (division: string, lp: number) =>
-    `${rankName({ tier: 'GOLD', division, leaguePoints: lp })}, ${t.lp(lp)}`
+  const rank = (tier: string, division: string, lp: number) =>
+    `${rankName({ tier, division, leaguePoints: lp })}, ${t.lp(lp)}`
   return (
     <>
       <Versus
@@ -87,25 +88,26 @@ function Landing() {
         <Duel
           left={{
             name: 'Mira',
-            champion: zyra,
-            text: `${t.place(1)}, ${gold('I', 64)}`,
+            ...art(zyra),
+            text: `${t.place(1)}, ${rank('PLATINUM', 'IV', 35)}`,
           }}
           right={{
             name: ME,
-            champion: garen,
-            text: `${t.place(2)}, ${gold('II', 80)}`,
+            ...art(garen),
+            text: `${t.place(2)}, ${rank('GOLD', 'I', 72)}`,
           }}
-          score={t.lp(84)}
+          score={t.lp(63)}
           text={t.duel.watch}
         />
       </div>
 
       <Page className="gap-[72px] pt-14 lg:gap-[104px] lg:pt-24 lg:pb-[104px]">
         <div className="flex flex-col gap-3">
-          <span className="font-semibold text-muted text-sm">
+          <span className="flex items-center gap-3 font-semibold text-muted text-sm">
+            <GameTag className="text-ink" game="tft" />
             {t.landing.example}
           </span>
-          <Ranking maxGames={MAX_GAMES} meId={ME} rows={LINES} />
+          <Ranking game="tft" maxGames={MAX_GAMES} meId={ME} rows={LINES} />
         </div>
         <div id="etapes">
           <Section text={t.landing.stepsText} title={t.landing.stepsTitle}>
@@ -166,42 +168,42 @@ function Landing() {
                 icon: Flame,
                 title: t.stats.fire,
                 who: 'Mira',
-                champion: zyra,
+                image: tile(zyra),
                 text: t.stats.fireText(4, true),
               },
               {
                 icon: TrendingUp,
                 title: t.stats.comeback,
                 who: ME,
-                champion: garen,
+                image: tile(garen),
                 text: t.stats.comebackText(96, day(FROM + 14 * 86_400_000)),
               },
               {
                 icon: Clock,
                 title: t.stats.noLife,
                 who: 'Noé',
-                champion: yasuo,
+                image: tile(yasuo),
                 text: t.stats.noLifeText(100, 3),
               },
               {
                 icon: Pause,
                 title: t.stats.stuck,
                 who: 'Tom',
-                champion: teemo,
+                image: tile(teemo),
                 text: t.stats.stuckText(61, silver),
               },
               {
                 icon: Skull,
                 title: t.stats.feeder,
                 who: 'Sacha',
-                champion: jinx,
+                image: tile(jinx),
                 text: t.stats.feederText('1/14/3', name(jinx)),
               },
               {
                 icon: Moon,
                 title: t.stats.night,
                 who: 'Inès',
-                champion: lux,
+                image: tile(lux),
                 text: t.stats.nightText(17),
               },
             ]}
@@ -306,7 +308,8 @@ function Current({ card, now }: { card: Card; now: number }) {
             <h1 className="display wrap-anywhere m-0 text-[48px] leading-[46px] lg:text-[60px] lg:leading-[60px]">
               {card.name}
             </h1>
-            <span className="font-semibold text-muted">
+            <span className="flex items-center gap-3 font-semibold text-muted">
+              <GameTag className="text-ink" game={card.game} />
               {t.time.still(left(card.endsAt, now))}
             </span>
           </div>

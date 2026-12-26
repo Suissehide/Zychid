@@ -1,0 +1,69 @@
+/** De quoi fabriquer des parties de démonstration, quel que soit le jeu. */
+export const MINUTE = 60_000
+export const HOUR = 60 * MINUTE
+export const DAY = 24 * HOUR
+
+export interface Span {
+  from: number
+  to: number
+}
+
+const TIERS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM']
+const DIVISIONS = ['IV', 'III', 'II', 'I']
+export const rankOf = (points: number) => ({
+  tier: TIERS[Math.floor(points / 400)] ?? 'IRON',
+  division: DIVISIONS[Math.floor((points % 400) / 100)] ?? 'IV',
+  leaguePoints: points % 100,
+})
+
+/** Tirage toujours identique d'un lancement à l'autre. */
+export const createDraw = (seed: number) => {
+  let state = seed
+  return () => {
+    state = (state * 48_271) % 2_147_483_647
+    return state / 2_147_483_647
+  }
+}
+
+/** Victoires et défaites mélangées, avec la série voulue à la fin. */
+export function resultsOf(
+  { wins, losses, streak }: { wins: number; losses: number; streak: number },
+  draw: () => number,
+) {
+  const isHot = streak > 0
+  const length = Math.abs(streak)
+  let won = wins - (isHot ? length : 0)
+  let lost = losses - (isHot ? 0 : length)
+  const results: boolean[] = []
+  while (won + lost > 0) {
+    // La partie juste avant la série va dans l'autre sens.
+    const isLast = won + lost === 1 || (isHot ? lost : won) === 1
+    const win = isLast && won + lost > 1 ? isHot : draw() < won / (won + lost)
+    const canWin = win ? won > 0 : lost === 0
+    results.push(canWin)
+    won -= canWin ? 1 : 0
+    lost -= canWin ? 0 : 1
+  }
+  return [...results, ...Array.from({ length }, () => isHot)]
+}
+
+/** Le moment d'une partie : réparties sur les jours, à la suite dans une même soirée. */
+export function momentOf(
+  hour: number,
+  index: number,
+  count: number,
+  { from, to }: Span,
+  draw: () => number,
+) {
+  const days = Math.max(1, Math.floor((to - from) / DAY))
+  const day = Math.floor((index * days) / count)
+  const first = Math.ceil((day * count) / days)
+  const at = new Date(from + day * DAY)
+  at.setHours(hour, Math.floor(draw() * 9), 0, 0)
+  const minutes = 22 + Math.floor(draw() * 16)
+  const endedAt = Math.min(
+    at.getTime() + (index - first) * 48 * MINUTE + minutes * MINUTE,
+    to - (count - index) * 45 * MINUTE,
+  )
+  return { minutes, endedAt }
+}

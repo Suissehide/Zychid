@@ -116,7 +116,7 @@ export const fr = {
 
   landing: {
     title: ['Finis', 'devant'],
-    text: 'La course au climb entre potes, sur LoL. Tu cales les dates, tu balances le lien, et on voit qui est vraiment hardstuck.',
+    text: 'La course au climb entre potes, sur LoL ou TFT. Tu cales les dates, tu balances le lien, et on voit qui est vraiment hardstuck.',
     providers: 'Connexion avec Discord ou Google',
     example: 'Exemple de défi, en cours',
     stepsTitle: 'Trois clics, c’est parti',
@@ -155,7 +155,10 @@ export const fr = {
         'Vous voulez mon mot de passe Riot ?',
         'Jamais. Tu changes ton icône de profil, et ça prouve que le compte est à toi.',
       ],
-      ['Et si on finit à égalité ?', 'C’est le winrate qui tranche.'],
+      [
+        'Et si on finit à égalité ?',
+        'C’est le winrate qui tranche. Sur TFT, la meilleure place moyenne.',
+      ],
       [
         'Donc le plus no-life gagne ?',
         'Tu mets un nombre max de parties. Au-delà, ça compte plus.',
@@ -220,6 +223,11 @@ export const fr = {
         'Voir mes défis en cours',
       ],
     },
+    games: 'Jeu',
+    allGames: 'Tous',
+    nothingOn: (game: string) => `Rien sur ${game}`,
+    nothingText: 'Tes autres défis sont juste à côté.',
+    seeAll: 'Voir tous les jeux',
     none: 'Personne sur la ligne de départ',
     noneText: 'Crée ton premier défi, ou gratte un lien à un pote.',
     haveLink: 'J’ai un lien',
@@ -235,7 +243,12 @@ export const fr = {
     nameHint: '32 caractères max.',
     nameError: 'Donne-lui un nom',
     game: 'Jeu',
-    gameHint: 'Le seul pour l’instant.',
+    whichGame: 'Quel jeu ?',
+    lol: 'SoloQ. Le classique.',
+    tft: 'Classée solo. Pas le Double Up.',
+    soon: 'Bientôt',
+    valorant:
+      'Riot n’ouvre ses données qu’aux sites déjà approuvés. On attend le feu vert.',
     start: 'Début',
     end: 'Fin',
     zone: (zone: string) =>
@@ -256,7 +269,10 @@ export const fr = {
     progress: 'Progression',
     progressText:
       'Celui qui prend le plus de LP gagne. Même un Fer a sa chance.',
-    tie: 'À égalité, c’est le winrate qui tranche.',
+    tie: {
+      lol: 'À égalité, c’est le winrate qui tranche.',
+      tft: 'À égalité, la meilleure place moyenne passe devant.',
+    },
     who: 'Qui voit le défi',
     public: 'Public',
     publicText: 'Tout le monde.',
@@ -269,7 +285,7 @@ export const fr = {
     afterText:
       'Tu récupères un lien à balancer sur Discord. Chacun s’inscrit avec son compte Riot, et ça part à la date prévue.',
     afterRules:
-      'Une fois lancé, on ne touche plus au début, au nombre de parties ni à la façon de gagner.',
+      'Une fois lancé, on ne touche plus au jeu, au début, au nombre de parties ni à la façon de gagner.',
     started: (date: string) => `Le défi a commencé le ${date}`,
     startedText:
       'On change pas les règles en pleine game. Le nom, la fin et la visibilité, ça oui.',
@@ -291,7 +307,7 @@ export const fr = {
   invite: {
     invites: (name: string) => `${name} t’invite à un défi`,
     max: 'parties au plus',
-    queue: 'file comptée',
+    queue: { lol: 'file comptée', tft: 'file classée' },
     dates: 'de course',
     members: (names: string[], others: number) =>
       others > 0
@@ -519,6 +535,73 @@ export const fr = {
     never: 'Jamais croisés',
     neverText: 'Une ranked l’un contre l’autre, et elle s’affiche ici.',
     facing: (champion: string, score: string) => `Contre ${champion}, ${score}`,
+  },
+
+  tft: {
+    first: '1re place',
+    top4: 'Top 4',
+    bottom: 'Bas de tableau',
+    unit: (name: string, stars: number) =>
+      `${name}, ${stars} étoile${s(stars)}`,
+    level: (level: number, minutes: number) =>
+      `Niveau ${level}, ${minutes} min`,
+    times: (place: number, n: number) =>
+      `${place === 1 ? '1re' : `${place}e`} place, ${n} fois`,
+    tops: (n: number) => `${n} top 4`,
+    bottoms: (n: number) => `${n} bas de tableau`,
+    average: 'Place moyenne',
+    averageOf: 'place moyenne',
+    lowest: 'Place moyenne. Plus c’est bas, mieux c’est.',
+    fire: (n: number) => `Série de ${n} top 4`,
+    outOf: (n: number, played: number) => `${n} sur ${played}`,
+    rate: (value: string) => `${value} de top 4`,
+    rateOf: (value: string) => `top 4, soit ${value}`,
+    topsOf: 'top 4',
+    traits: 'Traits',
+    mainTraits: 'Traits les plus joués',
+    place: 'Place au classement du défi',
+    winnerText: (rank: string, tops: number, games: number) =>
+      `${rank}, ${tops} top 4 sur ${games}`,
+    tieBroken: (a: string, averageA: string, b: string, averageB: string) =>
+      `${a} passe devant à la place moyenne : ${averageA} contre ${averageB} pour ${b}. Le plus petit gagne.`,
+    tiePerfect: 'Même place moyenne aussi : ils partagent la place.',
+    newSet: (date: string) => `Un nouveau set est arrivé le ${date}`,
+    newSetText:
+      'Riot a baissé les rangs de tout le monde. Le défi continue, chacun repart de plus bas.',
+    newSetMark: (date: string) => `Nouveau set le ${date}`,
+    places: 'Ses places',
+    traitsPlayed: 'Traits joués',
+    unitsPlayed: 'Unités jouées',
+    lastTen: '10 dernières',
+    winrate: 'De top 4',
+    worstText: (name: string, place: string) => `${name}, ${place}. Aïe.`,
+    fireText: (n: number, isOngoing: boolean) =>
+      `${n} top 4 d’affilée${isOngoing ? ', ça continue' : ''}`,
+    eighth: 'Le huitième',
+    eighthText: (n: number, games: number) => `8e ${n} fois sur ${games}`,
+    wins: 'Qui fait le plus de top 4',
+    traitsTitle: 'Les traits du défi',
+    averageIs: (value: string) => `Place moyenne ${value}`,
+    rows: {
+      top4: 'Top 4',
+      games: 'Parties',
+      average: 'Place moyenne, la plus basse gagne',
+      firsts: '1res places',
+      lp: 'LP par partie',
+      streak: 'Plus longue série de top 4',
+      tilt: 'Pire tilt, en bas de tableau',
+    },
+    inARow: (n: number) => `${n} d’affilée`,
+    comps: (name: string) => `Les compos de ${name}`,
+    together: (n: number): string =>
+      n > 1 ? 'parties à la même table' : 'partie à la même table',
+    ahead: (name: string, n: number, all: number) =>
+      `${name} devant ${n} fois sur ${all}.`,
+    neverText: 'Une ranked à la même table, et elle s’affiche ici.',
+    neverPlayed: 'Jamais joué à TFT',
+    newcomer: 'Ce compte n’a jamais joué à TFT',
+    newcomerText:
+      'Tu peux venir quand même. Tu rentres au classement après tes 5 parties de placement.',
   },
 
   problems: {

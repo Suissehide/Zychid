@@ -3,7 +3,7 @@ import { Note } from '@zychid/ui/data'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Flag, X } from 'lucide-react'
 
-import type { Game } from '../api'
+import type { LolGame } from '../api'
 import { useLanguage } from '../i18n'
 import { signed } from './ranking'
 
@@ -11,7 +11,7 @@ export const scoreOf = ({
   kills,
   deaths,
   assists,
-}: Pick<Game, 'kills' | 'deaths' | 'assists'>) =>
+}: Pick<LolGame, 'kills' | 'deaths' | 'assists'>) =>
   `${kills}/${deaths}/${assists}`
 
 export function GameRow({
@@ -19,7 +19,7 @@ export function GameRow({
   who,
   note,
 }: {
-  game: Game
+  game: LolGame
   who?: string
   /** À la place des LP, par exemple l'adversaire. */
   note?: string

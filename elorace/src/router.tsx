@@ -17,6 +17,7 @@ import { LoginPage } from '@zychid/ui/site/login'
 import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
 import { loginSearch, text, withReturn } from '@zychid/ui/site/search'
 
+import type { GameId } from './api'
 import { useLanguage } from './i18n'
 import { ChallengePage, type ChallengeTab } from './pages/challenge'
 import { ChallengesPage, type ListTab } from './pages/challenges'
@@ -100,8 +101,11 @@ const challenge = createRoute({
 const challenges = createRoute({
   getParentRoute: () => members,
   path: '/defis',
-  validateSearch: (search: Record<string, unknown>): { onglet?: ListTab } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { onglet?: ListTab; jeu?: GameId } => ({
     onglet: oneOf(['a-venir', 'termines', 'favoris'], search.onglet),
+    jeu: oneOf(['lol', 'tft'], search.jeu),
   }),
   component: function List() {
     return <ChallengesPage {...challenges.useSearch()} />

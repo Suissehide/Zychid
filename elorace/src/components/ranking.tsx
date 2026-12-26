@@ -14,13 +14,17 @@ import {
   Minus,
 } from 'lucide-react'
 
-import type { Reading, Row } from '../api'
+import type { GameId, Reading, Row } from '../api'
 import { winrate } from '../challenge'
 import { useLanguage } from '../i18n'
+import { useFaces } from './faces'
+import { NamedTraits, Traits } from './tft'
 
 export interface Line extends Row {
   played: number
   mains: number[]
+  /** Sur TFT, à la place des champions. */
+  traits: string[]
 }
 
 const CROWDED = 8
@@ -39,15 +43,14 @@ export function Portrait({
   row,
   size,
 }: {
-  row: Pick<Row, 'displayName' | 'avatarUrl' | 'champion'>
+  row: Pick<Row, 'displayName' | 'avatarUrl' | 'champion' | 'unit'>
   size: number
 }) {
-  const { name, tile } = useChampions()
-  return row.champion ? (
+  const face = useFaces(Boolean(row.unit)).tile(row)
+  return face ? (
     <ChampionImage
+      {...face}
       className="shrink-0"
-      name={name(row.champion)}
-      src={tile(row.champion)}
       style={{ width: size, height: size }}
     />
   ) : (
@@ -118,6 +121,7 @@ function Move({
 }
 
 interface Props {
+  game: GameId
   rows: Line[]
   maxGames: number
   meId?: string
@@ -127,12 +131,18 @@ interface Props {
 }
 
 export function Ranking(props: Props) {
+  const { t } = useLanguage()
   const isCrowded = props.rows.length > CROWDED
   const isFresh = props.rows.every(({ played }) => played === 0)
   const shared = { ...props, isCrowded, isFresh }
   return (
     <>
       <Table {...shared} />
+      {props.game === 'tft' && (
+        <span className="font-semibold text-muted text-sm lg:hidden">
+          {t.tft.place}
+        </span>
+      )}
       <ul className="-mx-5 m-0 list-none p-0 lg:hidden">
         {props.rows.map((row) => (
           <MobileRow {...shared} key={row.id} row={row} />
@@ -184,16 +194,27 @@ function Mains({ ids, size }: { ids: number[]; size: string }) {
 
 function Table(props: Shared) {
   const { t } = useLanguage()
-  const { maxGames, isFresh } = props
+  const { maxGames, isFresh, game, rows } = props
+  const isTft = game === 'tft'
+  const withTraits = rows.some(({ traits }) => traits.length > 0)
   const columns = [
     ['place', t.table.place, 7],
-    ['player', t.table.player, 18],
-    ...(isFresh ? [] : [['move', t.table.move, 15] as const]),
+    ['player', t.table.player, isTft ? 16 : 18],
+    ...(isFresh ? [] : [['move', t.table.move, isTft ? 14 : 15] as const]),
     ['rank', isFresh ? t.table.start : t.table.rank, 15],
     ['gain', t.table.gain, 10],
-    ['record', t.table.record, 13],
-    ['games', t.table.games(maxGames), 11],
-    ...(isFresh ? [] : [['mains', t.table.mains, 11] as const]),
+    ...(isTft
+      ? ([
+          ['record', t.tft.top4, 12],
+          ['average', t.tft.average, 11],
+          ['games', t.table.games(maxGames), 9],
+          ...(withTraits ? [['traits', t.tft.traits, 7] as const] : []),
+        ] as const)
+      : ([
+          ['record', t.table.record, 13],
+          ['games', t.table.games(maxGames), 11],
+          ...(isFresh ? [] : [['mains', t.table.mains, 11] as const]),
+        ] as const)),
   ] as const
   return (
     <table className="hidden w-full table-fixed border-collapse text-left lg:table">
@@ -220,6 +241,34 @@ function Table(props: Shared) {
   )
 }
 
+/** Sur TFT, le top 4 puis la place moyenne. */
+function TftRecord({ row, soft }: { row: Line; soft: string }) {
+  const { t, percent, decimal } = useLanguage()
+  return (
+    <>
+      <td>
+        {row.played === 0 ? (
+          <span className={cn('font-semibold text-nav', soft)}>
+            {t.table.noGame}
+          </span>
+        ) : (
+          <span className="flex flex-col">
+            <span className="num text-[24px] leading-[26px]">
+              {t.tft.outOf(row.wins, row.played)}
+            </span>
+            <span className={cn('font-semibold text-sm', soft)}>
+              {t.tft.rate(percent(winrate(row)))}
+            </span>
+          </span>
+        )}
+      </td>
+      <td className="num text-[26px]">
+        {row.average === null ? '–' : decimal(row.average)}
+      </td>
+    </>
+  )
+}
+
 function Record({ row, soft }: { row: Line; soft: string }) {
   const { t, percent } = useLanguage()
   return row.played === 0 ? (
@@ -238,10 +287,12 @@ function Record({ row, soft }: { row: Line; soft: string }) {
 
 /** Ce qui a changé depuis la veille, absent tant que personne n'a joué. */
 function MoveCell({
+  game,
   row,
   isMe,
   isDone,
 }: {
+  game: GameId
   row: Line
   isMe: boolean
   isDone: boolean
@@ -252,7 +303,7 @@ function MoveCell({
       <Move isDone={isDone} isMe={isMe} row={row} />
       {row.streak >= HOT && !isDone && (
         <Note className={cn(!isMe && 'text-win')} icon={Flag}>
-          {t.table.fire(row.streak)}
+          {(game === 'tft' ? t.tft : t.table).fire(row.streak)}
         </Note>
       )}
     </span>
@@ -267,6 +318,7 @@ const gainText = (gain: number | null, isFresh: boolean, none: string) => {
 }
 
 function TableRow({
+  game,
   row,
   meId,
   isDone = false,
@@ -311,7 +363,7 @@ function TableRow({
       </th>
       {!isFresh && (
         <td>
-          <MoveCell isDone={isDone} isMe={isMe} row={row} />
+          <MoveCell game={game} isDone={isDone} isMe={isMe} row={row} />
         </td>
       )}
       <td>
@@ -320,9 +372,13 @@ function TableRow({
       <td className="num text-[26px]">
         {gainText(row.gain, isFresh, t.lp(0))}
       </td>
-      <td>
-        <Record row={row} soft={soft} />
-      </td>
+      {game === 'tft' ? (
+        <TftRecord row={row} soft={soft} />
+      ) : (
+        <td>
+          <Record row={row} soft={soft} />
+        </td>
+      )}
       <td>
         <span className="flex flex-col">
           <span className="num text-[24px] leading-[26px]">{row.played}</span>
@@ -333,9 +389,14 @@ function TableRow({
           )}
         </span>
       </td>
-      {!isFresh && (
+      {!isFresh && game === 'lol' && (
         <td>
           <Mains ids={row.mains} size="size-[34px]" />
+        </td>
+      )}
+      {row.traits.length > 0 && (
+        <td>
+          <Traits ids={row.traits} />
         </td>
       )}
     </tr>
@@ -384,25 +445,34 @@ export const Alias = ({
   )
 
 function Details({
+  game,
   row,
   maxGames,
   challengeId,
-}: Pick<Props, 'maxGames' | 'challengeId'> & { row: Line }) {
-  const { t } = useLanguage()
+}: Pick<Props, 'game' | 'maxGames' | 'challengeId'> & { row: Line }) {
+  const { t, decimal } = useLanguage()
+  const isTft = game === 'tft'
   return (
     <div className="flex flex-col gap-4 bg-surface px-5 pt-3 pb-5">
       <div className="flex justify-between gap-3">
         <KeyFigure
-          label={t.table.recordOf}
+          label={isTft ? t.tft.topsOf : t.table.recordOf}
           size="sm"
-          value={`${row.wins} / ${row.losses}`}
+          value={`${row.wins} / ${isTft ? row.played : row.losses}`}
         />
+        {row.average !== null && (
+          <KeyFigure
+            label={t.tft.averageOf}
+            size="sm"
+            value={decimal(row.average)}
+          />
+        )}
         <KeyFigure
           label={t.table.gamesOf(maxGames)}
           size="sm"
           value={row.played}
         />
-        {row.streak !== 0 && (
+        {row.streak !== 0 && !isTft && (
           <KeyFigure
             label={t.table.streakOf}
             size="sm"
@@ -414,6 +484,12 @@ function Details({
         <div className="flex items-center gap-2 font-semibold text-muted text-sm">
           {t.table.mains}
           <Mains ids={row.mains} size="size-11" />
+        </div>
+      )}
+      {row.traits.length > 0 && (
+        <div className="flex flex-col gap-2 font-semibold text-sm">
+          <span className="text-muted">{t.tft.mainTraits}</span>
+          <NamedTraits ids={row.traits} />
         </div>
       )}
       {challengeId && (
@@ -434,6 +510,7 @@ function Details({
 }
 
 function MobileRow({
+  game,
   row,
   meId,
   maxGames,
@@ -507,7 +584,12 @@ function MobileRow({
             size={18}
           />
         </summary>
-        <Details challengeId={challengeId} maxGames={maxGames} row={row} />
+        <Details
+          challengeId={challengeId}
+          game={game}
+          maxGames={maxGames}
+          row={row}
+        />
       </details>
     </li>
   )

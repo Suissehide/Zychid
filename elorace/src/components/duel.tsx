@@ -1,22 +1,22 @@
-import { useChampions } from '@zychid/ui/site/champions'
 import { useRankName } from '@zychid/ui/site/riot-account'
 import type { CSSProperties } from 'react'
 
 import type { RankBy, Row } from '../api'
 import { duelOf } from '../challenge'
 import { useLanguage } from '../i18n'
+import { useFaces } from './faces'
+import { MainUnits } from './tft'
 
 interface Side {
   name: string
   text: string
-  champion: number | null
+  image?: string
+  /** Partie de l'image à garder. */
+  focus?: string
 }
 
 function Half({ side, isRight }: { side: Side; isRight?: boolean }) {
-  const { art } = useChampions()
-  const { image, focus } = side.champion
-    ? art(side.champion)
-    : { image: undefined, focus: undefined }
+  const { image, focus } = side
   return (
     <div
       className={`duel-side ${isRight ? 'duel-right text-ground' : 'duel-left'}`}
@@ -98,21 +98,26 @@ export function ChallengeDuel({
 }) {
   const { t } = useLanguage()
   const textOf = usePlayerText()
+  const isTft = rows.some(({ unit }) => unit)
+  const { art } = useFaces(isTft)
   const duel = duelOf(rows, rankBy, meId)
   if (!duel) {
     return null
   }
   const side = (row: Row) => ({
     name: row.displayName,
-    champion: row.champion,
+    ...art(row),
     text: textOf(row, meId),
   })
   return (
-    <Duel
-      left={side(duel.left)}
-      right={side(duel.right)}
-      score={duel.gap ? t.lp(duel.gap) : t.duel.tie}
-      text={duel.gap ? t.duel[duel.kind] : undefined}
-    />
+    <>
+      <Duel
+        left={side(duel.left)}
+        right={side(duel.right)}
+        score={duel.gap ? t.lp(duel.gap) : t.duel.tie}
+        text={duel.gap ? t.duel[duel.kind] : undefined}
+      />
+      {isTft && <MainUnits {...duel} />}
+    </>
   )
 }

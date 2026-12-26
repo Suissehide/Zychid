@@ -9,22 +9,37 @@ export interface Rank {
 export interface Reading extends Rank {
   at: number
 }
-export interface Game {
+export interface Played {
   matchId: string
-  championId: number
+  /** Sur TFT, un top 4. */
   win: boolean
-  kills: number
-  deaths: number
-  assists: number
-  cs: number
-  vision: number
   duration: number
-  teamId: number
   startedAt: number
   endedAt: number
   /** Inconnus si plusieurs parties ont fini entre deux lectures du rang. */
   lp: number | null
 }
+export interface LolGame extends Played {
+  championId: number
+  kills: number
+  deaths: number
+  assists: number
+  cs: number
+  vision: number
+  teamId: number
+}
+export interface TftGame extends Played {
+  /** De 1 à 8. */
+  placement: number
+  set: number
+  level: number
+  /** Le trait principal d'abord. */
+  traits: { id: string; units: number }[]
+  /** Les unités les plus équipées d'abord. */
+  units: { id: string; stars: number }[]
+}
+export type GameId = 'lol' | 'tft'
+
 /** Une ligne du classement, donc un compte, sans ses parties. */
 export interface Row extends Player {
   /** Le joueur : la même valeur sur les lignes de tous ses comptes. */
@@ -45,14 +60,19 @@ export interface Row extends Player {
   /** Positive pour des victoires, négative pour des défaites. */
   streak: number
   isFull: boolean
+  /** Place moyenne, sur TFT. */
+  average: number | null
+  /** Le plus joué : un champion sur LoL, une unité sur TFT. */
   champion: number | null
+  unit: { id: string; games: number; stars: number } | null
 }
-export interface Racer extends Row {
-  games: Game[]
+export interface Racer<G extends Played = Played> extends Row {
+  games: G[]
   curve: Reading[]
 }
 export type RankBy = 'final' | 'progress'
 export interface Rules {
+  game: GameId
   name: string
   startsAt: string
   endsAt: string
@@ -71,13 +91,28 @@ export interface Head extends Rules {
 export interface Card extends Head {
   players: (Row & { played: number })[]
 }
-export interface Challenge extends Head {
+interface Page extends Head {
   readAt: string | null
   readFailed: boolean
   invite: { code: string; expiresAt: string } | null
-  players: Racer[]
+}
+export interface LolChallenge extends Page {
+  game: 'lol'
+  players: Racer<LolGame>[]
+}
+export interface TftChallenge extends Page {
+  game: 'tft'
+  players: Racer<TftGame>[]
+}
+export type Challenge = LolChallenge | TftChallenge
+
+export interface TftAccount extends Rank {
+  id: string
+  /** Vide si Riot n'a pas répondu. */
+  hasPlayed: boolean | null
 }
 export interface Invite {
+  game: GameId
   name: string
   owner: Player
   startsAt: string
@@ -95,5 +130,6 @@ export const queries = {
     ...read<Challenge>(`/challenges/${id}`),
     ...LIVE,
   }),
+  tftAccounts: read<TftAccount[]>('/tft/accounts', 5 * 60_000),
   invite: (code: string) => read<Invite>(`/challenge-invites/${code}`),
 }

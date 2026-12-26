@@ -41,6 +41,8 @@ export const world = {
   invite: async () => (await post<{ code: string }>('/invites')).code,
   setIcon: (riotId: string) => post('/icon', { riotId }),
   rank: (riotId: string, rank: Rank | null) => post('/riot', { riotId, rank }),
+  tftRank: (riotId: string, tftRank: Rank | null) =>
+    post('/riot', { riotId, tftRank }),
   riotDown: (riotId: string, isDown: boolean) =>
     post('/riot', { riotId, isDown }),
   play: (
@@ -55,6 +57,11 @@ export const world = {
       deaths?: number
     },
   ) => post<{ matchId: string }>('/games', { riotId, ...game }),
+  /** Une partie TFT, avec la place de chaque joueur. */
+  playTft: (
+    players: { riotId: string; placement: number; trait?: string }[],
+    set?: number,
+  ) => post<{ matchId: string }>('/tft-games', { players, set }),
   readRun: (id: string) => post(`/runs/${id}/read`),
   roulette: (id: string, isOn: boolean) =>
     post(`/runs/${id}/roulette`, { isOn }),

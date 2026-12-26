@@ -11,15 +11,20 @@ export const createChallenge = async (
     byProgress = false,
     maxGames,
     allAccounts = false,
+    game,
   }: {
     isPublic?: boolean
     byProgress?: boolean
     maxGames?: number
     allAccounts?: boolean
+    game?: 'TFT'
   } = {},
 ) => {
   await page.goto('/creer')
   await page.getByLabel('Nom du défi').fill(name)
+  if (game) {
+    await choose(page, game)
+  }
   if (isPublic) {
     await choose(page, 'Public')
   }

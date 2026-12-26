@@ -1,5 +1,6 @@
-// Usage : npm run demo. Recrée les joueurs, le groupe et les runs et les défis de démonstration.
+// Usage : npm run demo. Recrée les joueurs, le groupe, les runs et les défis de démonstration.
 import { createChampions } from '@zychid/riot/champions'
+import { createTftSet } from '@zychid/riot/tft'
 
 import type { Prisma } from '../src/generated/client'
 import type {
@@ -543,6 +544,7 @@ await addChallenges(
     Eliott: eliott,
   },
   id,
+  await createTftSet()(),
 )
 
 console.log(`Prêt :

@@ -121,7 +121,7 @@ export const en: Dictionary = {
 
   landing: {
     title: ['Finish', 'ahead'],
-    text: 'The climb race between friends, on LoL. Set the dates, drop the link, and find out who’s really hardstuck.',
+    text: 'The climb race between friends, on LoL or TFT. Set the dates, drop the link, and find out who’s really hardstuck.',
     providers: 'Sign in with Discord or Google',
     example: 'Sample challenge, ongoing',
     stepsTitle: 'Three clicks and you’re off',
@@ -153,7 +153,10 @@ export const en: Dictionary = {
         'Do you want my Riot password?',
         'Never. You change your profile icon, which proves the account is yours.',
       ],
-      ['What if we finish tied?', 'Winrate decides.'],
+      [
+        'What if we finish tied?',
+        'Winrate decides. On TFT, the best average place.',
+      ],
       [
         'So the biggest no-life wins?',
         'You set a maximum number of games. Past that, they don’t count.',
@@ -218,6 +221,11 @@ export const en: Dictionary = {
         'See my ongoing challenges',
       ],
     },
+    games: 'Game',
+    allGames: 'All',
+    nothingOn: (game) => `Nothing on ${game}`,
+    nothingText: 'Your other challenges are right next door.',
+    seeAll: 'See all games',
     none: 'Nobody on the starting line',
     noneText: 'Create your first challenge, or ask a friend for a link.',
     haveLink: 'I have a link',
@@ -233,7 +241,12 @@ export const en: Dictionary = {
     nameHint: '32 characters max.',
     nameError: 'Give it a name',
     game: 'Game',
-    gameHint: 'The only one for now.',
+    whichGame: 'Which game?',
+    lol: 'SoloQ. The classic.',
+    tft: 'Solo ranked. Not Double Up.',
+    soon: 'Soon',
+    valorant:
+      'Riot only opens its data to sites it has already approved. We’re waiting for the green light.',
     start: 'Start',
     end: 'End',
     zone: (zone) => `Your local time (${zone}). Each player sees their own.`,
@@ -252,7 +265,10 @@ export const en: Dictionary = {
     finalText: 'The best rank at the end wins. No matter where you start.',
     progress: 'Progress',
     progressText: 'Whoever gains the most LP wins. Even an Iron has a shot.',
-    tie: 'If tied, winrate decides.',
+    tie: {
+      lol: 'If tied, winrate decides.',
+      tft: 'If tied, the best average place goes ahead.',
+    },
     who: 'Who sees the challenge',
     public: 'Public',
     publicText: 'Everyone.',
@@ -265,7 +281,7 @@ export const en: Dictionary = {
     afterText:
       'You get a link to drop on Discord. Everyone signs up with their Riot account, and it starts on the date you set.',
     afterRules:
-      'Once it starts, the start date, the number of games and the way to win are locked.',
+      'Once it starts, the game, the start date, the number of games and the way to win are locked.',
     started: (date) => `The challenge started on ${date}`,
     startedText:
       'No changing the rules mid-game. The name, the end and the visibility, sure.',
@@ -287,7 +303,7 @@ export const en: Dictionary = {
   invite: {
     invites: (name) => `${name} invites you to a challenge`,
     max: 'games at most',
-    queue: 'queue that counts',
+    queue: { lol: 'queue that counts', tft: 'ranked queue' },
     dates: 'of racing',
     members: (names, others) =>
       others > 0
@@ -509,6 +525,68 @@ export const en: Dictionary = {
     never: 'Never met',
     neverText: 'One ranked game against each other and it shows up here.',
     facing: (champion, score) => `Against ${champion}, ${score}`,
+  },
+
+  tft: {
+    first: '1st place',
+    top4: 'Top 4',
+    bottom: 'Bottom four',
+    unit: (name, stars) => `${name}, ${stars} star${s(stars)}`,
+    level: (level, minutes) => `Level ${level}, ${minutes} min`,
+    times: (place, n) => `${ordinal(place)} place, ${n} time${s(n)}`,
+    tops: (n) => `${n} top 4`,
+    bottoms: (n) => `${n} bottom four`,
+    average: 'Average place',
+    averageOf: 'average place',
+    lowest: 'Average place. Lower is better.',
+    fire: (n) => `${n} top 4s in a row`,
+    outOf: (n, played) => `${n} of ${played}`,
+    rate: (value) => `${value} top 4`,
+    rateOf: (value) => `top 4, or ${value}`,
+    topsOf: 'top 4',
+    traits: 'Traits',
+    mainTraits: 'Most played traits',
+    place: 'Place in the challenge ranking',
+    winnerText: (rank, tops, games) => `${rank}, ${tops} top 4 of ${games}`,
+    tieBroken: (a, averageA, b, averageB) =>
+      `${a} goes ahead on average place: ${averageA} against ${averageB} for ${b}. The lowest wins.`,
+    tiePerfect: 'Same average place too: they share the place.',
+    newSet: (date) => `A new set landed on ${date}`,
+    newSetText:
+      'Riot lowered everyone’s rank. The challenge goes on, each from further down.',
+    newSetMark: (date) => `New set on ${date}`,
+    places: 'Their places',
+    traitsPlayed: 'Traits played',
+    unitsPlayed: 'Units played',
+    lastTen: 'Last 10',
+    winrate: 'Top 4 rate',
+    worstText: (name, place) => `${name}, ${place}. Ouch.`,
+    fireText: (n, isOngoing) =>
+      `${n} top 4s in a row${isOngoing ? ', still going' : ''}`,
+    eighth: 'The eighth',
+    eighthText: (n, games) => `8th ${n} times out of ${games}`,
+    wins: 'Who gets the most top 4s',
+    traitsTitle: 'Challenge traits',
+    averageIs: (value) => `Average place ${value}`,
+    rows: {
+      top4: 'Top 4',
+      games: 'Games',
+      average: 'Average place, lowest wins',
+      firsts: '1st places',
+      lp: 'LP per game',
+      streak: 'Longest top 4 streak',
+      tilt: 'Worst tilt, bottom four',
+    },
+    inARow: (n) => `${n} in a row`,
+    comps: (name) => `${name}’s comps`,
+    together: (n) =>
+      n > 1 ? 'games at the same table' : 'game at the same table',
+    ahead: (name, n, all) => `${name} ahead ${n} time${s(n)} out of ${all}.`,
+    neverText: 'One ranked game at the same table and it shows up here.',
+    neverPlayed: 'Never played TFT',
+    newcomer: 'This account has never played TFT',
+    newcomerText:
+      'You can still join. You enter the ranking after your 5 placement games.',
   },
 
   problems: {

@@ -20,9 +20,10 @@ import {
   TrendingUp,
 } from 'lucide-react'
 
-import type { Challenge, Racer } from '../api'
+import type { Challenge, LolChallenge, Racer, TftChallenge } from '../api'
 import {
   dailyLp,
+  feederOf,
   hours,
   mineOf,
   nameOf,
@@ -32,18 +33,24 @@ import {
   winrate,
 } from '../challenge'
 import { useLanguage } from '../i18n'
+import { eighthOf, newSetAt, traitsOf } from '../tft'
+import { useTftSet } from '../tft-set'
+import { useFaces } from './faces'
 import { scoreOf } from './games'
 import { Alias, Portrait, signed } from './ranking'
+import { TraitIcon } from './tft'
 import { useDates } from './time'
 
 const WEEK = 7 * 24 * 60 * 60 * 1000
 const PICKS = 5
+const TRAITS = 4
 /** Au-delà, les montants ne tiennent plus au-dessus des barres. */
 const LABELLED_DAYS = 31
 
-const spanOf = ({ startsAt, endsAt }: Challenge) => ({
-  from: new Date(startsAt).getTime(),
-  to: new Date(endsAt).getTime(),
+const spanOf = (challenge: Challenge) => ({
+  from: new Date(challenge.startsAt).getTime(),
+  to: new Date(challenge.endsAt).getTime(),
+  resetAt: challenge.game === 'tft' ? newSetAt(challenge.players) : undefined,
 })
 
 export function Stats({ challenge }: { challenge: Challenge }) {
@@ -56,10 +63,9 @@ export function Stats({ challenge }: { challenge: Challenge }) {
 }
 
 function Filled({ challenge }: { challenge: Challenge }) {
-  const { t, percent } = useLanguage()
+  const { t } = useLanguage()
   const me = useMe()
-  const { players } = challenge
-  const games = players.flatMap((player) => player.games)
+  const players: Racer[] = challenge.players
   const found = useRecordsOf(challenge)
   const followed = mineOf(players, me?.id) ?? players[0]
   return (
@@ -82,39 +88,119 @@ function Filled({ challenge }: { challenge: Challenge }) {
         </StatSection>
       )}
       <div className="grid grid-cols-1 gap-x-16 gap-y-10 lg:grid-cols-2 lg:gap-y-15">
-        <StatSection title={t.stats.wins}>
+        <StatSection
+          title={challenge.game === 'tft' ? t.tft.wins : t.stats.wins}
+        >
           <Winrates meId={me?.id} players={players} />
         </StatSection>
         <StatSection title={t.stats.hours}>
           <Hours players={players} />
         </StatSection>
       </div>
-      <StatSection title={t.stats.picks}>
-        <ul className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 lg:grid-cols-5 lg:gap-4">
-          {picks(games, PICKS).map((pick) => (
-            <Pick
-              {...pick}
-              key={pick.championId}
-              share={percent(pick.wins / pick.games)}
-              text={t.stats.gamesOf(pick.games, playersOf(players).length)}
-            />
-          ))}
-        </ul>
-      </StatSection>
+      {challenge.game === 'tft' ? (
+        <ChallengeTraits challenge={challenge} />
+      ) : (
+        <Picks challenge={challenge} />
+      )}
     </div>
   )
 }
 
-function Totals({ challenge: { players } }: { challenge: Challenge }) {
+function Picks({ challenge: { players } }: { challenge: LolChallenge }) {
   const { t, percent } = useLanguage()
-  const { name } = useChampions()
-  const wins = players.reduce((total, player) => total + player.wins, 0)
-  const losses = players.reduce((total, player) => total + player.losses, 0)
-  const best = [...players].sort((a, b) => (b.gain ?? 0) - (a.gain ?? 0))[0]
-  const worst = players
+  const games = players.flatMap((player) => player.games)
+  return (
+    <StatSection title={t.stats.picks}>
+      <ul className="m-0 grid list-none grid-cols-1 gap-2.5 p-0 lg:grid-cols-5 lg:gap-4">
+        {picks(games, PICKS).map((pick) => (
+          <Pick
+            {...pick}
+            key={pick.championId}
+            share={percent(pick.wins / pick.games)}
+            text={t.stats.gamesOf(pick.games, playersOf(players).length)}
+          />
+        ))}
+      </ul>
+    </StatSection>
+  )
+}
+
+/** Combien de fois chaque trait, et la place moyenne avec : aucun conseil de composition. */
+function ChallengeTraits({
+  challenge: { players },
+}: {
+  challenge: TftChallenge
+}) {
+  const { t, decimal } = useLanguage()
+  const { trait } = useTftSet()
+  const used = traitsOf(players.flatMap(({ games }) => games))
+  return (
+    <StatSection title={t.tft.traitsTitle}>
+      <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+        {used.slice(0, TRAITS).map(({ id, games, average }) => (
+          <li className="flex items-center gap-4 bg-surface p-4" key={id}>
+            <TraitIcon className="size-[72px]" id={id} />
+            <span className="flex min-w-0 flex-col">
+              <span className="display truncate text-[30px] leading-[34px]">
+                {trait(id).name}
+              </span>
+              <span className="font-semibold text-muted text-sm">
+                {t.stats.gamesOf(games, playersOf(players).length)}
+              </span>
+              <span className="font-bold text-sm">
+                {t.tft.averageIs(decimal(average))}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </StatSection>
+  )
+}
+
+const worstOf = <G extends { lp: number | null }, P extends { games: G[] }>(
+  players: (P & { games: G[] })[],
+) =>
+  players
     .flatMap((player) => player.games.map((game) => ({ player, game })))
     .filter(({ game }) => (game.lp ?? 0) < 0)
     .sort((a, b) => (a.game.lp ?? 0) - (b.game.lp ?? 0))[0]
+
+/** La partie qui a coûté le plus de LP, et comment elle a fini. */
+function useWorst(challenge: Challenge) {
+  const { t } = useLanguage()
+  const { name } = useChampions()
+  if (challenge.game === 'tft') {
+    const worst = worstOf(challenge.players)
+    return (
+      worst && {
+        lp: worst.game.lp ?? 0,
+        text: t.tft.worstText(
+          nameOf(worst.player),
+          t.place(worst.game.placement),
+        ),
+      }
+    )
+  }
+  const worst = worstOf(challenge.players)
+  return (
+    worst && {
+      lp: worst.game.lp ?? 0,
+      text: t.stats.worstText(
+        nameOf(worst.player),
+        name(worst.game.championId),
+      ),
+    }
+  )
+}
+
+function Totals({ challenge }: { challenge: Challenge }) {
+  const { t, percent } = useLanguage()
+  const players: Racer[] = challenge.players
+  const worst = useWorst(challenge)
+  const wins = players.reduce((total, player) => total + player.wins, 0)
+  const losses = players.reduce((total, player) => total + player.losses, 0)
+  const best = [...players].sort((a, b) => (b.gain ?? 0) - (a.gain ?? 0))[0]
   return (
     <div className={TILES}>
       <Tile
@@ -125,7 +211,7 @@ function Totals({ challenge: { players } }: { challenge: Challenge }) {
       <Tile
         className="text-win"
         icon={Flag}
-        label={t.stats.winrate}
+        label={challenge.game === 'tft' ? t.tft.winrate : t.stats.winrate}
         value={percent(winrate({ wins, losses }))}
       />
       <Tile
@@ -139,11 +225,8 @@ function Totals({ challenge: { players } }: { challenge: Challenge }) {
         className="text-loss"
         icon={Skull}
         label={t.stats.worst}
-        text={
-          worst &&
-          t.stats.worstText(nameOf(worst.player), name(worst.game.championId))
-        }
-        value={worst ? signed(worst.game.lp ?? 0) : '–'}
+        text={worst?.text}
+        value={worst ? signed(worst.lp) : '–'}
       />
     </div>
   )
@@ -153,21 +236,26 @@ export interface RecordItem {
   icon: LucideIcon
   title: string
   who: string
-  champion: number | null
+  image?: string
   text: string
 }
 
 function useRecordsOf(challenge: Challenge) {
   const { t } = useLanguage()
   const { day } = useDates()
-  const { name } = useChampions()
+  const { name, tile } = useChampions()
+  const isTft = challenge.game === 'tft'
+  const faces = useFaces(isTft)
   const rankName = useRankName()
-  const { from, to } = spanOf(challenge)
-  const { fire, comeback, noLife, stuck, feeder, night } = records(
+  const { from, to, resetAt } = spanOf(challenge)
+  const { fire, comeback, noLife, stuck, night } = records(
     challenge.players,
     from,
     to,
+    resetAt,
   )
+  const feeder = challenge.game === 'lol' && feederOf(challenge.players)
+  const eighth = challenge.game === 'tft' && eighthOf(challenge.players)
   const weeks = Math.ceil((Math.min(Date.now(), to) - from) / WEEK)
   const item = (
     icon: LucideIcon,
@@ -178,7 +266,7 @@ function useRecordsOf(challenge: Challenge) {
     icon,
     title,
     who: nameOf(player),
-    champion: player.champion,
+    image: faces.tile(player)?.src,
     text,
   })
   return [
@@ -187,7 +275,7 @@ function useRecordsOf(challenge: Challenge) {
         Flame,
         t.stats.fire,
         fire.player,
-        t.stats.fireText(fire.count, fire.isOngoing),
+        (isTft ? t.tft : t.stats).fireText(fire.count, fire.isOngoing),
       ),
     comeback &&
       item(
@@ -217,23 +305,29 @@ function useRecordsOf(challenge: Challenge) {
         feeder.player,
         t.stats.feederText(scoreOf(feeder.game), name(feeder.game.championId)),
       ),
-      champion: feeder.game.championId,
+      image: tile(feeder.game.championId),
     },
+    eighth &&
+      item(
+        Skull,
+        t.tft.eighth,
+        eighth.player,
+        t.tft.eighthText(eighth.value, eighth.player.games.length),
+      ),
     night &&
       item(Moon, t.stats.night, night.player, t.stats.nightText(night.count)),
-  ].filter((one) => one !== undefined && one !== null)
+  ].filter((one) => Boolean(one)) as RecordItem[]
 }
 
 export function Records({ items }: { items: RecordItem[] }) {
-  const { name, tile } = useChampions()
   return (
     <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 md:grid-cols-2 lg:grid-cols-3 lg:gap-4">
-      {items.map(({ icon, title, who, champion, text }) => (
+      {items.map(({ icon, title, who, image, text }) => (
         <li className="flex gap-3.5 bg-surface" key={title}>
           <ChampionImage
             className="w-[88px] shrink-0 self-stretch lg:h-[130px] lg:w-[130px]"
-            name={champion ? name(champion) : who}
-            src={champion ? tile(champion) : undefined}
+            name={who}
+            src={image}
           />
           <div className="flex min-h-[104px] min-w-0 flex-col justify-center gap-0.5 py-2.5 pr-3.5">
             <Note className="font-bold text-primary" icon={icon} size={18}>
@@ -254,14 +348,16 @@ function Daily({
   player,
   from,
   to,
+  resetAt,
 }: {
   player: Racer
   from: number
   to: number
+  resetAt?: number
 }) {
   const { t } = useLanguage()
   const { axis, day } = useDates()
-  const days = dailyLp(player, from, to)
+  const days = dailyLp(player, from, to, resetAt)
   const all = days.map(({ lp }) => lp)
   const high = Math.max(0, ...all)
   const low = Math.min(0, ...all)

@@ -16,9 +16,10 @@ import { Loading, Problem } from '@zychid/ui/site/problems'
 import { ArrowRight, Link2, Plus } from 'lucide-react'
 import { useState } from 'react'
 
-import { type Invite, queries } from '../api'
+import { type GameId, type Invite, queries } from '../api'
 import { statusOf } from '../challenge'
 import { AccountChoice } from '../components/form'
+import { GameTag } from '../components/game-tag'
 import { useDates } from '../components/time'
 import { useLanguage } from '../i18n'
 
@@ -52,7 +53,8 @@ export function InvitePage({ code }: { code: string }) {
     >
       <div className="flex max-w-[520px] flex-col gap-4">
         <div>
-          <span className="mb-2 block font-semibold text-lead">
+          <span className="mb-2 flex flex-wrap items-center gap-x-3.5 gap-y-2 font-semibold text-lead">
+            <GameTag game={data.game} size="lg" />
             {t.invite.invites(data.owner.displayName)}
           </span>
           <h1 className="display m-0 break-words text-[60px] leading-[58px] lg:text-[92px] lg:leading-[88px]">
@@ -67,7 +69,11 @@ export function InvitePage({ code }: { code: string }) {
             value={t.days(Math.max(1, days))}
           />
           <KeyFigure label={t.invite.max} size="sm" value={data.maxGames} />
-          <KeyFigure label={t.invite.queue} size="sm" value="SoloQ" />
+          <KeyFigure
+            label={t.invite.queue[data.game]}
+            size="sm"
+            value={data.game === 'tft' ? 'Solo' : 'SoloQ'}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {data.players.slice(0, SHOWN).map((player) => (
@@ -83,7 +89,8 @@ export function InvitePage({ code }: { code: string }) {
           </span>
         </div>
         <p className="m-0 font-semibold">
-          {data.rankBy === 'final' ? t.invite.final : t.invite.progress}
+          {data.rankBy === 'final' ? t.invite.final : t.invite.progress}{' '}
+          {t.form.tie[data.game]}
         </p>
         <Answer code={code} invite={data} />
       </div>
@@ -166,17 +173,24 @@ function Answer({ code, invite }: { code: string; invite: Invite }) {
   }
   return (
     accounts.data && (
-      <Join accounts={accounts.data} code={code} isLate={status === 'active'} />
+      <Join
+        accounts={accounts.data}
+        code={code}
+        game={invite.game}
+        isLate={status === 'active'}
+      />
     )
   )
 }
 
 function Join({
   code,
+  game,
   accounts,
   isLate,
 }: {
   code: string
+  game: GameId
   accounts: RiotAccount[]
   isLate: boolean
 }) {
@@ -204,6 +218,7 @@ function Join({
       <AccountChoice
         accounts={accounts}
         error={accountIds.length === 0 && t.form.accountsError}
+        game={game}
         onChange={setAccountIds}
         value={accountIds}
       />

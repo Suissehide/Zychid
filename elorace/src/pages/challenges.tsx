@@ -9,9 +9,10 @@ import { Loading, Problem } from '@zychid/ui/site/problems'
 import { Link2, Plus } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
-import { type Card, queries } from '../api'
+import { type Card, type GameId, queries } from '../api'
 import { type Status, statusOf } from '../challenge'
 import { CardGrid } from '../components/cards'
+import { GAMES, GameTag } from '../components/game-tag'
 import { useNow } from '../components/time'
 import { useLanguage } from '../i18n'
 
@@ -40,7 +41,47 @@ function CreateButton({ label }: { label: string }) {
   )
 }
 
-export function ChallengesPage({ onglet }: { onglet?: ListTab }) {
+/** Un bouton par jeu, seulement si mes défis en couvrent plusieurs. */
+function GameFilter({
+  games,
+  value,
+  onglet,
+}: {
+  games: GameId[]
+  value?: GameId
+  onglet?: ListTab
+}) {
+  const { t } = useLanguage()
+  return (
+    <nav
+      aria-label={t.list.games}
+      className="-mt-4 flex items-center gap-2 font-semibold text-muted text-sm"
+    >
+      {t.list.games}
+      {[undefined, ...games].map((game) => (
+        <Link
+          aria-current={game === value ? 'true' : undefined}
+          className="grid min-h-11 place-items-center px-3 font-bold text-muted no-underline hover:text-ink aria-[current]:bg-ink aria-[current]:text-ground"
+          key={game ?? 'tous'}
+          replace
+          resetScroll={false}
+          search={{ onglet, jeu: game }}
+          to="/defis"
+        >
+          {game ? <GameTag game={game} /> : t.list.allGames}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+export function ChallengesPage({
+  onglet,
+  jeu,
+}: {
+  onglet?: ListTab
+  jeu?: GameId
+}) {
   const { t } = useLanguage()
   const now = useNow()
   const { data, error } = useQuery(queries.challenges)
@@ -51,7 +92,13 @@ export function ChallengesPage({ onglet }: { onglet?: ListTab }) {
     return <Loading />
   }
   const current = TABS.find(([value]) => value === onglet)?.[1] ?? 'active'
-  const shown = data.filter(inTab(current, now))
+  const games = (Object.keys(GAMES) as GameId[]).filter((game) =>
+    data.some((card) => card.game === game),
+  )
+  // Un seul jeu : pas de filtre, même demandé par l'adresse.
+  const filter = games.length > 1 ? jeu : undefined
+  const inCurrent = data.filter(inTab(current, now))
+  const shown = inCurrent.filter(({ game }) => !filter || game === filter)
   const [title, text, action] = t.list.empty[current]
   return (
     <Page>
@@ -72,7 +119,7 @@ export function ChallengesPage({ onglet }: { onglet?: ListTab }) {
               key={key}
               replace
               resetScroll={false}
-              search={{ onglet: value }}
+              search={{ onglet: value, jeu: filter }}
               to="/defis"
             >
               {t.list.tabs[key]}
@@ -81,11 +128,26 @@ export function ChallengesPage({ onglet }: { onglet?: ListTab }) {
           )
         })}
       </nav>
+      {games.length > 1 && (
+        <GameFilter games={games} onglet={onglet} value={filter} />
+      )}
       {data.length === 0 && <NoChallenge />}
       {data.length > 0 && shown.length > 0 && (
         <CardGrid cards={shown} className="xl:grid-cols-3" />
       )}
-      {data.length > 0 && shown.length === 0 && (
+      {filter && shown.length === 0 && inCurrent.length > 0 && (
+        <EmptyState
+          text={t.list.nothingText}
+          title={t.list.nothingOn(GAMES[filter])}
+        >
+          <Button asChild variant="secondary">
+            <Link search={{ onglet }} to="/defis">
+              {t.list.seeAll}
+            </Link>
+          </Button>
+        </EmptyState>
+      )}
+      {data.length > 0 && inCurrent.length === 0 && (
         <EmptyState text={text} title={title}>
           {current === 'active' || current === 'upcoming' ? (
             <CreateButton label={action} />
