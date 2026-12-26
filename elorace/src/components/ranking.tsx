@@ -1,0 +1,491 @@
+import { Link } from '@tanstack/react-router'
+import { Button } from '@zychid/ui/button'
+import { ChampionImage } from '@zychid/ui/champion'
+import { cn } from '@zychid/ui/cn'
+import { Avatar, KeyFigure, Note, RankCrest } from '@zychid/ui/data'
+import { useChampions } from '@zychid/ui/site/champions'
+import { useRankName } from '@zychid/ui/site/riot-account'
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  Flag,
+  Minus,
+} from 'lucide-react'
+
+import type { Reading, Row } from '../api'
+import { winrate } from '../challenge'
+import { useLanguage } from '../i18n'
+
+export interface Line extends Row {
+  played: number
+  mains: number[]
+}
+
+const CROWDED = 8
+const HOT = 3
+const PLACEMENTS = 5
+
+export const signed = (value: number) =>
+  value > 0 ? `+${value}` : String(value).replace('-', '−')
+
+/** Parties de placement restantes. */
+// ponytail: compte les parties du défi ; celles jouées avant ne sont pas connues.
+export const placementsLeft = (played: number) =>
+  Math.max(1, PLACEMENTS - played)
+
+export function Portrait({
+  row,
+  size,
+}: {
+  row: Pick<Row, 'displayName' | 'avatarUrl' | 'champion'>
+  size: number
+}) {
+  const { name, tile } = useChampions()
+  return row.champion ? (
+    <ChampionImage
+      className="shrink-0"
+      name={name(row.champion)}
+      src={tile(row.champion)}
+      style={{ width: size, height: size }}
+    />
+  ) : (
+    <Avatar name={row.displayName} size={size} url={row.avatarUrl} />
+  )
+}
+
+export function Crest({
+  rank,
+  isFlat,
+}: {
+  rank: Reading | null
+  isFlat?: boolean
+}) {
+  return (
+    <span
+      className={cn(
+        'grid shrink-0 place-items-center',
+        isFlat && 'bg-ground p-1',
+      )}
+    >
+      <RankCrest division={rank?.division ?? null} tier={rank?.tier ?? null} />
+    </span>
+  )
+}
+
+export const MeTag = ({ isFlat }: { isFlat?: boolean }) => {
+  const { t } = useLanguage()
+  return (
+    <span
+      className={cn(
+        'shrink-0 px-2 font-bold font-sans text-xs leading-[22px]',
+        isFlat ? 'bg-ground text-primary' : 'bg-primary text-ground',
+      )}
+    >
+      {t.me}
+    </span>
+  )
+}
+
+function Move({
+  row,
+  isMe,
+  isDone,
+}: {
+  row: Line
+  isMe: boolean
+  isDone: boolean
+}) {
+  const { t } = useLanguage()
+  if (isDone) {
+    return <span className="font-semibold text-xs">{t.table.final}</span>
+  }
+  const [icon, text, tone] =
+    row.move > 0
+      ? ([ArrowUp, t.table.up(row.move), 'text-ok'] as const)
+      : row.move < 0
+        ? ([ArrowDown, t.table.down(-row.move), 'text-loss'] as const)
+        : ([Minus, t.table.stable, 'text-muted'] as const)
+  return (
+    <Note
+      className={cn('whitespace-nowrap text-xs lg:text-sm', !isMe && tone)}
+      icon={icon}
+    >
+      {text}
+    </Note>
+  )
+}
+
+interface Props {
+  rows: Line[]
+  maxGames: number
+  meId?: string
+  isDone?: boolean
+  /** Sans défi, l'exemple de l'accueil : les noms ne mènent nulle part. */
+  challengeId?: string
+}
+
+export function Ranking(props: Props) {
+  const isCrowded = props.rows.length > CROWDED
+  const isFresh = props.rows.every(({ played }) => played === 0)
+  const shared = { ...props, isCrowded, isFresh }
+  return (
+    <>
+      <Table {...shared} />
+      <ul className="-mx-5 m-0 list-none p-0 lg:hidden">
+        {props.rows.map((row) => (
+          <MobileRow {...shared} key={row.id} row={row} />
+        ))}
+      </ul>
+    </>
+  )
+}
+
+interface Shared extends Props {
+  isCrowded: boolean
+  isFresh: boolean
+}
+
+function RankCell({ row, isMe }: { row: Line; isMe: boolean }) {
+  const { t } = useLanguage()
+  const rankName = useRankName()
+  const soft = isMe ? '' : 'text-muted'
+  return (
+    <span className="flex items-center gap-3">
+      <Crest isFlat={isMe} rank={row.rank} />
+      <span className="flex flex-col">
+        <span className="num text-[22px] leading-6 lg:text-[24px] lg:leading-[26px]">
+          {row.rank ? rankName(row.rank) : t.account.unranked}
+        </span>
+        <span className={cn('font-semibold text-sm', soft)}>
+          {row.rank
+            ? t.lp(row.rank.leaguePoints ?? 0)
+            : t.table.placements(placementsLeft(row.played))}
+        </span>
+      </span>
+    </span>
+  )
+}
+
+function Mains({ ids, size }: { ids: number[]; size: string }) {
+  const { name, tile } = useChampions()
+  return (
+    <span className="flex gap-1">
+      {ids.map((id) => (
+        <span key={id} title={name(id)}>
+          <ChampionImage className={size} name={name(id)} src={tile(id)} />
+          <span className="sr-only">{name(id)}</span>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function Table(props: Shared) {
+  const { t } = useLanguage()
+  const { maxGames, isFresh } = props
+  const columns = [
+    ['place', t.table.place, 7],
+    ['player', t.table.player, 18],
+    ...(isFresh ? [] : [['move', t.table.move, 15] as const]),
+    ['rank', isFresh ? t.table.start : t.table.rank, 15],
+    ['gain', t.table.gain, 10],
+    ['record', t.table.record, 13],
+    ['games', t.table.games(maxGames), 11],
+    ...(isFresh ? [] : [['mains', t.table.mains, 11] as const]),
+  ] as const
+  return (
+    <table className="hidden w-full table-fixed border-collapse text-left lg:table">
+      <thead className="text-muted text-sm">
+        <tr>
+          {columns.map(([key, label, width]) => (
+            <th
+              className="pr-3 pb-2.5 font-semibold first:pl-5"
+              key={key}
+              scope="col"
+              style={{ width: `${width}%` }}
+            >
+              {label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {props.rows.map((row) => (
+          <TableRow {...props} key={row.id} row={row} />
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+function Record({ row, soft }: { row: Line; soft: string }) {
+  const { t, percent } = useLanguage()
+  return row.played === 0 ? (
+    <span className={cn('font-semibold text-nav', soft)}>{t.table.noGame}</span>
+  ) : (
+    <span className="flex flex-col">
+      <span className="num text-[24px] leading-[26px]">
+        {row.wins} / {row.losses}
+      </span>
+      <span className={cn('font-semibold text-sm', soft)}>
+        {t.table.winrate(percent(winrate(row)))}
+      </span>
+    </span>
+  )
+}
+
+/** Ce qui a changé depuis la veille, absent tant que personne n'a joué. */
+function MoveCell({
+  row,
+  isMe,
+  isDone,
+}: {
+  row: Line
+  isMe: boolean
+  isDone: boolean
+}) {
+  const { t } = useLanguage()
+  return (
+    <span className="flex flex-col items-start">
+      <Move isDone={isDone} isMe={isMe} row={row} />
+      {row.streak >= HOT && !isDone && (
+        <Note className={cn(!isMe && 'text-win')} icon={Flag}>
+          {t.table.fire(row.streak)}
+        </Note>
+      )}
+    </span>
+  )
+}
+
+const gainText = (gain: number | null, isFresh: boolean, none: string) => {
+  if (gain === null) {
+    return '–'
+  }
+  return isFresh ? none : signed(gain)
+}
+
+function TableRow({
+  row,
+  meId,
+  isDone = false,
+  challengeId,
+  isCrowded,
+  isFresh,
+}: Shared & { row: Line }) {
+  const { t } = useLanguage()
+  const isMe = row.id === meId
+  const soft = isMe ? '' : 'text-muted'
+  return (
+    <tr
+      className={cn(
+        'relative border-line border-t-2',
+        isCrowded ? 'h-14' : 'h-[76px]',
+        isMe
+          ? 'on-flat bg-primary text-ground'
+          : challengeId && 'hover:bg-surface',
+      )}
+    >
+      <td className="display pl-5 text-[44px] leading-none">
+        {row.place ?? '–'}
+      </td>
+      <th className="pr-3" scope="row">
+        <span className="flex min-w-0 items-center gap-3">
+          <Portrait row={row} size={isCrowded ? 36 : 48} />
+          <PlayerName
+            challengeId={challengeId}
+            className="truncate text-[34px] leading-[38px]"
+            row={row}
+          />
+          {isMe && <MeTag isFlat />}
+        </span>
+      </th>
+      {!isFresh && (
+        <td>
+          <MoveCell isDone={isDone} isMe={isMe} row={row} />
+        </td>
+      )}
+      <td>
+        <RankCell isMe={isMe} row={row} />
+      </td>
+      <td className="num text-[26px]">
+        {gainText(row.gain, isFresh, t.lp(0))}
+      </td>
+      <td>
+        <Record row={row} soft={soft} />
+      </td>
+      <td>
+        <span className="flex flex-col">
+          <span className="num text-[24px] leading-[26px]">{row.played}</span>
+          {row.isFull && (
+            <span className={cn('font-semibold text-sm', soft)}>
+              {t.table.full}
+            </span>
+          )}
+        </span>
+      </td>
+      {!isFresh && (
+        <td>
+          <Mains ids={row.mains} size="size-[34px]" />
+        </td>
+      )}
+    </tr>
+  )
+}
+
+/** Toute la ligne mène à la fiche du joueur. */
+const PlayerName = ({
+  row,
+  challengeId,
+  className,
+}: {
+  row: Line
+  challengeId?: string
+  className: string
+}) =>
+  challengeId ? (
+    <Link
+      className={cn(
+        'display text-inherit no-underline after:absolute after:inset-0',
+        className,
+      )}
+      params={{ challengeId }}
+      resetScroll={false}
+      search={{ joueur: row.id }}
+      to="/defis/$challengeId"
+    >
+      {row.displayName}
+    </Link>
+  ) : (
+    <span className={cn('display', className)}>{row.displayName}</span>
+  )
+
+function Details({
+  row,
+  maxGames,
+  challengeId,
+}: Pick<Props, 'maxGames' | 'challengeId'> & { row: Line }) {
+  const { t } = useLanguage()
+  return (
+    <div className="flex flex-col gap-4 bg-surface px-5 pt-3 pb-5">
+      <div className="flex justify-between gap-3">
+        <KeyFigure
+          label={t.table.recordOf}
+          size="sm"
+          value={`${row.wins} / ${row.losses}`}
+        />
+        <KeyFigure
+          label={t.table.gamesOf(maxGames)}
+          size="sm"
+          value={row.played}
+        />
+        {row.streak !== 0 && (
+          <KeyFigure
+            label={t.table.streakOf}
+            size="sm"
+            value={t.table.streak(row.streak)}
+          />
+        )}
+      </div>
+      {row.mains.length > 0 && (
+        <div className="flex items-center gap-2 font-semibold text-muted text-sm">
+          {t.table.mains}
+          <Mains ids={row.mains} size="size-11" />
+        </div>
+      )}
+      {challengeId && (
+        <Button asChild size="sm" variant="secondary">
+          <Link
+            params={{ challengeId }}
+            resetScroll={false}
+            search={{ joueur: row.id }}
+            to="/defis/$challengeId"
+          >
+            {t.table.see}
+            <ArrowRight aria-hidden />
+          </Link>
+        </Button>
+      )}
+    </div>
+  )
+}
+
+function MobileRow({
+  row,
+  meId,
+  maxGames,
+  isDone = false,
+  isCrowded,
+  isFresh,
+  challengeId,
+}: Shared & { row: Line }) {
+  const { t } = useLanguage()
+  const rankName = useRankName()
+  const isMe = row.id === meId
+  const soft = isMe ? '' : 'text-muted'
+  return (
+    <li className="border-line border-t-2">
+      <details className="group">
+        <summary
+          className={cn(
+            'flex items-center gap-2.5 px-5',
+            isCrowded ? 'min-h-12' : 'min-h-[68px]',
+            isMe && 'on-flat bg-primary text-ground',
+          )}
+        >
+          <span
+            className={cn(
+              'display shrink-0',
+              isCrowded ? 'w-8 text-[28px]' : 'w-6 text-[36px]',
+            )}
+          >
+            {row.place ?? '–'}
+          </span>
+          {!isCrowded && <Portrait row={row} size={44} />}
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span
+              className={
+                isCrowded
+                  ? 'truncate font-bold text-nav'
+                  : 'display truncate text-[28px] leading-[30px]'
+              }
+            >
+              {row.displayName}
+            </span>
+            {!isCrowded &&
+              (isFresh ? (
+                <span className={cn('font-semibold text-xs', soft)}>
+                  {t.table.atStart}
+                </span>
+              ) : (
+                <Move isDone={isDone} isMe={isMe} row={row} />
+              ))}
+          </span>
+          <Crest isFlat={isMe} rank={row.rank} />
+          <span className="flex shrink-0 flex-col">
+            <span className="num text-[20px] leading-[22px]">
+              {row.rank ? rankName(row.rank) : t.account.unranked}
+            </span>
+            <span className={cn('font-semibold text-xs', soft)}>
+              {row.rank
+                ? t.lp(row.rank.leaguePoints ?? 0)
+                : t.games(row.played)}
+            </span>
+          </span>
+          {row.gain !== null && !(isFresh || isCrowded) && (
+            <span className="num w-11 shrink-0 text-right text-[20px]">
+              {signed(row.gain)}
+            </span>
+          )}
+          <ChevronDown
+            aria-hidden
+            className="group-open:rotate-180"
+            size={18}
+          />
+        </summary>
+        <Details challengeId={challengeId} maxGames={maxGames} row={row} />
+      </details>
+    </li>
+  )
+}

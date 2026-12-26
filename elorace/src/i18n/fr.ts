@@ -1,0 +1,536 @@
+import { fr as commonFr } from '@zychid/ui/site/texts'
+
+const s = (count: number) => (count > 1 ? 's' : '')
+const NUMBERS = [
+  '',
+  '',
+  'deux',
+  'trois',
+  'quatre',
+  'cinq',
+  'six',
+  'sept',
+  'huit',
+  'neuf',
+  'dix',
+]
+const pad = (value: number) => String(value).padStart(2, '0')
+
+const common = commonFr('Elorace')
+
+export const fr = {
+  ...common,
+  errors: {
+    ...common.errors,
+    defi: 'Seul l’organisateur peut faire ça.',
+    'defi-lance': 'Le défi a commencé : ces règles ne bougent plus.',
+    'defi-fini': 'Ce défi est terminé.',
+    'defi-plein': 'Ce défi est complet : 50 joueurs, c’est le maximum.',
+    'trop-de-defis': 'Dix défis en même temps, c’est le maximum.',
+    dates: 'La fin doit venir après le début, et après maintenant.',
+    'trop-long': 'Un an, c’est le maximum.',
+    compte: 'Choisis au moins un de tes comptes Riot.',
+  } as typeof common.errors,
+  nav: {
+    ...common.nav,
+    challenges: 'Mes défis',
+    create: 'Créer un défi',
+    how: 'Comment ça marche',
+    questions: 'Questions',
+  },
+  status: { upcoming: 'À venir', active: 'En cours', done: 'Terminé' },
+  time: {
+    left: (days: number, hours: number, minutes: number) =>
+      days > 0
+        ? `${days} j ${pad(hours)} h`
+        : hours > 0
+          ? `${hours} h ${pad(minutes)}`
+          : `${minutes} min`,
+    still: (left: string) => `Encore ${left}`,
+    stillDays: (days: number) =>
+      days > 0 ? `Encore ${days} jour${s(days)}` : 'Dernier jour',
+    startsIn: (days: number) =>
+      days > 0 ? `Début dans ${days} jour${s(days)}` : 'Début aujourd’hui',
+    starts: (date: string, time: string) => `Début le ${date} à ${time}`,
+    since: (date: string) => `Depuis le ${date}`,
+    range: (from: string, to: string) => `Du ${from} au ${to}`,
+  },
+  place: (n: number) => (n === 1 ? '1re' : `${n}e`),
+  unplaced: 'Pas classé',
+  mine: (text: string) => `Moi, ${text}`,
+  lp: (n: number) => `${n} LP`,
+  minutes: (n: number) => `${n} min`,
+  players: (n: number) => `${n} joueur${s(n)}`,
+  games: (n: number) => `${n} partie${s(n)}`,
+  days: (n: number) => `${n} jour${s(n)}`,
+  win: 'Victoire',
+  loss: 'Défaite',
+
+  duel: {
+    behind: 'à rattraper',
+    ahead: 'd’avance',
+    watch: 'd’écart',
+    tie: 'Égalité',
+  },
+  card: {
+    place: 'ma place',
+    behind: (gap: number, name: string) => `${gap} LP derrière ${name}`,
+    ahead: (gap: number, name: string) => `${gap} LP devant ${name}`,
+    tie: (name: string) => `À égalité avec ${name}`,
+    outOf: (n: number) => `sur ${n}`,
+    unranked: 'Pas encore classé',
+    leader: (name: string) => `${name} mène`,
+    winner: (name: string) => `${name} a gagné`,
+    nobody: 'Personne n’est classé',
+    entered: 'Tu es inscrit',
+    favourite: (name: string) => `Mettre ${name} en favori`,
+  },
+
+  table: {
+    place: 'Place',
+    player: 'Joueur',
+    move: 'Évolution',
+    rank: 'Rang',
+    start: 'Rang de départ',
+    gain: 'Progression',
+    record: 'Bilan',
+    games: (max: number) => `Parties sur ${max}`,
+    mains: 'Plus joués',
+    stable: 'Stable',
+    up: (n: number) => `Gagne ${n}`,
+    down: (n: number) => `Perd ${n}`,
+    final: 'Final',
+    fire: (n: number) => `Série de ${n} victoires`,
+    winrate: (value: string) => `${value} de winrate`,
+    full: 'Maximum atteint',
+    placements: (n: number) => `${n} partie${s(n)} à jouer`,
+    noGame: 'Aucune partie',
+    atStart: 'Au départ',
+    recordOf: 'bilan',
+    gamesOf: (max: number) => `parties sur ${max}`,
+    streakOf: 'série en cours',
+    streak: (n: number) =>
+      n >= 0 ? `${n} victoire${s(n)}` : `${-n} défaite${s(-n)}`,
+    see: 'Voir le joueur',
+  },
+
+  landing: {
+    title: ['Finis', 'devant'],
+    text: 'La course au climb entre potes, sur LoL. Tu cales les dates, tu balances le lien, et on voit qui est vraiment hardstuck.',
+    providers: 'Connexion avec Discord ou Google',
+    example: 'Exemple de défi, en cours',
+    stepsTitle: 'Trois clics, c’est parti',
+    stepsText: 'Fini le Google Sheet et les screens de op.gg sur le Discord.',
+    steps: [
+      [
+        'Invite',
+        'Crée ton défi et envoie le lien. Les potes arrivent avec leur compte Riot.',
+      ],
+      [
+        'Joue',
+        'Fais tes ranked comme d’hab. On récupère tout, tu touches à rien.',
+      ],
+      [
+        'Grimpe',
+        'Ça bouge à chaque partie, jusqu’au dernier jour. Tilt interdit.',
+      ],
+    ],
+    curveTitle: 'Vois qui climb',
+    curveText: 'Tout se voit sur la courbe. Même ta soirée tilt à 3 h du mat.',
+    waysTitle: 'Deux façons de gagner',
+    waysText: 'Tu choisis en créant le défi. Après, ça bouge plus.',
+    final: 'Le meilleur rang à la fin gagne. Parfait si vous avez le même elo.',
+    progress:
+      'Celui qui prend le plus de LP gagne. Un Bronze peut taper un Diamant.',
+    statsTitle: 'Des stats pour chambrer',
+    statsText:
+      'Qui carry, qui feed, qui joue à 4 h du mat. Tout est là, avec les noms.',
+    questionsTitle: 'Tu te demandes',
+    questions: [
+      [
+        'Faut que je rentre mes résultats ?',
+        'Non, on lit ton rang et tes ranked tout seuls.',
+      ],
+      [
+        'Vous voulez mon mot de passe Riot ?',
+        'Jamais. Tu changes ton icône de profil, et ça prouve que le compte est à toi.',
+      ],
+      ['Et si on finit à égalité ?', 'C’est le winrate qui tranche.'],
+      [
+        'Donc le plus no-life gagne ?',
+        'Tu mets un nombre max de parties. Au-delà, ça compte plus.',
+      ],
+      [
+        'Je suis unranked, je peux venir ?',
+        'Oui. Tu rentres au classement après tes placements.',
+      ],
+    ],
+    end: 'Qui finira le plus haut ?',
+  },
+
+  home: {
+    see: 'Voir le défi',
+    active: 'Mes défis en cours',
+    soon: 'Bientôt',
+  },
+  first: {
+    title: (name: string) => `Bienvenue ${name}`,
+    text: 'Faut être deux pour faire la course. Trouve quelqu’un à farmer.',
+    rival: 'Ton rival',
+    rivalText: 'Il sait pas ce qui l’attend',
+    ready: 'Prêt à climb',
+    link: 'Lier mon compte',
+    steps: [
+      [
+        'Lie ton compte Riot',
+        'On lit ton rang et tes ranked. On te demande jamais ton mot de passe.',
+      ],
+      ['Crée un défi', 'Des dates, un nombre de parties, et comment on gagne.'],
+      ['Ramène tes potes', 'Un lien à balancer sur Discord, et c’est bon.'],
+    ],
+  },
+
+  list: {
+    title: 'Mes défis',
+    tabs: {
+      active: 'En cours',
+      upcoming: 'À venir',
+      done: 'Terminés',
+      favourites: 'Favoris',
+    },
+    empty: {
+      active: [
+        'Aucun défi en cours',
+        'Lance-en un et balance le lien aux potes.',
+        'Créer un défi',
+      ],
+      upcoming: [
+        'Rien de calé',
+        'Cale une date, ça laisse le temps à tout le monde de s’inscrire.',
+        'Préparer un défi',
+      ],
+      done: [
+        'Aucun défi fini',
+        'Tes anciens défis et leurs classements atterriront ici.',
+        'Voir mes défis en cours',
+      ],
+      favourites: [
+        'Aucun favori',
+        'Mets une étoile à un défi, il se range ici.',
+        'Voir mes défis en cours',
+      ],
+    },
+    none: 'Personne sur la ligne de départ',
+    noneText: 'Crée ton premier défi, ou gratte un lien à un pote.',
+    haveLink: 'J’ai un lien',
+    paste: 'Colle le lien reçu',
+    pasteError: 'Ce n’est pas un lien d’invitation Elorace',
+    open: 'Ouvrir',
+  },
+
+  form: {
+    create: 'Créer un défi',
+    edit: 'Modifier le défi',
+    name: 'Nom du défi',
+    nameHint: '32 caractères max.',
+    nameError: 'Donne-lui un nom',
+    game: 'Jeu',
+    gameHint: 'Le seul pour l’instant.',
+    start: 'Début',
+    end: 'Fin',
+    zone: (zone: string) =>
+      `Heure de ton pays (${zone}). Chaque joueur voit l’heure du sien.`,
+    startError: 'Il manque la date',
+    endError: 'La fin est avant le début',
+    endPast: 'Cette date est déjà passée',
+    max: 'Nombre maximal de parties',
+    maxHint: 'Au-delà, ça compte plus.',
+    maxError: 'Entre 1 et 1000',
+    accounts: 'Avec quel compte ?',
+    accountsHint:
+      'Plusieurs comptes ? C’est le mieux classé qui compte, et les parties s’additionnent.',
+    accountsError: 'Choisis au moins un compte',
+    rankBy: 'Comment on gagne',
+    final: 'Rang final',
+    finalText: 'Le meilleur rang à la fin gagne. Peu importe d’où tu pars.',
+    progress: 'Progression',
+    progressText:
+      'Celui qui prend le plus de LP gagne. Même un Fer a sa chance.',
+    tie: 'À égalité, c’est le winrate qui tranche.',
+    who: 'Qui voit le défi',
+    public: 'Public',
+    publicText: 'Tout le monde.',
+    private: 'Privé',
+    privateText: 'Que les inscrits.',
+    submit: 'Créer le défi',
+    save: 'Enregistrer',
+    saved: 'Défi enregistré',
+    after: 'Et après ?',
+    afterText:
+      'Tu récupères un lien à balancer sur Discord. Chacun s’inscrit avec son compte Riot, et ça part à la date prévue.',
+    afterRules:
+      'Une fois lancé, on ne touche plus au début, au nombre de parties ni à la façon de gagner.',
+    started: (date: string) => `Le défi a commencé le ${date}`,
+    startedText:
+      'On change pas les règles en pleine game. Le nom, la fin et la visibilité, ça oui.',
+    locked: 'Bloqué depuis le début.',
+    noAccount: 'Il te faut un compte Riot',
+    noAccountText:
+      'Tu participes à ton propre défi, donc on lit ton rang aussi.',
+  },
+  created: {
+    note: 'Défi créé',
+    title: 'Ramène du monde',
+    text: (name: string, days: number) =>
+      days > 0
+        ? `${name} commence dans ${days} jour${s(days)}.`
+        : `${name} commence aujourd’hui.`,
+    started: (name: string) => `${name} a déjà commencé.`,
+  },
+
+  invite: {
+    invites: (name: string) => `${name} t’invite à un défi`,
+    max: 'parties au plus',
+    queue: 'file comptée',
+    dates: 'de course',
+    members: (names: string[], others: number) =>
+      others > 0
+        ? `${names.join(', ')} et ${others} autre${s(others)}`
+        : names.join(names.length === 2 ? ' et ' : ', '),
+    final: 'Le meilleur rang à la fin gagne.',
+    progress: 'Celui qui prend le plus de LP gagne.',
+    late: 'Le défi a commencé : tes parties comptent à partir de maintenant.',
+    join: 'Rejoindre',
+    joined: 'C’est bon, t’es dans la course',
+    signIn: 'Se connecter pour rejoindre',
+    back: 'Tu reviens ici juste après.',
+    need: 'Il te faut un compte Riot',
+    needText: 'Deux minutes, et tu reviens ici juste après.',
+    already: 'Tu es déjà inscrit',
+    see: 'Voir le défi',
+    over: 'Ce défi est terminé',
+    overText: 'Trop tard pour celui-là. Lances-en un autre ?',
+    expired: 'Cette invitation a expiré',
+    ask: (name: string) => `Demande un nouveau lien à ${name}.`,
+  },
+
+  challenge: {
+    tabsLabel: 'Parties du défi',
+    ranking: 'Classement',
+    stats: 'Stats',
+    versus: 'Face-à-face',
+    share: 'Partager',
+    shared: 'Lien copié',
+    invite: 'Inviter',
+    inviteSomeone: 'Inviter quelqu’un',
+    manage: 'Gérer',
+    max: (n: number) => `${n} partie${s(n)} au plus`,
+    final: 'Classement par rang final',
+    progress: 'Classement par progression',
+    upToDate: (ago: string) => `À jour, ${ago}`,
+    never: 'Pas encore lu',
+    refresh: 'Actualiser',
+    reading: 'Lecture…',
+    down: 'Riot ne répond pas',
+    downText: (time: string) =>
+      `Dernière lecture à ${time}. Ça a peut-être bougé depuis.`,
+    downNever: 'On réessaie tout seuls dans quelques minutes.',
+    leave: 'Quitter le défi',
+    leaveAsk: 'Quitter le défi ?',
+    leaveText:
+      'Tes parties sortent du classement. Tu peux revenir avec une invitation.',
+    left: 'Tu as quitté le défi',
+    before: 'Avant le début',
+    entered: (n: number) => `${n} inscrit${s(n)}`,
+    alone: 'T’es tout seul au départ',
+    aloneText:
+      'Faut être au moins deux pour lancer la course. Balance le lien, un clic et ils sont dedans.',
+    moreText:
+      'Il reste de la place. Balance le lien, un clic et ils sont dedans.',
+    slot: 'Slot libre',
+    inviteLink: 'Lien d’invitation',
+    go: 'C’est parti',
+    goText: 'Personne a encore joué. First win, first blood.',
+    winner: 'Vainqueur',
+    winners: 'Ex æquo',
+    winnerText: (rank: string, gain: string, games: number) =>
+      `${rank}, ${gain} LP en ${games} partie${s(games)}`,
+    noWinner: 'Personne n’a fini classé',
+    noWinnerText: 'Pas de rang, pas de vainqueur. On remet ça ?',
+    again: 'Relancer un défi',
+    curve: 'Courbe de rang',
+    curveOf: (names: string) => `Courbe de rang de ${names}`,
+    curveEmpty: 'Les courbes partent à la première ranked',
+    curveHint: 'Touche un joueur pour suivre sa courbe.',
+    last: 'Dernières parties',
+    noGames: 'Aucune partie',
+    noGamesText: 'Chaque ranked tombe ici, avec les LP pris ou perdus.',
+    unranked: (names: string, many: boolean) =>
+      many
+        ? `${names} n’ont pas fini leurs placements. Ils rentrent au classement dès qu’ils ont un rang.`
+        : `${names} n’a pas fini ses placements. Il rentre au classement dès qu’il a un rang.`,
+    full: (name: string, n: number) => `${name} a joué ses ${n} partie${s(n)}`,
+    fullText:
+      'Son rang est bloqué jusqu’à la fin. Le reste, c’est pour le plaisir.',
+    tie: (a: string, b: string) => `${a} et ${b} sont à égalité`,
+    tieFinal: 'Même rang, mêmes LP.',
+    tieProgress: 'Autant de LP pris.',
+    tieBroken: (a: string, winA: string, b: string, winB: string) =>
+      `${a} passe devant au winrate : ${winA} contre ${winB} pour ${b}.`,
+    tiePerfect: 'Même winrate aussi : ils partagent la place.',
+  },
+
+  player: {
+    of: (place: string, n: number) => `${place} sur ${n}`,
+    atStart: (place: string) => `${place} au départ`,
+    close: 'Fermer',
+    back: 'Retour au défi',
+    now: 'Actuel',
+    start: 'Au départ',
+    best: 'Le plus haut',
+    gained: 'LP gagnés',
+    curve: 'Sa courbe',
+    noCurve: 'Pas de courbe',
+    noCurveMine: 'Elle part à ta première ranked du défi.',
+    noCurveText: 'Elle part à sa première ranked du défi.',
+    champions: 'Champions joués',
+    noChampions: 'Il main qui ? On va vite savoir',
+    noChampionsMine: 'Tu mains qui ? On va vite savoir',
+    winrate: 'Winrate',
+    games: 'Ses parties',
+    allGames: (n: number) => `Voir les ${n} parties`,
+    placements: (n: number) => `${n} partie${s(n)} de placement sur 5`,
+    placementsText: (n: number) => `Encore ${n} et il a son rang.`,
+    accounts: (n: number): string =>
+      n > 1 ? 'Comptes engagés' : 'Compte engagé',
+  },
+
+  manage: {
+    back: 'Retour au défi',
+    title: 'Gérer la course',
+    players: 'Participants',
+    organiser: 'Organisateur',
+    remove: 'Retirer',
+    removeWho: (name: string) => `Retirer ${name}`,
+    removeAsk: (name: string) => `Retirer ${name} ?`,
+    removeText:
+      'Ses parties sortent du classement. L’ancien lien ne marche plus : il lui en faudra un nouveau pour revenir.',
+    empty: 'Y a personne',
+    emptyText: 'Balance le lien, un clic et ils sont dedans.',
+    invite: 'Invitation',
+    renew: 'Créer un nouveau lien',
+    renewText: 'Si tu en refais un, l’ancien est mort.',
+    renewed: 'Nouveau lien prêt',
+    expired: 'Ce lien a expiré. Crées-en un nouveau.',
+    rules: 'Règles du défi',
+    rulesBefore: 'Tout se change encore, jusqu’au début.',
+    rulesText: 'Tu peux encore changer le nom, la fin et la visibilité.',
+    edit: 'Modifier le défi',
+    delete: 'Supprimer le défi',
+    deleteText: (n: number) =>
+      n > 1
+        ? `Le classement et les stats disparaissent pour les ${n} joueurs.`
+        : 'Le classement et les stats disparaissent.',
+    deleteAsk: 'Supprimer le défi ?',
+    deleteWarning: (name: string, n: number) =>
+      n > 1
+        ? `Le classement de ${name} sera supprimé définitivement pour les ${n} joueurs.`
+        : `Le classement de ${name} sera supprimé définitivement.`,
+    deleteAction: 'Supprimer',
+    deleted: 'Défi supprimé',
+    done: 'C’est plié',
+    doneText: 'Plus d’invitations, plus de kick, plus de changement de règles.',
+    again: 'Relancer le même défi',
+  },
+
+  stats: {
+    empty: 'Rien à compter',
+    emptyText: 'Les stats arrivent dès la première ranked du défi.',
+    games: (n: number) =>
+      n > 1 ? `Parties à vous ${NUMBERS[n] ?? n}` : 'Parties jouées',
+    gamesOf: (n: number, players: number) =>
+      `${n} partie${s(n)}${players > 1 ? ` à vous ${NUMBERS[players] ?? players}` : ''}`,
+    winrate: 'Winrate du groupe',
+    best: 'Plus gros gain',
+    bestText: (name: string) => `${name}, qui d’autre`,
+    worst: 'Pire partie',
+    worstText: (name: string, champion: string) => `${name} avec ${champion}`,
+    records: 'Les records',
+    fire: 'En feu',
+    fireText: (n: number, isOngoing: boolean) =>
+      `${n} victoires d’affilée${isOngoing ? ', ça continue' : ''}`,
+    comeback: 'La remontada',
+    comebackText: (lp: number, day: string) => `+${lp} LP le ${day}`,
+    noLife: 'No-life',
+    noLifeText: (n: number, weeks: number) =>
+      weeks > 1
+        ? `${n} partie${s(n)} en ${weeks} semaines`
+        : `${n} partie${s(n)} en une semaine`,
+    stuck: 'Hardstuck',
+    stuckText: (n: number, rank: string) => `${n} parties, toujours ${rank}`,
+    feeder: 'Le feeder',
+    feederText: (score: string, champion: string) =>
+      `${score} avec ${champion}`,
+    night: 'Couche-tard',
+    nightText: (n: number) => `${n} partie${s(n)} après minuit`,
+    daily: 'Tes LP, jour par jour',
+    dailyOf: (name: string) => `Les LP de ${name}, jour par jour`,
+    taken: 'LP pris',
+    lost: 'LP perdus',
+    total: (lp: string) => `${lp} en tout`,
+    wins: 'Qui gagne le plus',
+    half: 'Le trait blanc, c’est 50 %.',
+    hours: 'Vous jouez quand ?',
+    slots: ['Matin', 'Aprem', 'Soir', 'Nuit'],
+    picks: 'Les picks du défi',
+  },
+
+  versus: {
+    first: 'Joueur 1',
+    second: 'Joueur 2',
+    score: (a: number, b: number) => `${a} à ${b}`,
+    onStats: 'aux stats',
+    empty: 'Faut être deux',
+    emptyText: 'Le face-à-face s’ouvre dès que deux joueurs sont inscrits.',
+    noGames: (name: string) => `${name} n’a pas encore joué`,
+    noGamesText: 'Les stats arrivent à sa première ranked.',
+    better: 'Meilleur',
+    rows: {
+      winrate: 'Winrate',
+      games: 'Parties',
+      lp: 'LP par partie',
+      kda: 'KDA',
+      kills: 'Kills par partie',
+      deaths: 'Morts par partie',
+      cs: 'CS par minute',
+      vision: 'Vision par minute',
+      streak: 'Plus longue série',
+      tilt: 'Pire tilt',
+    },
+    losses: (n: number) => `${n} défaite${s(n)}`,
+    mains: (name: string) => `Les mains de ${name}`,
+    together: 'Quand vous tombez ensemble',
+    togetherOf: 'Quand ils tombent ensemble',
+    against: (n: number): string =>
+      n > 1 ? 'parties l’un contre l’autre' : 'partie l’un contre l’autre',
+    even: (n: number) => `${n} partout. La belle, c’est quand ?`,
+    leads: (name: string, a: number, b: number) => `${name} mène ${a} à ${b}.`,
+    never: 'Jamais croisés',
+    neverText: 'Une ranked l’un contre l’autre, et elle s’affiche ici.',
+    facing: (champion: string, score: string) => `Contre ${champion}, ${score}`,
+  },
+
+  problems: {
+    missing: 'Cette page a ragequit',
+    missingText:
+      'Elle existe plus, ou elle a jamais existé. Tes défis, eux, sont toujours là.',
+    private: 'Ce défi est privé',
+    privateText:
+      'Seuls les inscrits peuvent le voir. Demande un lien d’invitation à l’organisateur.',
+    broken: 'On a cassé quelque chose',
+    brokenText:
+      'La panne vient de chez nous. Tes parties sont enregistrées, réessaie dans un instant.',
+  },
+}
+
+export type Dictionary = typeof fr

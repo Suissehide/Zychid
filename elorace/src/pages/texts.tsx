@@ -1,0 +1,145 @@
+import { TextPage } from '@zychid/ui/site/text-page'
+
+import { useLanguage } from '../i18n'
+
+const PRIVACY = {
+  fr: [
+    [
+      'Ce que nous gardons',
+      'Ton pseudo, ton image, ta langue, l’identifiant de ton compte Discord ou Google, tes comptes Riot vérifiés, leur rang et ses changements, et les parties classées jouées pendant tes défis.',
+    ],
+    [
+      'Ce que nous ne gardons pas',
+      'Aucun mot de passe et aucune adresse e-mail. La connexion passe par Discord ou Google, qui nous confirment seulement que c’est toi.',
+    ],
+    [
+      'Qui voit tes résultats',
+      'Dans un défi privé, seulement les inscrits. Dans un défi public, toute personne qui a le lien voit ton pseudo, tes comptes engagés, ton rang et tes parties.',
+    ],
+    [
+      'Ce qui est lu ailleurs',
+      'Tes parties et ton rang viennent de Riot Games. Les images des champions sont chargées depuis les serveurs de Riot, qui voient donc ton adresse IP.',
+    ],
+    [
+      'Combien de temps',
+      'Tant que ton compte existe. À sa suppression, ton profil, tes comptes Riot et ta place dans les défis disparaissent aussitôt.',
+    ],
+    [
+      'Les cookies',
+      'Un seul, pour rester connecté. Aucune publicité, aucune mesure d’audience.',
+    ],
+    [
+      'Tes droits',
+      'Tu peux corriger ton profil, quitter un défi en cours, retirer un compte Riot ou tout effacer depuis la page Mon compte.',
+    ],
+  ],
+  en: [
+    [
+      'What we keep',
+      'Your nickname, your picture, your language, the identifier of your Discord or Google account, your verified Riot accounts, their rank and how it changes, and the ranked games played during your challenges.',
+    ],
+    [
+      'What we don’t keep',
+      'No password and no email address. You sign in through Discord or Google, who only confirm that it’s you.',
+    ],
+    [
+      'Who sees your results',
+      'In a private challenge, only its players. In a public one, anyone with the link sees your nickname, the accounts you play with, your rank and your games.',
+    ],
+    [
+      'What comes from elsewhere',
+      'Your games and your rank come from Riot Games. Champion images are loaded from Riot’s servers, which therefore see your IP address.',
+    ],
+    [
+      'For how long',
+      'As long as your account exists. When you delete it, your profile, Riot accounts and place in challenges disappear at once.',
+    ],
+    ['Cookies', 'Only one, to keep you signed in. No ads, no tracking.'],
+    [
+      'Your rights',
+      'You can edit your profile, leave an ongoing challenge, remove a Riot account or erase everything from the My account page.',
+    ],
+  ],
+} as const
+
+const TERMS = {
+  fr: [
+    [
+      'Le site',
+      'Elorace compare le rang d’un groupe d’amis sur League of Legends pendant une période choisie. Il est gratuit et fait par un joueur, pour ses amis.',
+    ],
+    [
+      'Ton compte',
+      'Une connexion Discord ou Google, puis un compte Riot dont tu prouves qu’il est à toi. Ne lie jamais le compte d’un autre.',
+    ],
+    [
+      'Pas d’argent',
+      'Un défi se joue pour le plaisir : ni mise, ni lot, ni inscription payante.',
+    ],
+    [
+      'Le comportement',
+      'Pas de pseudo ni de nom de défi insultant. Un compte qui gêne les autres peut être supprimé.',
+    ],
+    [
+      'Les résultats',
+      'Les parties et les rangs viennent de Riot et peuvent arriver en retard. Le site peut corriger un classement en cas d’erreur.',
+    ],
+    [
+      'Riot Games',
+      'Elorace n’est pas soutenu par Riot Games. League of Legends et ses personnages appartiennent à Riot Games.',
+    ],
+  ],
+  en: [
+    [
+      'The site',
+      'Elorace compares the rank of a group of friends on League of Legends over a chosen period. It is free and made by a player, for friends.',
+    ],
+    [
+      'Your account',
+      'A Discord or Google sign-in, then a Riot account you prove is yours. Never link someone else’s account.',
+    ],
+    [
+      'No money',
+      'Challenges are played for fun: no stakes, no prizes, no entry fees.',
+    ],
+    [
+      'Behaviour',
+      'No insulting nickname or challenge name. An account that bothers others can be removed.',
+    ],
+    [
+      'Results',
+      'Games and ranks come from Riot and may arrive late. The site may fix a ranking if something goes wrong.',
+    ],
+    [
+      'Riot Games',
+      'Elorace isn’t endorsed by Riot Games. League of Legends and its characters belong to Riot Games.',
+    ],
+  ],
+} as const
+
+const DATE = {
+  fr: 'Mis à jour le 26 décembre 2026',
+  en: 'Updated on 26 December 2026',
+}
+
+export function PrivacyPage() {
+  const { t, locale } = useLanguage()
+  return (
+    <TextPage
+      date={DATE[locale]}
+      sections={PRIVACY[locale]}
+      title={t.footer.privacy}
+    />
+  )
+}
+
+export function TermsPage() {
+  const { t, locale } = useLanguage()
+  return (
+    <TextPage
+      date={DATE[locale]}
+      sections={TERMS[locale]}
+      title={t.footer.terms}
+    />
+  )
+}

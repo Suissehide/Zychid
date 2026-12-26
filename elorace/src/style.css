@@ -1,0 +1,175 @@
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/barlow-condensed/700.css";
+@import "@fontsource/big-shoulders-display/900";
+@import "@zychid/ui/theme.css";
+
+/* Duel : deux joueurs l'un sur l'autre au téléphone, face à face ailleurs. */
+@layer components {
+  .duel {
+    container-type: inline-size;
+  }
+
+  .duel-frame {
+    display: flex;
+    position: relative;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .duel-side {
+    position: relative;
+    height: 238px;
+    overflow: hidden;
+  }
+
+  .duel-image {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+  }
+
+  .duel-flat {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(0 128px, 100% 88px, 100% 100%, 0 100%);
+  }
+
+  .duel-name {
+    font-size: min(88px, calc(172cqw / var(--length)));
+    line-height: 0.89;
+    white-space: nowrap;
+  }
+
+  .duel-text {
+    display: flex;
+    position: absolute;
+    inset: auto 20px 14px;
+    flex-direction: column;
+  }
+
+  .duel-score {
+    position: absolute;
+    top: 208px;
+    left: 52%;
+    padding: 8px 18px;
+  }
+
+  @container (min-width: 720px) {
+    .duel-frame {
+      display: block;
+      height: var(--duel-h, 460px);
+    }
+
+    .duel-side {
+      position: absolute;
+      inset: 0;
+      height: auto;
+    }
+
+    /* 12 degrés, comme les autres panneaux. */
+    .duel-left {
+      clip-path: polygon(
+        0 0,
+        calc(50% + 77px) 0,
+        calc(50% - 20px) 100%,
+        0 100%
+      );
+    }
+
+    .duel-right {
+      clip-path: polygon(
+        calc(50% + 83px) 0,
+        100% 0,
+        100% 100%,
+        calc(50% - 14px) 100%
+      );
+    }
+
+    .duel-image {
+      width: calc(50% + 80px);
+      height: 320px;
+    }
+
+    .duel-right .duel-image {
+      inset: 0 0 auto auto;
+    }
+
+    .duel-left .duel-flat {
+      clip-path: polygon(
+        0 246px,
+        calc(50% + 14px) 272px,
+        calc(50% - 20px) 100%,
+        0 100%
+      );
+    }
+
+    .duel-right .duel-flat {
+      clip-path: polygon(
+        calc(50% + 14px) 272px,
+        100% 246px,
+        100% 100%,
+        calc(50% - 20px) 100%
+      );
+    }
+
+    .duel-name {
+      font-size: min(136px, calc(72cqw / var(--length)));
+    }
+
+    .duel-text {
+      inset: auto max(56px, calc((100% - 1328px) / 2)) 16px;
+    }
+
+    .duel-right .duel-text {
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    .duel-score {
+      top: 212px;
+      left: 50%;
+      min-width: 236px;
+      padding: 12px 20px;
+      transform: translateX(-50%);
+    }
+
+    /* Sans image : les couleurs montent jusqu'en haut. */
+    .duel-plain .duel-flat {
+      clip-path: none;
+    }
+
+    .duel-plain .duel-text {
+      top: 0;
+      bottom: 0;
+      justify-content: center;
+    }
+  }
+}
+
+/* Fiche d'un joueur : plein écran au téléphone, panneau à droite ailleurs. */
+.panel {
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100dvh;
+}
+
+@media (min-width: 64rem) {
+  .panel {
+    margin-left: auto;
+    width: 552px;
+  }
+}
+
+summary {
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}

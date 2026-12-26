@@ -1,0 +1,683 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { Button } from '@zychid/ui/button'
+import { Versus } from '@zychid/ui/champion'
+import { cn } from '@zychid/ui/cn'
+import { Note } from '@zychid/ui/data'
+import { Banner, Confirm, EmptyBox, toast } from '@zychid/ui/feedback'
+import { PageTitle, SectionTitle, tabLink } from '@zychid/ui/layout'
+import { api, queryClient, refresh, useMe } from '@zychid/ui/site/api'
+import { HEROES, useChampions } from '@zychid/ui/site/champions'
+import { Page } from '@zychid/ui/site/page'
+import { Loading, Problem } from '@zychid/ui/site/problems'
+import { useRankName } from '@zychid/ui/site/riot-account'
+import { useShare } from '@zychid/ui/site/share'
+import {
+  Calendar,
+  CircleCheck,
+  CircleStop,
+  Link2,
+  LogOut,
+  Plus,
+  RefreshCw,
+  Settings,
+  Share2,
+  Trophy,
+} from 'lucide-react'
+import { useState } from 'react'
+
+import { type Challenge, queries, type Racer } from '../api'
+import {
+  duelOf,
+  picks,
+  type Status,
+  statusOf,
+  tie,
+  winrate,
+} from '../challenge'
+import { StarButton, StatusTag } from '../components/cards'
+import { RankCurve } from '../components/curve'
+import { ChallengeDuel } from '../components/duel'
+import { GameRow } from '../components/games'
+import { InviteLink } from '../components/invite-link'
+import { PlayerPanel } from '../components/player'
+import {
+  Crest,
+  type Line,
+  MeTag,
+  Portrait,
+  Ranking,
+  signed,
+} from '../components/ranking'
+import { Stats } from '../components/stats'
+import { useDates, useNow } from '../components/time'
+import { FaceToFace } from '../components/versus'
+import { useLanguage } from '../i18n'
+
+export type ChallengeTab = 'stats' | 'duel'
+
+const MAINS = 3
+const LAST_GAMES = 5
+const SLOTS = 4
+
+const toLine = (player: Racer): Line => ({
+  ...player,
+  played: player.games.length,
+  mains: picks(player.games, MAINS).map(({ championId }) => championId),
+})
+
+export function ChallengePage({
+  id,
+  onglet,
+  joueur,
+}: {
+  id: string
+  onglet?: ChallengeTab
+  joueur?: string
+}) {
+  const me = useMe()
+  const navigate = useNavigate()
+  const now = useNow()
+  const { data, error } = useQuery(queries.challenge(id))
+  if (error && !data) {
+    return <Problem error={error} />
+  }
+  if (!data) {
+    return <Loading />
+  }
+  const status = statusOf(data, now)
+  const player = data.players.find((one) => one.id === joueur)
+  return (
+    <>
+      <Page className="gap-5 pb-5 lg:gap-6 lg:pb-5">
+        <Head challenge={data} now={now} status={status} />
+        {status !== 'upcoming' && <Tabs id={id} tab={onglet} />}
+      </Page>
+      {status === 'upcoming' ? (
+        <Upcoming challenge={data} now={now} />
+      ) : (
+        <>
+          {!onglet && <RankingTab challenge={data} status={status} />}
+          {onglet === 'stats' && (
+            <Page>
+              <Stats challenge={data} />
+            </Page>
+          )}
+          {onglet === 'duel' && (
+            <FaceToFace
+              challenge={data}
+              wrap={(children) => (
+                <Page className="pt-6 pb-6 lg:pt-8 lg:pb-6">{children}</Page>
+              )}
+            />
+          )}
+        </>
+      )}
+      {data.isIn && status !== 'done' && !onglet && <Leave challenge={data} />}
+      {player && status !== 'upcoming' && (
+        <PlayerPanel
+          challenge={data}
+          isMe={player.id === me?.id}
+          key={player.id}
+          onClose={() =>
+            navigate({
+              to: '/defis/$challengeId',
+              params: { challengeId: id },
+              search: { onglet },
+              replace: true,
+              resetScroll: false,
+            })
+          }
+          player={player}
+        />
+      )}
+    </>
+  )
+}
+
+function Head({
+  challenge,
+  status,
+  now,
+}: {
+  challenge: Challenge
+  status: Status
+  now: number
+}) {
+  const { t, time } = useLanguage()
+  const { day, left, range } = useDates()
+  const me = useMe()
+  const share = useShare(
+    challenge.name,
+    `/defis/${challenge.id}`,
+    t.challenge.shared,
+  )
+  const { startsAt, endsAt, invite } = challenge
+  const when = {
+    upcoming: () => t.time.starts(day(startsAt), time(startsAt)),
+    active: () => t.time.still(left(endsAt, now)),
+    done: () => t.time.since(day(endsAt)),
+  }
+  return (
+    <header className="flex flex-col gap-4 lg:gap-5">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-start justify-between gap-4 lg:items-center lg:justify-start">
+          <PageTitle className="min-w-0">{challenge.name}</PageTitle>
+          {me && (
+            <span className="-mr-2.5">
+              <StarButton challenge={challenge} size={26} />
+            </span>
+          )}
+        </div>
+        <div className="flex shrink-0 gap-3 max-lg:*:flex-1 max-lg:order-last">
+          {challenge.isPublic ? (
+            <Button onClick={share} size="sm" variant="secondary">
+              <Share2 aria-hidden />
+              {t.challenge.share}
+            </Button>
+          ) : (
+            invite &&
+            status === 'active' && (
+              <InviteButton
+                code={invite.code}
+                label={t.challenge.invite}
+                name={challenge.name}
+                size="sm"
+              />
+            )
+          )}
+          {challenge.isOwner && (
+            <Button asChild size="sm" variant="secondary">
+              <Link
+                params={{ challengeId: challenge.id }}
+                to="/defis/$challengeId/gerer"
+              >
+                <Settings aria-hidden />
+                {t.challenge.manage}
+              </Link>
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-col gap-x-6 gap-y-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-x-6 gap-y-1.5 lg:flex-row lg:flex-wrap lg:items-center">
+          <span className="flex items-center gap-3 font-bold lg:gap-6">
+            <StatusTag status={status} />
+            {when[status]()}
+          </span>
+          <Note className="text-muted text-nav" icon={Calendar} size={18}>
+            {range(challenge)}
+          </Note>
+          <Note className="text-muted text-nav" icon={CircleStop} size={18}>
+            {t.challenge.max(challenge.maxGames)}
+          </Note>
+          <Note className="text-muted text-nav" icon={Trophy} size={18}>
+            {challenge.rankBy === 'final'
+              ? t.challenge.final
+              : t.challenge.progress}
+          </Note>
+        </div>
+        {status === 'active' && <Freshness challenge={challenge} />}
+      </div>
+      {challenge.readFailed && status === 'active' && (
+        <Banner title={t.challenge.down} tone="error">
+          {challenge.readAt
+            ? t.challenge.downText(time(challenge.readAt))
+            : t.challenge.downNever}
+        </Banner>
+      )}
+    </header>
+  )
+}
+
+function InviteButton({
+  code,
+  name,
+  label,
+  size,
+}: {
+  code: string
+  name: string
+  label: string
+  size?: 'sm'
+}) {
+  const { t } = useLanguage()
+  const share = useShare(name, `/i/${code}`, t.challenge.shared)
+  return (
+    <Button
+      onClick={share}
+      size={size}
+      variant={size ? 'secondary' : 'primary'}
+    >
+      <Link2 aria-hidden />
+      {label}
+    </Button>
+  )
+}
+
+function Freshness({ challenge }: { challenge: Challenge }) {
+  const { t, ago, errorText } = useLanguage()
+  const { queryKey } = queries.challenge(challenge.id)
+  const reread = useMutation({
+    mutationFn: () =>
+      api<Challenge>(`/challenges/${challenge.id}/refresh`, 'POST'),
+    onSuccess: (page) => queryClient.setQueryData(queryKey, page),
+    onError: (error) => toast(errorText(error), 'error'),
+  })
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <Note className="text-muted" icon={CircleCheck}>
+        {challenge.readAt
+          ? t.challenge.upToDate(ago(challenge.readAt).toLowerCase())
+          : t.challenge.never}
+      </Note>
+      {challenge.isIn && (
+        <Button
+          className="-mr-4"
+          onClick={() => reread.mutate()}
+          pending={reread.isPending && t.challenge.reading}
+          size="sm"
+          variant="ghost"
+        >
+          <RefreshCw aria-hidden />
+          {t.challenge.refresh}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+function Tabs({ id, tab }: { id: string; tab?: ChallengeTab }) {
+  const { t } = useLanguage()
+  const tabs = [
+    [t.challenge.ranking, undefined],
+    [t.challenge.stats, 'stats'],
+    [t.challenge.versus, 'duel'],
+  ] as const
+  return (
+    <nav
+      aria-label={t.challenge.tabsLabel}
+      className="flex gap-6 border-line border-b-2"
+    >
+      {tabs.map(([label, value]) => (
+        <Link
+          aria-current={tab === value ? 'page' : undefined}
+          className={tabLink(tab === value)}
+          key={label}
+          params={{ challengeId: id }}
+          replace
+          resetScroll={false}
+          search={{ onglet: value }}
+          to="/defis/$challengeId"
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+function Hero({
+  challenge,
+  status,
+  isFresh,
+}: {
+  challenge: Challenge
+  status: Status
+  isFresh: boolean
+}) {
+  const { t } = useLanguage()
+  const { art } = useChampions()
+  const me = useMe()
+  if (status === 'done') {
+    return <Winner challenge={challenge} />
+  }
+  return isFresh ? (
+    <Versus
+      className="items-start"
+      height={320}
+      {...art(HEROES.zyra)}
+      imageHeight={200}
+      tone="primary"
+      width="50.5%"
+    >
+      <h2 className="display m-0 text-[72px] leading-[66px] lg:text-[124px] lg:leading-[114px]">
+        {t.challenge.go}
+      </h2>
+      <p className="m-0 font-bold text-lead">{t.challenge.goText}</p>
+    </Versus>
+  ) : (
+    <ChallengeDuel
+      meId={me?.id}
+      rankBy={challenge.rankBy}
+      rows={challenge.players}
+    />
+  )
+}
+
+function Winner({ challenge }: { challenge: Challenge }) {
+  const { t } = useLanguage()
+  const { art } = useChampions()
+  const rankName = useRankName()
+  const winners = challenge.players.filter(({ place }) => place === 1)
+  const [first] = winners
+  const again = (
+    <Button asChild className="mt-5" variant="dark">
+      <Link search={{ reprendre: challenge.id }} to="/creer">
+        <RefreshCw aria-hidden />
+        {t.challenge.again}
+      </Link>
+    </Button>
+  )
+  if (!first?.rank) {
+    return (
+      <Versus
+        className="items-start"
+        height={360}
+        {...art(HEROES.teemo)}
+        imageHeight={200}
+        tone="muted"
+      >
+        <h2 className="display m-0 text-[52px] leading-[50px] lg:text-[92px] lg:leading-[88px]">
+          {t.challenge.noWinner}
+        </h2>
+        <p className="m-0 mt-2 font-bold text-lead">
+          {t.challenge.noWinnerText}
+        </p>
+        {again}
+      </Versus>
+    )
+  }
+  return (
+    <Versus
+      className="items-start"
+      height={420}
+      {...(first.champion && art(first.champion))}
+      imageHeight={210}
+      tone="ink"
+      width="52%"
+    >
+      <Note className="font-bold text-lead" icon={Trophy} size={22}>
+        {winners.length > 1 ? t.challenge.winners : t.challenge.winner}
+      </Note>
+      <h2 className="display m-0 mt-2 break-words lg:mt-6 text-[clamp(56px,9cqw,136px)] leading-[0.94]">
+        {winners.map(({ displayName }) => displayName).join(' + ')}
+      </h2>
+      <p className="m-0 mt-2 font-bold text-lead">
+        {t.challenge.winnerText(
+          `${rankName(first.rank)}, ${t.lp(first.rank.leaguePoints ?? 0)}`,
+          signed(first.gain ?? 0),
+          first.games.length,
+        )}
+      </p>
+      {again}
+    </Versus>
+  )
+}
+
+/** Ce qui mérite une explication sous le tableau. */
+function Remarks({
+  challenge,
+  isFresh,
+}: {
+  challenge: Challenge
+  isFresh: boolean
+}) {
+  const { t, percent } = useLanguage()
+  const { players, rankBy, maxGames } = challenge
+  const unranked = players.filter(({ rank }) => !rank)
+  const full = players.filter(({ isFull }) => isFull)
+  const isDone = statusOf(challenge) === 'done'
+  const names = new Intl.ListFormat(t.languageName === 'English' ? 'en' : 'fr')
+  return (
+    <>
+      {unranked.length > 0 && !isDone && challenge.readAt && (
+        <p className="m-0 text-muted text-nav">
+          {t.challenge.unranked(
+            names.format(unranked.map(({ displayName }) => displayName)),
+            unranked.length > 1,
+          )}
+        </p>
+      )}
+      {!isDone &&
+        full.map(({ id, displayName }) => (
+          <Banner key={id} title={t.challenge.full(displayName, maxGames)}>
+            {t.challenge.fullText}
+          </Banner>
+        ))}
+      {!isFresh &&
+        tie(players, rankBy).map(({ first, second, isPerfect }) => (
+          <Banner
+            key={second.id}
+            title={t.challenge.tie(first.displayName, second.displayName)}
+          >
+            {rankBy === 'final'
+              ? t.challenge.tieFinal
+              : t.challenge.tieProgress}{' '}
+            {isPerfect
+              ? t.challenge.tiePerfect
+              : t.challenge.tieBroken(
+                  first.displayName,
+                  percent(winrate(first)),
+                  second.displayName,
+                  percent(winrate(second)),
+                )}
+          </Banner>
+        ))}
+    </>
+  )
+}
+
+function RankingTab({
+  challenge,
+  status,
+}: {
+  challenge: Challenge
+  status: Status
+}) {
+  const { t } = useLanguage()
+  const me = useMe()
+  const { players } = challenge
+  const isFresh = players.every(({ games }) => games.length === 0)
+  const duel = duelOf(players, challenge.rankBy, me?.id)
+  const last = players
+    .flatMap((player) => player.games.map((game) => ({ player, game })))
+    .sort((a, b) => b.game.endedAt - a.game.endedAt)
+    .slice(0, LAST_GAMES)
+  return (
+    <>
+      <Hero challenge={challenge} isFresh={isFresh} status={status} />
+      <Page className="pt-0 lg:pt-7">
+        <div className="flex flex-col gap-4">
+          <Ranking
+            challengeId={challenge.id}
+            isDone={status === 'done'}
+            maxGames={challenge.maxGames}
+            meId={me?.id}
+            rows={players.map(toLine)}
+          />
+          <Remarks challenge={challenge} isFresh={isFresh} />
+        </div>
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_448px] lg:gap-14">
+          <section className="flex min-w-0 flex-col gap-3.5">
+            <SectionTitle>{t.challenge.curve}</SectionTitle>
+            <RankCurve
+              empty={isFresh ? t.challenge.curveEmpty : undefined}
+              from={new Date(challenge.startsAt).getTime()}
+              meId={me?.id}
+              players={players}
+              rivalId={duel?.left.id}
+              to={new Date(challenge.endsAt).getTime()}
+            />
+          </section>
+          <section className="flex flex-col gap-3.5">
+            <SectionTitle>{t.challenge.last}</SectionTitle>
+            {last.length > 0 ? (
+              <ul className="m-0 list-none p-0">
+                {last.map(({ player, game }) => (
+                  <GameRow
+                    game={game}
+                    key={`${player.id}${game.matchId}`}
+                    who={player.displayName}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <EmptyBox
+                text={t.challenge.noGamesText}
+                title={t.challenge.noGames}
+              />
+            )}
+          </section>
+        </div>
+      </Page>
+    </>
+  )
+}
+
+function Upcoming({ challenge, now }: { challenge: Challenge; now: number }) {
+  const { t } = useLanguage()
+  const { left } = useDates()
+  const rankName = useRankName()
+  const me = useMe()
+  const { players, invite } = challenge
+  const free = invite
+    ? Array.from(
+        { length: Math.max(0, SLOTS - players.length) },
+        (_, index) => players.length + index + 1,
+      )
+    : []
+  return (
+    <Page className="pt-4">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,688px)_minmax(0,1fr)] lg:gap-20">
+        <section className="flex flex-col gap-3 max-lg:order-last">
+          <h2 className="m-0 font-bold text-lead">
+            {t.challenge.entered(players.length)}
+          </h2>
+          <ol className="m-0 list-none p-0">
+            {players.map((player, index) => {
+              const isMe = player.id === me?.id
+              return (
+                <li
+                  className={cn(
+                    'flex min-h-[70px] items-center gap-3 border-line border-t-2 px-3 lg:px-5',
+                    isMe && 'bg-primary text-ground',
+                  )}
+                  key={player.id}
+                >
+                  <span className="display w-8 text-[36px] leading-none lg:text-[40px]">
+                    {index + 1}
+                  </span>
+                  <Portrait row={player} size={44} />
+                  <span className="display min-w-0 truncate text-[28px] leading-[34px] lg:text-[34px]">
+                    {player.displayName}
+                  </span>
+                  {isMe && <MeTag isFlat />}
+                  <span className="ml-auto flex items-center gap-3">
+                    <Crest isFlat={isMe} rank={player.rank} />
+                    <span className="flex flex-col">
+                      <span className="num text-[22px] leading-6">
+                        {player.rank
+                          ? rankName(player.rank)
+                          : t.account.unranked}
+                      </span>
+                      {player.rank && (
+                        <span className="font-semibold text-sm">
+                          {t.lp(player.rank.leaguePoints ?? 0)}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                </li>
+              )
+            })}
+            {free.map((slot) => (
+              <li
+                className="flex min-h-[70px] items-center gap-3 border-line border-t-2 px-3 text-muted lg:px-5"
+                key={slot}
+              >
+                <span className="display w-8 text-[36px] leading-none lg:text-[40px]">
+                  {slot}
+                </span>
+                <span className="grid size-11 place-items-center border-2 border-line border-dashed">
+                  <Plus aria-hidden size={20} />
+                </span>
+                <span className="font-semibold">{t.challenge.slot}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col">
+            <Note className="font-bold" icon={Calendar}>
+              {t.challenge.before}
+            </Note>
+            <span className="num text-[48px] leading-[56px]">
+              {left(challenge.startsAt, now)}
+            </span>
+          </div>
+          {invite && (
+            <>
+              <h2 className="display m-0 text-[44px] leading-[42px] lg:text-[60px] lg:leading-[58px]">
+                {players.length < 2
+                  ? t.challenge.alone
+                  : t.challenge.inviteSomeone}
+              </h2>
+              <p className="m-0">
+                {players.length < 2
+                  ? t.challenge.aloneText
+                  : t.challenge.moreText}
+              </p>
+              <InviteLink invite={invite} />
+            </>
+          )}
+        </div>
+      </div>
+    </Page>
+  )
+}
+
+function Leave({ challenge }: { challenge: Challenge }) {
+  const { t, errorText } = useLanguage()
+  const me = useMe()
+  const navigate = useNavigate()
+  const [isOpen, setIsOpen] = useState(false)
+  const leave = useMutation({
+    mutationFn: () =>
+      api(`/challenges/${challenge.id}/participants/${me?.id}`, 'DELETE'),
+    onSuccess: async () => {
+      await navigate({ to: '/defis' })
+      refresh('challenges')
+      refresh('riot')
+      toast(t.challenge.left)
+    },
+    onError: (error) => toast(errorText(error), 'error'),
+  })
+  if (challenge.isOwner) {
+    return null
+  }
+  return (
+    <Page className="pt-0 pb-8 lg:pt-0 lg:pb-10">
+      <Button
+        className="-ml-4 self-start text-muted"
+        onClick={() => setIsOpen(true)}
+        pending={leave.isPending && t.sending}
+        size="sm"
+        variant="ghost"
+      >
+        <LogOut aria-hidden />
+        {t.challenge.leave}
+      </Button>
+      <Confirm
+        cancel={t.cancel}
+        confirm={t.challenge.leave}
+        danger
+        onClose={() => setIsOpen(false)}
+        onConfirm={() => leave.mutate()}
+        open={isOpen}
+        text={t.challenge.leaveText}
+        title={t.challenge.leaveAsk}
+      />
+    </Page>
+  )
+}

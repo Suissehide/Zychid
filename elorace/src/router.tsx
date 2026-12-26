@@ -1,0 +1,201 @@
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Link,
+  redirect,
+} from '@tanstack/react-router'
+import { Button } from '@zychid/ui/button'
+import { AccountPage } from '@zychid/ui/site/account'
+import {
+  queries as common,
+  queryClient,
+  type RiotAccount,
+} from '@zychid/ui/site/api'
+import { LinkPage } from '@zychid/ui/site/link'
+import { LoginPage } from '@zychid/ui/site/login'
+import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
+import { loginSearch, text, withReturn } from '@zychid/ui/site/search'
+
+import { useLanguage } from './i18n'
+import { ChallengePage, type ChallengeTab } from './pages/challenge'
+import { ChallengesPage, type ListTab } from './pages/challenges'
+import { CreatePage } from './pages/create'
+import { CreatedPage } from './pages/created'
+import { EditPage } from './pages/edit'
+import { HomePage } from './pages/home'
+import { InvitePage } from './pages/invite'
+import { ManagePage } from './pages/manage'
+import { PrivacyPage, TermsPage } from './pages/texts'
+import { Shell } from './shell'
+
+const oneOf = <T extends string>(values: readonly T[], value: unknown) =>
+  values.find((one) => one === value)
+
+const root = createRootRoute({
+  component: Shell,
+  // Tout écran connaît déjà le joueur : rien ne clignote au chargement.
+  loader: () => queryClient.ensureQueryData(common.me).catch(() => null),
+})
+const members = createRoute({
+  getParentRoute: () => root,
+  id: 'membres',
+  beforeLoad: async ({ location }) => {
+    if (!(await queryClient.ensureQueryData(common.me))) {
+      throw redirect({ to: '/connexion', search: { retour: location.href } })
+    }
+  },
+})
+
+const home = createRoute({
+  getParentRoute: () => root,
+  path: '/',
+  component: HomePage,
+})
+const login = createRoute({
+  getParentRoute: () => root,
+  path: '/connexion',
+  validateSearch: loginSearch,
+  component: function Login() {
+    return <LoginPage {...login.useSearch()} />
+  },
+})
+const terms = createRoute({
+  getParentRoute: () => root,
+  path: '/cgu',
+  component: TermsPage,
+})
+const privacy = createRoute({
+  getParentRoute: () => root,
+  path: '/confidentialite',
+  component: PrivacyPage,
+})
+const invite = createRoute({
+  getParentRoute: () => root,
+  path: '/i/$code',
+  component: function OneInvite() {
+    return <InvitePage code={invite.useParams().code} />
+  },
+})
+const challenge = createRoute({
+  getParentRoute: () => root,
+  path: '/defis/$challengeId',
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { onglet?: ChallengeTab; joueur?: string } => ({
+    onglet: oneOf(['stats', 'duel'], search.onglet),
+    joueur: text(search.joueur),
+  }),
+  component: function OneChallenge() {
+    const { challengeId } = challenge.useParams()
+    return (
+      <ChallengePage
+        key={challengeId}
+        {...challenge.useSearch()}
+        id={challengeId}
+      />
+    )
+  },
+})
+const challenges = createRoute({
+  getParentRoute: () => members,
+  path: '/defis',
+  validateSearch: (search: Record<string, unknown>): { onglet?: ListTab } => ({
+    onglet: oneOf(['a-venir', 'termines', 'favoris'], search.onglet),
+  }),
+  component: function List() {
+    return <ChallengesPage {...challenges.useSearch()} />
+  },
+})
+const create = createRoute({
+  getParentRoute: () => members,
+  path: '/creer',
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { reprendre?: string } => ({ reprendre: text(search.reprendre) }),
+  component: function Create() {
+    const { reprendre } = create.useSearch()
+    return <CreatePage key={reprendre} reprendre={reprendre} />
+  },
+})
+const created = createRoute({
+  getParentRoute: () => members,
+  path: '/defis/$challengeId/lien',
+  component: function Created() {
+    return <CreatedPage id={created.useParams().challengeId} />
+  },
+})
+const manage = createRoute({
+  getParentRoute: () => members,
+  path: '/defis/$challengeId/gerer',
+  component: function Manage() {
+    return <ManagePage id={manage.useParams().challengeId} />
+  },
+})
+const edit = createRoute({
+  getParentRoute: () => members,
+  path: '/defis/$challengeId/modifier',
+  component: function Edit() {
+    return <EditPage id={edit.useParams().challengeId} />
+  },
+})
+
+/** Le défi qui retient un compte ; un run se voit sur Nuzlol. */
+function EngagedChallenge({ account }: { account: RiotAccount }) {
+  const { t } = useLanguage()
+  const [first] = account.activeRuns.length > 0 ? [] : account.activeChallenges
+  return (
+    first && (
+      <Button asChild>
+        <Link params={{ challengeId: first.id }} to="/defis/$challengeId">
+          {t.home.see}
+        </Link>
+      </Button>
+    )
+  )
+}
+const account = createRoute({
+  getParentRoute: () => members,
+  path: '/compte',
+  component: () => (
+    <AccountPage link={(one) => <EngagedChallenge account={one} />} />
+  ),
+})
+const link = createRoute({
+  getParentRoute: () => members,
+  path: '/lier',
+  validateSearch: withReturn,
+  component: function LinkAccount() {
+    return <LinkPage {...link.useSearch()} />
+  },
+})
+
+export const router = createRouter({
+  routeTree: root.addChildren([
+    home,
+    login,
+    terms,
+    privacy,
+    invite,
+    challenge,
+    members.addChildren([
+      challenges,
+      create,
+      created,
+      manage,
+      edit,
+      account,
+      link,
+    ]),
+  ]),
+  defaultNotFoundComponent: Missing,
+  defaultErrorComponent: ({ error }) => <Problem error={error} />,
+  defaultPendingComponent: Loading,
+  scrollRestoration: true,
+})
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}
