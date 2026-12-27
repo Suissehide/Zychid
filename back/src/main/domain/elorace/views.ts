@@ -1,4 +1,4 @@
-import type { Prisma } from '../../../generated/client'
+import type { Challenge, Prisma } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { nextReadAt } from '../riot/cooldown'
 import type { Live } from './live'
@@ -29,6 +29,7 @@ export const challengeInclude = (viewerId = '') =>
       orderBy: { order: 'asc' },
     },
     favourites: { where: { userId: viewerId } },
+    discord: { select: { name: true, failedAt: true } },
   }) satisfies Prisma.ChallengeInclude
 
 type FullChallenge = Prisma.ChallengeGetPayload<{
@@ -36,7 +37,7 @@ type FullChallenge = Prisma.ChallengeGetPayload<{
 }>
 
 /** L'élément le plus fréquent, et combien de fois il revient. */
-const mostOf = <T>(items: T[]) => {
+export const mostOf = <T>(items: T[]) => {
   const count = new Map<T, number>()
   for (const item of items) {
     count.set(item, (count.get(item) ?? 0) + 1)
@@ -63,7 +64,7 @@ const mainUnit = (games: TftPlayed[]) => {
     : null
 }
 
-const rulesOf = (challenge: FullChallenge) => ({
+export const rulesOf = (challenge: Challenge) => ({
   game: challenge.game,
   startsAt: challenge.startsAt.getTime(),
   endsAt: challenge.endsAt.getTime(),
@@ -245,6 +246,13 @@ export async function toChallengePage(
             code: challenge.inviteCode,
             expiresAt: challenge.inviteExpiresAt.toISOString(),
           }
+        : null,
+    /** Le nom du salon Discord qui reçoit les messages, pour les inscrits. */
+    discord:
+      (head.isIn || head.isOwner) &&
+      challenge.discord &&
+      !challenge.discord.failedAt
+        ? challenge.discord.name
         : null,
     ...(await rankedOf(prisma, challenge, live)),
   }

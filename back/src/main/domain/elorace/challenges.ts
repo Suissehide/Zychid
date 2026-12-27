@@ -2,6 +2,7 @@ import type { Game, Prisma } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { Refusal } from '../errors'
 import { newInvite } from '../groups/groups'
+import { recordAnswer } from './news'
 import type { RankBy } from './ranking'
 import type { RiotClients } from './sources'
 import { readFirstRank } from './sync'
@@ -159,6 +160,10 @@ export async function joinChallenge(
     await settleTeams(tx, found)
     const team = await checkTeam(tx, challenge, userId, teamId)
     await enter(tx, found, userId, accounts, team)
+    // Même arrivé par le lien, il répond à celui qui l'a invité par son pseudo.
+    for (const { senderId } of challenge.invitations) {
+      await recordAnswer(tx, found, userId, senderId, 'accepted')
+    }
     return { id: found, game, isNew: true }
   })
   if (isNew) {

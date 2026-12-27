@@ -2,6 +2,7 @@ import type { InvitationStatus, InvitesFrom } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { Refusal } from '../errors'
 import { MAX_PLAYERS } from './challenges'
+import { recordAnswer } from './news'
 import { player } from './views'
 
 const SHOWN = 8
@@ -246,13 +247,22 @@ export async function answerInvitation(
   from: InvitationStatus,
   to: InvitationStatus,
 ) {
-  const { count } = await prisma.invitation.updateMany({
-    where: { challengeId, userId, status: { in: [from, to] } },
-    data: { status: to },
+  await prisma.$transaction(async (tx) => {
+    const [invitation] = await tx.invitation.updateManyAndReturn({
+      where: { challengeId, userId, status: { in: [from, to] } },
+      data: { status: to },
+    })
+    if (!invitation) {
+      throw new Refusal(410, 'invitation')
+    }
+    await recordAnswer(
+      tx,
+      challengeId,
+      userId,
+      invitation.senderId,
+      to === 'declined' ? 'declined' : null,
+    )
   })
-  if (count === 0) {
-    throw new Refusal(410, 'invitation')
-  }
 }
 
 /** Bloque celui qui a envoyé cette invitation. */

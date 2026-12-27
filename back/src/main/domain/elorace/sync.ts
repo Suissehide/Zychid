@@ -4,6 +4,7 @@ import type { Game, Prisma, RiotAccount } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { withFreshPuuid } from '../riot/accounts'
 import { isReadable } from '../riot/cooldown'
+import { dropOldNews, recordNews } from './news'
 import { loadRacers } from './racers'
 import type { Rank } from './ranking'
 import { type RiotClients, readGameRank, SOURCES } from './sources'
@@ -209,6 +210,7 @@ export async function syncChallenge(
     where: { id },
     data: { triedAt: now, readFailed, ...(readFailed ? {} : { readAt: now }) },
   })
+  await recordNews(prisma, id, readFailed)
   // Après un jour d'essais, on ferme avec ce qu'on a.
   const late = now.getTime() - challenge.endsAt.getTime()
   if (late >= 0 && (!readFailed || late > DAY_MS)) {
@@ -252,4 +254,5 @@ export async function syncOpenChallenges(
   for (const { id } of challenges) {
     await syncChallenge(prisma, clients, id, onError, done)
   }
+  await dropOldNews(prisma)
 }

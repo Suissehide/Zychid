@@ -29,6 +29,10 @@ const build = (env = {}, options = {}) => {
     prisma,
     oauth: {},
     sendMail,
+    discord: {
+      check: () => Promise.resolve(false),
+      send: () => Promise.resolve(false),
+    },
     champions: unused,
     tft: unused,
     ...options,

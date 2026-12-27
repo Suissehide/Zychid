@@ -28,11 +28,11 @@ enum InvitesFrom {
 }
 
 model User {
-  id              String        @id @default(uuid())
+  id              String           @id @default(uuid())
   displayName     String
   avatarUrl       String?
-  locale          Locale        @default(fr)
-  createdAt       DateTime      @default(now())
+  locale          Locale           @default(fr)
+  createdAt       DateTime         @default(now())
   identities      Identity[]
   sessions        Session[]
   accounts        RiotAccount[]
@@ -45,11 +45,21 @@ model User {
   departures      Departure[]
   favourites      Favourite[]
   twitch          TwitchChannel?
-  invitesFrom     InvitesFrom   @default(everyone)
-  invitations     Invitation[]  @relation("received")
-  sentInvitations Invitation[]  @relation("sent")
-  blocks          Block[]       @relation("blocks")
-  blockedBy       Block[]       @relation("blocked")
+  invitesFrom     InvitesFrom      @default(everyone)
+  invitations     Invitation[]     @relation("received")
+  sentInvitations Invitation[]     @relation("sent")
+  blocks          Block[]          @relation("blocks")
+  blockedBy       Block[]          @relation("blocked")
+  /// Accepte d'être cité avec @ dans un salon Discord, si l'organisateur l'a activé.
+  discordMentions Boolean          @default(true)
+  /// Montrer ce qui a bougé en haut de l'accueil.
+  showNews        Boolean          @default(true)
+  /// Dernier passage sur l'accueil, puis celui de la visite d'avant.
+  homeSeenAt      DateTime?
+  newsFrom        DateTime?
+  news            News[]           @relation("news")
+  newsAbout       News[]           @relation("about")
+  discordChannels DiscordChannel[]
 }
 
 /// Chaîne prouvée par une connexion à Twitch. Aucun jeton n'est gardé : un live est public.
@@ -166,28 +176,29 @@ enum CaptureOn {
 }
 
 model Run {
-  id         String       @id @default(uuid())
+  id         String          @id @default(uuid())
   name       String
   userId     String
-  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   groupId    String?
-  group      Group?       @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  group      Group?          @relation(fields: [groupId], references: [id], onDelete: SetNull)
   isPublic   Boolean
   queues     Int[]
   captureOn  CaptureOn
   /// Version des règles : un changement ne touche jamais un run en cours.
-  rules      Int          @default(2)
+  rules      Int             @default(2)
   starters   Int[]
   /// RunState du moteur.
   state      Json
-  startedAt  DateTime     @default(now())
+  startedAt  DateTime        @default(now())
   endedAt    DateTime?
   /// Dernière lecture réussie chez Riot, puis dernier essai.
   readAt     DateTime?
   triedAt    DateTime?
-  readFailed Boolean      @default(false)
+  readFailed Boolean         @default(false)
   accounts   RunAccount[]
   games      RunGame[]
+  discord    DiscordChannel?
 
   @@index([userId])
   @@index([groupId])
@@ -302,22 +313,22 @@ enum RankBy {
 }
 
 model Challenge {
-  id              String        @id @default(uuid())
+  id              String          @id @default(uuid())
   name            String
-  game            Game          @default(lol)
+  game            Game            @default(lol)
   startsAt        DateTime
   endsAt          DateTime
   maxGames        Int
   rankBy          RankBy
   isPublic        Boolean
-  inviteCode      String        @unique
+  inviteCode      String          @unique
   inviteExpiresAt DateTime
   ownerId         String
-  owner           User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner           User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   /// Dernière lecture réussie chez Riot, puis dernier essai.
   readAt          DateTime?
   triedAt         DateTime?
-  readFailed      Boolean       @default(false)
+  readFailed      Boolean         @default(false)
   /// Dernière lecture faite après la fin : plus rien ne bouge.
   closedAt        DateTime?
   /// Joueurs au plus par équipe ; vide en solo.
@@ -326,9 +337,95 @@ model Challenge {
   participants    Participant[]
   favourites      Favourite[]
   invitations     Invitation[]
+  /// Place de chaque joueur ou équipe à la dernière lecture ; vide avant la première.
+  standing        Json?
+  /// Joueurs ou équipes qui ont mené seuls, le meneur actuel en dernier.
+  leaders         String[]
+  news            News[]
+  discord         DiscordChannel?
 
   @@index([ownerId])
   @@index([closedAt])
+}
+
+enum NewsKind {
+  passed
+  lead
+  accepted
+  declined
+}
+
+/// Ce qui a bougé pendant l'absence d'un joueur, montré sur l'accueil et gardé un mois.
+model News {
+  id          String    @id @default(uuid())
+  userId      String
+  challengeId String
+  kind        NewsKind
+  /// Le joueur ou l'équipe dont on parle.
+  aboutId     String?
+  teamId      String?
+  /// Ma place, pour un dépassement.
+  place       Int?
+  /// LP à rattraper, quand la 1re place change.
+  gap         Int?
+  /// Il avait déjà mené.
+  isBack      Boolean   @default(false)
+  at          DateTime  @default(now())
+  user        User      @relation("news", fields: [userId], references: [id], onDelete: Cascade)
+  about       User?     @relation("about", fields: [aboutId], references: [id], onDelete: Cascade)
+  team        Team?     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@index([userId, at])
+  @@index([challengeId])
+  @@index([aboutId])
+  @@index([teamId])
+  @@index([at])
+}
+
+enum DiscordEvent {
+  start
+  lastDay
+  leader
+  result
+  death
+  over
+  capture
+}
+
+/// Salon Discord relié à un défi ou à un run.
+model DiscordChannel {
+  id              String         @id @default(uuid())
+  challengeId     String?        @unique
+  runId           String?        @unique
+  /// Secret, « identifiant/jeton » : qui l'a peut écrire dans le salon. Ne sort jamais de l'API.
+  webhook         String
+  /// Donné par celui qui relie : Discord ne le dit pas.
+  name            String
+  /// Site d'où il a été relié, pour les liens des messages.
+  origin          String
+  timeZone        String
+  linkedById      String
+  linkedAt        DateTime       @default(now())
+  /// Discord a refusé un message : on n'envoie plus rien.
+  failedAt        DateTime?
+  events          DiscordEvent[]
+  /// Rien entre minuit et 9 h.
+  isQuiet         Boolean        @default(true)
+  mentions        Boolean        @default(false)
+  /// Messages datés déjà envoyés.
+  sent            String[]
+  /// Dernier meneur annoncé ; vide tant qu'on ne sait pas qui menait.
+  announcedLeader String?
+  leaderAt        DateTime?
+  /// Dernière partie et champions capturés déjà pris en compte.
+  lastGame        Int            @default(0)
+  captured        Int[]
+  challenge       Challenge?     @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  run             Run?           @relation(fields: [runId], references: [id], onDelete: Cascade)
+  linkedBy        User           @relation(fields: [linkedById], references: [id], onDelete: Cascade)
+
+  @@index([linkedById])
 }
 
 enum InvitationStatus {
@@ -387,6 +484,7 @@ model Team {
   order        Int
   participants Participant[]
   departures   Departure[]
+  news         News[]
 
   @@index([challengeId])
 }

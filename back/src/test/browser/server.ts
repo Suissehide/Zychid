@@ -4,10 +4,12 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { loadConfig } from '../../main/application/config'
+import { announceAll } from '../../main/domain/discord/tick'
 import { createLive } from '../../main/domain/elorace/live'
 import { syncChallenge } from '../../main/domain/elorace/sync'
 import { stateOf, syncRun } from '../../main/domain/nuzlol/runs'
 import { openSession } from '../../main/domain/sessions'
+import type { DiscordMessage } from '../../main/infra/discord/client'
 import type {
   OAuthClient,
   ProviderName,
@@ -57,6 +59,21 @@ const live = createLive(prisma, {
 
 /** Le dernier e-mail reçu à chaque adresse. */
 const mails = new Map<string, string>()
+
+/** Les salons Discord : ce qu'ils ont reçu, et ceux dont le webhook a été supprimé. */
+const salons = new Map<string, DiscordMessage[]>()
+const deleted = new Set<string>()
+const discord = {
+  check: (webhook: string) => Promise.resolve(!deleted.has(webhook)),
+  send: (webhook: string, message: DiscordMessage) => {
+    if (deleted.has(webhook)) {
+      return Promise.resolve(false)
+    }
+    salons.set(webhook, [...(salons.get(webhook) ?? []), message])
+    return Promise.resolve(true)
+  },
+}
+const champions = () => Promise.resolve(CHAMPIONS)
 
 const quote = (value: string) =>
   value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
@@ -285,6 +302,49 @@ const testRoutes: FastifyPluginAsyncZod = (app) => {
     },
   )
 
+  /** Ce qu'un salon a reçu ; il peut aussi être supprimé chez Discord. */
+  app.post(
+    '/discord',
+    {
+      schema: {
+        body: z.object({
+          webhook: z.string(),
+          isDeleted: z.boolean().optional(),
+        }),
+      },
+    },
+    ({ body: { webhook, isDeleted } }) => {
+      if (isDeleted) {
+        deleted.add(webhook)
+      }
+      return { messages: salons.get(webhook) ?? [] }
+    },
+  )
+
+  /** L'envoi que le serveur fait chaque minute, à l'heure voulue. */
+  app.post(
+    '/announce',
+    { schema: { body: z.object({ at: z.iso.datetime() }) } },
+    async ({ body }) => {
+      await announceAll(prisma, discord, champions, warn, new Date(body.at))
+      return {}
+    },
+  )
+
+  /** Le joueur n'est pas revenu depuis longtemps. */
+  app.post(
+    '/absence',
+    { schema: { body: z.object({ userId: z.uuid(), hours: z.number() }) } },
+    async ({ body: { userId, hours } }) => {
+      const at = new Date(Date.now() - hours * 3_600_000)
+      await prisma.user.update({
+        where: { id: userId },
+        data: { homeSeenAt: at },
+      })
+      return {}
+    },
+  )
+
   app.post('/challenges/:id/read', byId, async ({ params }) => {
     const { id } = params
     await syncChallenge(prisma, riot.elorace, id, warn)
@@ -324,7 +384,8 @@ const app = await buildServer(
       mails.set(to, text)
       return Promise.resolve()
     },
-    champions: () => Promise.resolve(CHAMPIONS),
+    discord,
+    champions,
     tft: () => Promise.resolve(TFT_SET),
     riot: riot.nuzlol,
     riotElorace: riot.elorace,

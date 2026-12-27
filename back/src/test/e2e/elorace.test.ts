@@ -40,6 +40,10 @@ const twitch = {
   streams: jest.fn(),
 }
 const live = createLive(prisma, twitch)
+const discord = {
+  check: () => Promise.resolve(false),
+  send: () => Promise.resolve(false),
+}
 let app: Awaited<ReturnType<typeof buildServer>>
 
 const player = async (displayName: string) => {
@@ -190,6 +194,7 @@ beforeAll(async () => {
     oauth: {},
     riotElorace: clients,
     live,
+    discord,
     champions: () => Promise.reject(new Error('inutile ici')),
     tft: () => Promise.reject(new Error('inutile ici')),
   })

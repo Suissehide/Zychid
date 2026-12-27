@@ -13,14 +13,17 @@ import type { Config } from '../../application/config'
 import type { Live } from '../../domain/elorace/live'
 import type { RiotClients } from '../../domain/elorace/sources'
 import { Refusal } from '../../domain/errors'
+import type { DiscordClient } from '../../infra/discord/client'
 import type { SendMail } from '../../infra/mail/mailer'
 import type { OAuthClients } from '../../infra/oauth/providers'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { authRoutes } from './auth.routes'
 import { challengeRoutes, publicChallengeRoutes } from './challenge.routes'
+import { discordRoutes } from './discord.routes'
 import { groupRoutes } from './group.routes'
 import { invitationRoutes } from './invitation.routes'
 import { meRoutes } from './me.routes'
+import { newsRoutes } from './news.routes'
 import { passwordRoutes } from './password.routes'
 import { publicRoutes } from './public.routes'
 import { riotRoutes } from './riot.routes'
@@ -34,6 +37,7 @@ export interface Deps {
   oauth: OAuthClients
   /** Absent sans serveur d'envoi : pas de « mot de passe oublié ». */
   sendMail?: SendMail
+  discord: DiscordClient
   champions: Champions
   tft: TftSets
   /** Absents sans clé d'API. */
@@ -120,6 +124,8 @@ export async function buildServer(
         await signedIn.register(challengeRoutes(deps))
         await signedIn.register(invitationRoutes(deps))
         await signedIn.register(twitchRoutes(deps))
+        await signedIn.register(newsRoutes(deps))
+        await signedIn.register(discordRoutes(deps))
       })
     },
     { prefix: '/api' },

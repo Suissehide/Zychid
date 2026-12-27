@@ -3,9 +3,12 @@ import { createRiotClient } from '@zychid/riot/client'
 import { createTftSet } from '@zychid/riot/tft'
 
 import { loadConfig } from './application/config'
+import { announceAll } from './domain/discord/tick'
 import { createLive } from './domain/elorace/live'
 import { syncOpenChallenges } from './domain/elorace/sync'
 import { syncActiveRuns } from './domain/nuzlol/runs'
+import { createDiscord } from './infra/discord/client'
+import { createDemoDiscord } from './infra/discord/demo'
 import { createMailer } from './infra/mail/mailer'
 import { createOAuthClients } from './infra/oauth/providers'
 import { createPrisma } from './infra/orm/prisma'
@@ -30,13 +33,17 @@ const createClient = () => {
 }
 const twitch = createClient()
 const live = twitch && createLive(prisma, twitch)
+const realDiscord = createDiscord()
+const discord = config.devLogin ? createDemoDiscord(realDiscord) : realDiscord
+const champions = createChampions()
 const app = await buildServer(
   {
     config,
     prisma,
     oauth: createOAuthClients(config.providers),
     sendMail: config.mail && createMailer(config.mail),
-    champions: createChampions(),
+    discord,
+    champions,
     tft: createTftSet(),
     riot,
     riotElorace,
@@ -67,10 +74,25 @@ const LIVE_EVERY_MS = 60 * 1000
 const readLive = () => live?.read().catch((error) => app.log.warn(error))
 const liveTimer = setInterval(readLive, LIVE_EVERY_MS)
 
+const ANNOUNCE_EVERY_MS = 60 * 1000
+let isAnnouncing = false
+const announce = async () => {
+  // Un envoi lent ne doit pas partir deux fois.
+  if (isAnnouncing) {
+    return
+  }
+  isAnnouncing = true
+  const warn = (error: unknown) => app.log.warn(error)
+  await announceAll(prisma, discord, champions, warn).catch(warn)
+  isAnnouncing = false
+}
+const announceTimer = setInterval(announce, ANNOUNCE_EVERY_MS)
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     clearInterval(timer)
     clearInterval(liveTimer)
+    clearInterval(announceTimer)
     await app.close()
     await prisma.$disconnect()
     process.exit(0)

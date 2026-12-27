@@ -34,6 +34,10 @@ const build = (env = {}) => {
     }),
     prisma,
     oauth: { discord: client, google: client },
+    discord: {
+      check: () => Promise.resolve(false),
+      send: () => Promise.resolve(false),
+    },
     champions: () => Promise.reject(new Error('inutile ici')),
     tft: () => Promise.reject(new Error('inutile ici')),
   })

@@ -73,6 +73,18 @@ export const pointsOf = ({ tier, division, leaguePoints }: Rank) => {
   return base + (leaguePoints ?? 0)
 }
 
+/** L'inverse, pour une moyenne d'équipe. */
+export const rankOf = (points: number): Rank => {
+  const apex = TIERS.length * 400
+  return points >= apex
+    ? { tier: 'MASTER', division: null, leaguePoints: points - apex }
+    : {
+        tier: TIERS[Math.floor(points / 400)] ?? null,
+        division: DIVISIONS[Math.floor((points % 400) / 100)] ?? null,
+        leaguePoints: points % 100,
+      }
+}
+
 /** Le rang à un moment donné : la lecture suivante si une partie a fini depuis la dernière. */
 const rankAt = (readings: Reading[], games: Played[], limit: number) => {
   const last = readings.findLast(({ at }) => at <= limit)
@@ -243,7 +255,7 @@ interface Team {
 }
 
 /** Le classement des équipes à un moment donné, depuis les courses de leurs membres. */
-function teamStandings<G extends Played>(
+export function teamStandings<G extends Played>(
   rules: Rules,
   racers: Racer<G>[],
   teams: Team[],

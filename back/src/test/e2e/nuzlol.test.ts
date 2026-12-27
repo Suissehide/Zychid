@@ -35,6 +35,10 @@ const champions = Array.from({ length: 30 }, (_, i) => ({
   fr: `C${i + 1}`,
   en: `C${i + 1}`,
 }))
+const discord = {
+  check: () => Promise.resolve(false),
+  send: () => Promise.resolve(false),
+}
 let app: Awaited<ReturnType<typeof buildServer>>
 
 const player = async (displayName: string) => {
@@ -108,6 +112,7 @@ beforeAll(async () => {
     prisma,
     oauth: {},
     riot,
+    discord,
     champions: () => Promise.resolve({ version: '1', champions }),
     tft: () => Promise.reject(new Error('inutile ici')),
   })
