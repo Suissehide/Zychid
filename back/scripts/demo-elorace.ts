@@ -505,6 +505,6 @@ export async function addChallenges(
   await news(race, 'lead', 'Nyxelle', 25, { gap: 84, isBack: true })
   await news(revenge, 'accepted', 'Nyxelle', 27)
   await news(revenge, 'declined', 'Oxalys', 30)
-  await news(duel, 'lead', 'Kaelvyr', 50, { gap: 31 })
+  await news(duel, 'passed', 'Kaelvyr', 50, { place: 1 })
   await news(revenge, 'accepted', 'Kaelvyr', 52)
 }
