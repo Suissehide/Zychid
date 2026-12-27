@@ -6,11 +6,12 @@
 
 | Souci | Conséquence | Réponse prévue |
 | --- | --- | --- |
-| La connexion Riot n'est ouverte qu'après l'approbation de l'application | Pas de bouton « Continuer avec Riot » au lancement | Discord ou Google, puis preuve du compte par l'icône de profil. Le bouton viendra ensuite. |
+| La connexion Riot n'est ouverte qu'après l'approbation de l'application | Pas de bouton « Continuer avec Riot » au lancement | Discord, Google ou e-mail, puis preuve du compte par l'icône de profil. Le bouton viendra ensuite. |
 | La preuve par icône n'a été testée que jusqu'au refus | Riot pourrait mettre du temps à montrer la nouvelle icône | Lier un premier vrai compte, puis ajuster le délai de 15 minutes |
 | La clé de développement expire chaque jour | Plus de liaison ni de lecture des parties | Clé personnelle à demander sur le portail Riot |
 | Aucun vrai remake lu pour l'instant | La règle d'exclusion repose sur la documentation de Riot | À vérifier au premier remake |
-| L'image de profil vient de Discord ou de Google | Pas de bouton « Changer l'image », présent sur la maquette | À ajouter si le besoin se confirme |
+| L'adresse e-mail n'est pas vérifiée à l'inscription | Une faute de frappe empêche de récupérer son mot de passe | Adresse affichée dans Mon compte, vérification à ajouter à l'ouverture publique |
+| L'image de profil vient de Discord ou de Google, aucune avec un e-mail | Pas de bouton « Changer l'image », présent sur la maquette | À ajouter si le besoin se confirme |
 | L'icône prouve l'accès au compte à un instant donné | Un compte prêté peut être lié | Accepté entre amis, réglé par la connexion Riot |
 | Les identifiants de joueur changent selon la clé d'API | Un compte lié sur Nuzlol doit être relu avec la clé d'Elorace | Un identifiant enregistré par produit |
 | Clé personnelle limitée à 100 requêtes par 2 minutes | Suffisant pour un groupe, pas pour un site public | File d'attente des appels, puis clé de production |
@@ -59,6 +60,7 @@
 ### À prévoir avant l'ouverture au public
 
 - Relire les CGU et la confidentialité, y ajouter une adresse de contact.
+- Compléter les mentions légales : éditeur du site et hébergeur.
 - Mention de non-affiliation à Riot.
 - Domaine définitif : le changer après l'approbation demanderait une nouvelle vérification.
 - Sauvegardes de la base et alerte quand la lecture des parties s'arrête.

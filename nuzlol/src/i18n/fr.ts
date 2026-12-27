@@ -106,7 +106,7 @@ export const fr = {
   landing: {
     title: ['Perds,', 'il meurt'],
     text: 'Le Nuzlocke, mais sur LoL. Cinq champions au pif, tes vraies ranked, zéro seconde chance.',
-    providers: 'Connexion avec Discord ou Google',
+    providers: 'Connexion avec Discord, Google ou ton e-mail',
     traceTitle: 'Chaque partie compte',
     traceText:
       'Tu gagnes, tu peux choper un champion que tu as tué. Tu perds, celui que tu jouais est mort.',

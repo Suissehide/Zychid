@@ -38,6 +38,8 @@ export const queryClient = new QueryClient({
 })
 
 export type Provider = 'discord' | 'google'
+/** Les façons de se connecter : un fournisseur, ou e-mail et mot de passe. */
+export type SignIn = Provider | 'email'
 /**
  * Langues proposées, chacune dans sa propre langue. Pour en ajouter une : la mettre ici
  * et dans l'enum Locale de back/prisma/schema.prisma, puis `npm run check` liste
@@ -53,7 +55,9 @@ export interface Me {
   displayName: string
   avatarUrl: string | null
   locale: Locale
-  providers: Provider[]
+  providers: SignIn[]
+  /** Adresse de la connexion par e-mail. */
+  email: string | null
 }
 export interface Player {
   id: string
@@ -107,6 +111,8 @@ export const queries = {
   providers: read<{
     providers: Provider[]
     inviteRequired: boolean
+    /** Le site peut envoyer un lien « mot de passe oublié ». */
+    passwordReset: boolean
     devLogin: boolean
   }>('/auth/providers', Number.POSITIVE_INFINITY),
   champions: read<{

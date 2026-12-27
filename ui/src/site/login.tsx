@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Navigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Versus } from '../champion'
 import { Banner } from '../feedback'
 import { TextField } from '../field'
+import { BrandTile } from '../logos'
 import { type Provider, queries, useMe } from './api'
 import { HEROES, useChampions } from './champions'
+import { EmailForm } from './email-form'
 import { useLanguage } from './language'
 import { useTitle } from './title'
 
@@ -44,6 +46,8 @@ export function LoginPage({
   const { art } = useChampions()
   const { data } = useQuery(queries.providers)
   const [invite, setInvite] = useState(invitation)
+  const [isRefused, setIsRefused] = useState(erreur === 'invitation')
+  const inviteField = useRef<HTMLInputElement>(null)
   useTitle(t.nav.signIn)
   if (me && !erreur) {
     return <Navigate href={retour ?? '/'} replace to="." />
@@ -77,15 +81,10 @@ export function LoginPage({
             })}
             key={provider}
           >
-            <span aria-hidden className={letter}>
-              {PROVIDERS[provider][0]}
-            </span>
+            <BrandTile brand={provider} />
             {t.login.with(PROVIDERS[provider])}
           </a>
         ))}
-        {data?.providers.length === 0 && (
-          <Banner title={t.login.none}>{t.login.noneText}</Banner>
-        )}
         {data?.devLogin && (
           <a className={button} href="/api/auth/dev">
             <span aria-hidden className={letter}>
@@ -98,12 +97,28 @@ export function LoginPage({
           <TextField
             autoComplete="off"
             autoFocus={erreur === 'invitation'}
-            error={erreur === 'invitation' && t.login.codeError}
+            error={isRefused && t.login.codeError}
             hint={t.login.codeHint}
             label={t.login.code}
-            onChange={(event) => setInvite(event.target.value)}
+            onChange={(event) => {
+              setInvite(event.target.value)
+              setIsRefused(false)
+            }}
             placeholder="ABCD-1234"
+            ref={inviteField}
             value={invite}
+          />
+        )}
+        {data && (
+          <EmailForm
+            canReset={data.passwordReset}
+            invite={invite.trim()}
+            onInviteRefused={() => {
+              setIsRefused(true)
+              inviteField.current?.focus()
+            }}
+            retour={retour}
+            startsNew={Boolean(invitation)}
           />
         )}
       </div>

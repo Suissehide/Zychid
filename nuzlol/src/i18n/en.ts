@@ -108,7 +108,7 @@ export const en: Dictionary = {
   landing: {
     title: ['Lose,', 'they die'],
     text: 'The Nuzlocke, but on LoL. Five random champions, your real ranked games, zero second chances.',
-    providers: 'Sign in with Discord or Google',
+    providers: 'Sign in with Discord, Google or your email',
     traceTitle: 'Every game counts',
     traceText:
       'Win and you might grab a champion you killed. Lose and the one you played is dead.',
