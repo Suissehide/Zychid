@@ -1,16 +1,16 @@
 # Zychid : socle commun et Nuzlol
 
-Statut : validé par Léo le 24 décembre 2026. Elorace est cadré en fin de document et aura sa propre conception.
+Statut : validé le 24 décembre 2026, mis à jour le 27. Les deux sites sont construits, pas encore en ligne. Elorace est décrit en fin de document.
 
 ## But
 
 Jouer à LoL avec les règles d'un Nuzlocke, entre amis d'abord, puis en public. Un socle commun (comptes, liaison Riot, accès à l'API Riot) sert Nuzlol, puis Elorace, puis d'éventuels autres sites.
 
-Hors périmètre de cette étape : Soul Link, mono-rôle, hardcore, TFT, Valorant, argent, mobile natif.
+Hors périmètre : Soul Link, mono-rôle, hardcore, Valorant, argent, mobile natif.
 
 À éviter : un run dont le résultat dépend d'une saisie du joueur. Tout vient des parties lues chez Riot.
 
-## Décisions de Léo
+## Décisions
 
 - Amis d'abord, ouverture publique préparée. Ordre : socle, Nuzlol, Elorace.
 - Adresses : `nuzlol.qwetle.fr` et `elorace.qwetle.fr`, le domaine pourra changer.
@@ -44,7 +44,7 @@ Conséquence : tant que Riot n'a pas approuvé, le site reste réservé aux amis
 | `back/` | API Fastify, Prisma, PostgreSQL, en couches comme `back/` d'Etepea |
 | `riot/` | Client de l'API Riot : clé par produit, limites de débit, types, régions |
 | `nuzlol/` | React et Vite |
-| `elorace/` | React et Vite, étape suivante |
+| `elorace/` | React et Vite |
 | `ui/` | Composants et jetons communs, un seul design pour tous les sites |
 | `deploy/` | Docker Compose et Dokploy |
 
@@ -103,10 +103,10 @@ Un groupe réunit plusieurs runs par lien d'invitation. Ordre : nombre de victoi
 
 ## Écrans de Nuzlol
 
-Accueil et règles, connexion, comptes Riot, mes runs, création d'un run, page d'un run (équipe avec jauges, stats, stockage, cimetière, historique des parties), roulette, groupe et classement, mentions légales.
+Accueil et règles, connexion, comptes Riot, mes runs, création d'un run, page d'un run (équipe avec jauges, stats, stockage, cimetière, historique des parties), roulette, groupes et classement, CGU, confidentialité, mentions légales.
 
 ```
-Run « Noël »            12 victoires   2 captures   4 vivants
+Run « Objectif cent »   12 victoires   2 captures   4 vivants
 [Ahri  loyauté 10  énergie 2/5] [Garen  loyauté 4] [Lux  verrouillée, 2 parties]
 Cimetière : Jinx (partie 7), Thresh (partie 9), Teemo (parti, partie 12)
 Partie 14  Victoire avec Ahri, sans capture
@@ -120,6 +120,8 @@ Partie 14  Victoire avec Ahri, sans capture
 
 ## Étapes
 
+Les étapes 1 à 4 sont faites, ainsi qu'Elorace.
+
 1. Socle : dépôt, back, base, connexion Discord et Google, invitation.
 2. `riot/` et liaison du compte par icône.
 3. Moteur de règles, puis lecture des parties.
@@ -127,9 +129,9 @@ Partie 14  Victoire avec Ahri, sans capture
 5. Déploiement sur `nuzlol.qwetle.fr` pour les amis.
 6. Demande de production et RSO, puis ouverture publique.
 
-À fournir par Léo : une clé personnelle Riot pour Nuzlol, une application Discord et un client Google. L'étape 1 peut commencer sans.
+À fournir : une clé personnelle Riot pour Nuzlol, une application Discord et un client Google. L'étape 1 peut commencer sans.
 
-## Elorace, cadrage
+## Elorace
 
 **Repris** : nom, dates, nombre maximal de parties, lien public, favoris, historique de rang.
 
@@ -139,13 +141,23 @@ Partie 14  Victoire avec Ahri, sans capture
 - Invitation et compte lié. Chaque compte engagé a sa propre ligne, son rang et ses stats. Le pseudo du joueur relie ses lignes, le Riot ID les distingue.
 - Rang de départ enregistré à l'inscription, nécessaire au classement par progression.
 - Relevé du rang après chaque partie, au lieu d'une fois par jour.
-- Parties comptées à partir du début du défi, avec arrêt au nombre maximal, compté séparément pour chaque compte (à confirmer par Léo). Un joueur qui rejoint en route compte à partir de son inscription.
+- Parties comptées à partir du début du défi, avec arrêt au nombre maximal, compté séparément pour chaque compte (à confirmer). Un joueur qui rejoint en route compte à partir de son inscription.
 - Règle d'égalité : le meilleur taux de victoire, puis la même place.
 - Classement figé à la fin, plus haut rang atteint, séries et champions les plus joués.
 - Fuseau horaire affiché pour les dates.
 - Stats du groupe et face-à-face entre deux joueurs.
 - Retirer un joueur change le lien d'invitation. Si l'organisateur supprime son compte, le défi passe à un autre joueur.
 
-**Plus tard** : équipes, Twitch, TFT, puis Valorant. Pas d'argent.
+**TFT** : le jeu se choisit à la création et ne change plus après le début. Même classement par rang final ou par progression. À égalité, la meilleure place moyenne passe devant.
+
+**Équipes** : de 2 à 8 par défi, 50 joueurs au plus en tout.
+- Chacun choisit son équipe en rejoignant, avec un seul compte Riot. L'organisateur peut déplacer les joueurs ou équilibrer jusqu'au début.
+- Progression : les LP de tous les joueurs s'additionnent.
+- Rang final : moyenne des rangs. Un joueur y entre après 5 parties du défi.
+- À égalité : taux de victoire de l'équipe sur LoL, place moyenne sur TFT.
+
+**Twitch** : un joueur relie sa chaîne depuis son compte. Ses lives sur le jeu du défi s'affichent pendant le défi, relus chaque minute. Twitch ne sert pas à se connecter, et aucun accès au compte n'est gardé.
+
+**Plus tard** : Valorant. Pas d'argent.
 
 Les soucis connus et les idées pour la suite sont dans `docs/soucis-et-ameliorations.md`.

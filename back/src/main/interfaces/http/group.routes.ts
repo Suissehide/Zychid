@@ -61,6 +61,21 @@ export const groupRoutes =
       },
     )
 
+    /** Les runs restent à leurs joueurs, sortis du groupe. */
+    app.delete(
+      '/groups/:id',
+      { schema: { params } },
+      async (request, reply) => {
+        const { count } = await prisma.group.deleteMany({
+          where: { id: request.params.id, ownerId: request.user.id },
+        })
+        if (count === 0) {
+          throw new Refusal(403, 'groupe')
+        }
+        return reply.code(204).send()
+      },
+    )
+
     app.post(
       '/groups/:id/invite',
       { schema: { params } },

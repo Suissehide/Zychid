@@ -1,6 +1,6 @@
 # Descriptif des pages : Nuzlol et Elorace
 
-Base de travail pour les maquettes. Les règles sont celles validées le 24 décembre 2026.
+Base de travail pour les maquettes. Les règles sont celles validées le 24 décembre 2026, les pages sont décrites telles qu'elles existent au 27 décembre 2026.
 
 ## Cadre
 
@@ -8,7 +8,9 @@ Base de travail pour les maquettes. Les règles sont celles validées le 24 déc
 - Formats à maquetter : mobile 390 px et bureau 1440 px.
 - Textes en français et en anglais : prévoir des libellés qui peuvent s'allonger d'un tiers.
 - L'information ne repose jamais sur la couleur seule (victoire, défaite, mort, verrou) : ajouter une icône ou un mot.
-- Pied de page de toutes les pages : mention de non-affiliation à Riot, CGU, confidentialité, langue.
+- En-tête d'un visiteur : accueil, liens du site, « Se connecter » et un bouton d'appel. Une fois connecté, le menu du compte remplace les deux derniers.
+- Pied de page de toutes les pages : logo, lien vers l'autre site, CGU, confidentialité, mentions légales, langue, mention de non-affiliation à Riot.
+- Exemples et données de démonstration : des pseudos de joueurs inventés, jamais un vrai prénom.
 - Images de champions : portraits carrés fournis par Riot. Ne pas utiliser le logo de Riot ou de LoL dans l'identité du site.
 
 ## Ordre conseillé
@@ -36,16 +38,17 @@ Base de travail pour les maquettes. Les règles sont celles validées le 24 déc
 - **États** : compte introuvable, icône pas encore changée, délai dépassé, compte déjà lié à quelqu'un d'autre, Riot indisponible.
 
 ### C3. Mon compte
-- **Contenu** : pseudo et avatar, connexions Discord et Google, liste des comptes Riot (rang, région, retirer), langue, supprimer mon compte.
+- **Contenu** : pseudo et avatar, connexions Discord et Google, liste des comptes Riot (rang, région, retirer), langue, supprimer mon compte. Sur Elorace, chaîne Twitch à relier, à masquer ou à délier.
 - **États** : aucun compte Riot, compte Riot engagé dans un run ou un défi en cours (retrait bloqué, avec l'explication).
 
 ### C4. Rejoindre par invitation
 - **But** : comprendre à quoi on est invité, puis accepter.
-- **Contenu** : nom du groupe ou du défi, organisateur, participants, dates et règles, choix des comptes Riot, bouton « Rejoindre ».
-- **États** : non connecté, aucun compte Riot lié, déjà inscrit, invitation expirée, défi terminé.
+- **Contenu** : nom du groupe ou du défi, organisateur, participants, dates et règles, choix des comptes Riot, bouton « Rejoindre ». Pour un défi en équipes : choix de l'équipe, avec un seul compte Riot.
+- **États** : non connecté, aucun compte Riot lié, déjà inscrit, invitation expirée, défi terminé, équipe complète.
 
 ### C5. Pages simples
-- CGU, confidentialité, page introuvable, contenu privé, erreur.
+- CGU, confidentialité, mentions légales, page introuvable, contenu privé, erreur.
+- **Mentions légales** : Riot Games, éditeur, hébergeur, images. L'éditeur et l'hébergeur restent à compléter avant la mise en ligne.
 
 ---
 
@@ -53,8 +56,9 @@ Base de travail pour les maquettes. Les règles sont celles validées le 24 déc
 
 ### N1. Accueil
 - **But** : faire comprendre le principe en quelques secondes et lancer un run.
-- **Contenu** : phrase d'accroche, bouton « Commencer un run », les règles en quatre temps (cinq champions au départ, une victoire peut faire tourner la roulette, une défaite tue, plus personne et c'est fini), un exemple de run, les derniers runs publics (masqués avant l'approbation de Riot).
-- **Connecté** : le run en cours passe en premier, avec un accès direct.
+- **Contenu** : phrase d'accroche, bouton « Commencer un run », puis une section par idée : chaque partie compte, l'équipe tirée au hasard, la roulette, qui jouer ensuite, loyauté et énergie, la route du run, le classement entre amis, l'image de partage, les questions courantes. Un dernier appel ferme la page.
+- **Connecté** : le run en cours passe en premier, avec un accès direct, puis les derniers runs des amis.
+- **À venir** : une liste de runs publics, après l'approbation de Riot.
 
 ### N2. Mes runs
 - **Contenu** : runs en cours, puis terminés. Carte de run : nom, victoires, captures, vivants, portraits de l'équipe, dernière partie.
@@ -93,7 +97,7 @@ Page principale, consultée après chaque partie.
 ### N6. Groupe
 - **But** : comparer les runs entre amis.
 - **Contenu** : nom, classement (rang, joueur, victoires, captures, vivants, statut), dernières actions du groupe, invitation à copier.
-- **Organisateur** : renommer, retirer un joueur, renouveler l'invitation, privé ou public.
+- **Organisateur** : renommer, retirer un joueur, renouveler l'invitation, privé ou public, supprimer le groupe.
 - **États** : seul dans le groupe, égalité, runs terminés.
 
 ### N7. Règles
@@ -104,15 +108,17 @@ Page principale, consultée après chaque partie.
 ## Elorace
 
 ### E1. Accueil
-- **Contenu** : phrase d'accroche, bouton « Créer un défi », fonctionnement en trois temps (inviter, jouer, grimper), exemple de classement.
+- **Contenu** : phrase d'accroche, bouton « Créer un défi », exemple de duel et de classement, fonctionnement en trois temps (inviter, jouer, grimper), courbe de rang, les deux façons de gagner, stats, questions courantes.
 - **Connecté** : défis en cours en premier.
 
 ### E2. Mes défis
-- **Contenu** : onglets « En cours », « À venir », « Terminés », « Favoris ». Carte de défi : nom, dates, nombre de joueurs, ma place, étoile de favori.
+- **Contenu** : onglets « En cours », « À venir », « Terminés », « Favoris ». Carte de défi : nom, dates, nombre de joueurs, ma place ou celle de mon équipe, étoile de favori.
+- **Filtre** par jeu.
 - **États** : vide pour chaque onglet.
 
 ### E3. Créer ou modifier un défi
-- **Champs** : nom, jeu (LoL au lancement), dates et heures avec fuseau, nombre maximal de parties, classement par rang final ou par progression, public ou privé.
+- **Champs** : nom, jeu (LoL ou TFT, Valorant annoncé), solo ou équipes, dates et heures avec fuseau, nombre maximal de parties, classement par rang final ou par progression, public ou privé.
+- **Équipes** : de 2 à 8, chacune avec un nom, un emblème et le même nombre maximal de joueurs. 50 joueurs au plus par défi.
 - **Fin** : invitation à copier.
 - **État** : défi commencé, certains champs ne sont plus modifiables.
 
@@ -121,9 +127,11 @@ Page principale.
 
 - **En-tête** : nom, statut, dates, temps restant, règle de classement, dernière lecture, favori, partager.
 - **Duel** : moi contre le joueur à rattraper, ou contre celui qui me suit si je suis premier.
-- **Classement** : place et évolution, joueur, rang et LP, progression depuis le départ, victoires et défaites, parties jouées sur le maximum, série en cours, champions les plus joués.
+- **Classement** : place et évolution, joueur, rang et LP, progression depuis le départ, victoires et défaites, parties jouées sur le maximum, série en cours, champions les plus joués. Sur TFT : top 4, place moyenne et traits au lieu des victoires et des champions.
   - Sur mobile : place, joueur, rang et progression. Le reste s'ouvre au toucher.
-- **Courbe** : évolution du rang des joueurs. Prévoir 2 et 15 joueurs, et la sélection de quelques-uns.
+- **Classement par équipes** : place, total ou rang moyen, ce que chacun apporte. Une bascule montre les joueurs un par un.
+- **Courbe** : évolution du rang, trois joueurs ou trois équipes au plus à la fois. On en touche un pour le suivre.
+- **Lives** : qui est en live sur Twitch, sur le jeu du défi, avec un lien.
 - **Dernières parties** du défi.
 - **États** : à venir (inscrits et compte à rebours), en cours, terminé (classement figé), joueur non classé, joueur à plusieurs comptes (une ligne par compte, sous le même pseudo), compte arrivé au maximum de parties, égalité, lecture en retard.
 
@@ -133,12 +141,13 @@ Page principale.
 
 ### E6. Gestion par l'organisateur
 - **Contenu** : participants (retirer), invitation (copier, renouveler), modifier, supprimer avec confirmation.
+- **Équipes** : déplacer un joueur ou équilibrer, jusqu'au début du défi.
 
 ### E7. Stats d'un défi
-- **Contenu** : totaux, records, mes LP jour par jour, taux de victoire de chacun, horaires, champions les plus joués.
+- **Contenu** : totaux, records, mes LP jour par jour, taux de victoire de chacun, horaires, champions les plus joués. En équipes, les stats de chaque équipe.
 
 ### E8. Face-à-face
-- **Contenu** : deux joueurs au choix, dix stats comparées, leurs champions, leurs parties l'un contre l'autre.
+- **Contenu** : deux joueurs au choix, dix stats comparées, leurs champions, leurs parties l'un contre l'autre. En équipes, équipe contre équipe.
 
 ---
 
@@ -178,7 +187,7 @@ Page principale.
 ### Liés à un jeu
 
 - **Nuzlol** : carte de champion vivant (portrait et deux jauges), case de cimetière, révélation de tirage, annonce de partie, image de partage.
-- **Elorace** : podium, courbe de rang, compte à rebours, carte de défi.
+- **Elorace** : podium, courbe de rang, compte à rebours, carte de défi, équipe avec son emblème, étiquette « Live ».
 
 ## Jetons à définir
 
@@ -193,5 +202,5 @@ Page principale.
 
 ## Contenu d'exemple
 
-- **Run** : « Noël », 12 victoires, 2 captures, 4 vivants. Ahri (loyauté 10, énergie 2), Garen (loyauté 4), Lux (verrouillée, 2 parties), Yasuo (loyauté 2). Morts : Jinx, partie 7, et Thresh, partie 9. Parti : Teemo, partie 12. Dernière partie : la 14, gagnée avec Ahri, sans capture.
+- **Run** : « Objectif cent », 12 victoires, 2 captures, 4 vivants. Ahri (loyauté 10, énergie 2), Garen (loyauté 4), Lux (verrouillée, 2 parties), Yasuo (loyauté 2). Morts : Jinx, partie 7, et Thresh, partie 9. Parti : Teemo, partie 12. Dernière partie : la 14, gagnée avec Ahri, sans capture.
 - **Défi** : « Course de janvier », du 4 au 31 janvier, 100 parties au plus, 8 joueurs. Premier : Or I, 64 LP, +412 LP, 31 victoires, 22 défaites.

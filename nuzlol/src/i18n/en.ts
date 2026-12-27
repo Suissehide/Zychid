@@ -268,6 +268,18 @@ export const en: Dictionary = {
     leaveAsk: 'Leave the group?',
     leaveText: 'Your run goes on but leaves the ranking.',
     leaveAction: 'Leave',
+    delete: 'Delete the group',
+    deleteText: (n) =>
+      n > 1
+        ? `The ranking disappears for all ${n} players. Their runs go on.`
+        : 'The ranking disappears. The runs go on.',
+    deleteAsk: 'Delete the group?',
+    deleteWarning: (name, n) =>
+      n > 1
+        ? `${name} will be deleted for good for all ${n} players. Their runs go on, without a ranking.`
+        : `${name} will be deleted for good. The runs go on, without a ranking.`,
+    deleteAction: 'Delete',
+    deleted: 'Group deleted',
     act: {
       captured: (who, name) => `${who} captured ${name}`,
       died: (who, name) => `${who} lost ${name}`,

@@ -149,6 +149,38 @@ test('l’organisateur renomme, ouvre, renouvelle le lien et retire', async ({
   ).toHaveCount(0)
 })
 
+test('l’organisateur supprime le groupe, les runs restent', async ({
+  player,
+}) => {
+  const { page } = await player('Efface')
+  const friend = await player('Reste')
+  const group = await createGroup(page, 'À supprimer')
+  const link = await inviteLink(page)
+  const id = await startRun(page, 'Run gardé', { group: 'À supprimer' })
+  await friend.page.goto(link)
+  await friend.page.getByRole('button', { name: 'Rejoindre' }).click()
+  await expect(friend.page).toHaveURL(group)
+  await expect(
+    friend.page.getByRole('button', { name: 'Supprimer le groupe' }),
+  ).toHaveCount(0)
+
+  await page.goto(group)
+  const ask = page.getByRole('button', { name: 'Supprimer le groupe' })
+  const dialog = page.getByRole('dialog')
+  await ask.click()
+  await expect(dialog.getByText('pour les 2 joueurs')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Annuler' }).click()
+  await ask.click()
+  await dialog.getByRole('button', { name: 'Supprimer' }).click()
+  await expect(page).toHaveURL('/groupes')
+  await expect(page.getByText('Groupe supprimé')).toBeVisible()
+  await expect(page.getByText('À supprimer')).toHaveCount(0)
+  await page.goto(`/runs/${id}`)
+  await expect(page.getByRole('heading', { name: 'Run gardé' })).toBeVisible()
+  await friend.page.goto('/groupes')
+  await expect(friend.page.getByText('Aucun groupe')).toBeVisible()
+})
+
 test('des noms très larges ne débordent pas', async ({ player }) => {
   const { page, riotId } = await player('Large')
   const group = await createGroup(page, wide(32))

@@ -57,7 +57,7 @@ RÈGLES, quelle que soit la direction
 - Pas de dégradé décoratif, pas d'effet de verre, pas de grille de cartes identiques quand une liste suffit.
 
 DONNÉES D'EXEMPLE, à réutiliser partout
-Nuzlol, run « Noël » de Léo : en cours, 14 parties, 12 victoires, 2 captures, 4 vivants.
+Nuzlol, run « Objectif cent » de Zelkyn : en cours, 14 parties, 12 victoires, 2 captures, 4 vivants.
 - Ahri : loyauté 10, énergie 2
 - Garen : loyauté 4, énergie 5
 - Lux : loyauté 8, verrouillée encore 2 parties
@@ -65,11 +65,11 @@ Nuzlol, run « Noël » de Léo : en cours, 14 parties, 12 victoires, 2 captures
 - Morts : Jinx (partie 7), Thresh (partie 9). Parti : Teemo (partie 12).
 - Dernière partie : victoire avec Ahri, sans capture.
 Elorace, défi « Course de janvier » : du 4 au 31 janvier, 100 parties au plus, 8 joueurs, classement par rang final, en cours.
-1. Mira : Or I, 64 LP, +412 LP, 31 victoires, 22 défaites, 53 parties, série de 4 victoires
-2. Léo (moi) : Or II, 80 LP, +355 LP, 40 victoires, 35 défaites, 75 parties, gagne 1 place
-3. Sacha : Or II, 21 LP, +290 LP, 28 victoires, 24 défaites, 52 parties, perd 1 place
-4. Noé : Argent I, 75 LP, +240 LP, 50 victoires, 50 défaites, 100 parties, maximum atteint
-5 à 8 : Inès (Argent II), Tom (Argent IV), Jade (Bronze I), Eliott (non classé, 3 parties)
+1. Nyxelle : Or I, 64 LP, +412 LP, 31 victoires, 22 défaites, 53 parties, série de 4 victoires
+2. Zelkyn (moi) : Or II, 80 LP, +355 LP, 40 victoires, 35 défaites, 75 parties, gagne 1 place
+3. Torvak : Or II, 21 LP, +290 LP, 28 victoires, 24 défaites, 52 parties, perd 1 place
+4. Kaelvyr : Argent I, 75 LP, +240 LP, 50 victoires, 50 défaites, 100 parties, maximum atteint
+5 à 8 : Soraline (Argent II), Pikalune (Argent IV), Oxalys (Bronze I), Brumeval (non classé, 3 parties)
 
 À LIVRER MAINTENANT
 Quatre directions vraiment différentes, par leur mise en page, leur typographie et leur densité, et pas seulement par leurs couleurs. Au moins une très sobre et au moins une très marquée. Chacune doit convenir aux deux sites, et à un troisième qu'on ne connaît pas encore.
@@ -77,7 +77,7 @@ Quatre directions vraiment différentes, par leur mise en page, leur typographie
 Pour chaque direction, montre exactement les mêmes éléments, pour que je puisse comparer :
 1. son nom et son idée en une phrase
 2. ses couleurs et ses polices
-3. sur mobile, le haut de la page du run « Noël » : en-tête du site, chiffres clés et les 4 champions vivants avec leurs deux jauges
+3. sur mobile, le haut de la page du run « Objectif cent » : en-tête du site, chiffres clés et les 4 champions vivants avec leurs deux jauges
 4. sur bureau, le classement de « Course de janvier », 4 premières lignes, avec la mienne mise en avant
 5. un bouton principal, un bouton secondaire, un champ, une étiquette de statut
 6. un champion mort à côté d'un champion vivant
@@ -160,7 +160,7 @@ Dessine la planche « Structure et navigation », en mobile et en bureau.
 Dessine la planche « Joueurs et champions ».
 
 - Portrait de champion : 32, 56 et 96 px. États : normal, mort, parti, verrouillé. Mort et parti doivent se distinguer sans la couleur.
-- Joueur : avatar et pseudo, puis la version avec Riot ID (« Léo#EUW »).
+- Joueur : avatar et pseudo, puis la version avec Riot ID (« Zelkyn#EUW »).
 - Compte Riot : icône de profil, « Nom#TAG », région, rang. États : vérifié, en attente de vérification.
 - Rang : écusson, nom, division et LP. Prévoir « Challenger 1 204 LP » et « Non classé ».
 - Jauge graduée, en version 5 crans et 10 crans, avec sa valeur chiffrée. États : pleine, normale, alerte, vide, suspendue.
@@ -260,7 +260,7 @@ Le joueur passe du site au jeu puis revient : l'étape 2 doit se comprendre d'un
 Maquette la page « C3 Mon compte », mobile et bureau.
 
 Sections : profil (avatar, pseudo, langue), connexions (Discord reliée, Google à relier), comptes Riot (deux comptes avec région et rang, « Ajouter »), et suppression du compte, à l'écart du reste.
-États : aucun compte Riot, retrait impossible (« Ce compte est engagé dans le run Noël »), confirmation de suppression.
+États : aucun compte Riot, retrait impossible (« Ce compte est engagé dans le run Objectif cent »), confirmation de suppression.
 ```
 
 ## C4. Rejoindre par invitation
@@ -329,7 +329,7 @@ Maquette le parcours « N3 Créer un run », mobile et bureau.
 ## N4. Page d'un run
 
 ```text
-Maquette la page « N4 Run », la page principale de Nuzlol, consultée après chaque partie. Mobile et bureau, avec le run « Noël ».
+Maquette la page « N4 Run », la page principale de Nuzlol, consultée après chaque partie. Mobile et bureau, avec le run « Objectif cent ».
 
 Question à laquelle répondre en deux secondes : qui est vivant, qui est en danger, qui jouer ensuite ?
 
@@ -356,7 +356,7 @@ Montre aussi ces états :
 ```text
 Maquette la page « N5 Fin de run », mobile et bureau, puis l'image de partage 1200 × 630.
 
-Run « Noël » terminé après 31 parties : 19 victoires, 9 captures. Le dernier champion tombé est Garen. Champion le plus joué : Ahri. Plus longue survie : Ahri, 22 parties. 2e du groupe.
+Run « Le grand run » terminé après 31 parties : 19 victoires, 9 captures. Le dernier champion tombé est Garen. Champion le plus joué : Ahri. Plus longue survie : Ahri, 22 parties. 2e du groupe.
 
 Le ton est celui d'un hommage, avec un peu d'humour. Montrer tous les champions tombés. Actions : « Partager » et « Recommencer ».
 L'image de partage doit se lire en miniature dans Discord.
@@ -368,7 +368,7 @@ L'image de partage doit se lire en miniature dans Discord.
 Maquette la page « N6 Groupe », mobile et bureau.
 
 Groupe « Les copains » : 6 runs. Classement par victoires, puis captures : place, joueur, run, victoires, captures, vivants, statut. Les runs terminés restent dans le classement.
-Contenu en plus : dernières actions du groupe (« Mira a perdu Jinx »), invitation à copier.
+Contenu en plus : dernières actions du groupe (« Nyxelle a perdu Jinx »), invitation à copier.
 Pour l'organisateur : renommer, retirer un joueur, créer un nouveau lien, privé ou public.
 États : seul dans le groupe, égalité, vue d'un simple membre.
 ```
@@ -439,7 +439,7 @@ Montre aussi ces états :
 ## E5. Un joueur dans un défi
 
 ```text
-Maquette « E5 Joueur », en panneau latéral sur bureau et en page sur mobile, avec Léo dans « Course de janvier ».
+Maquette « E5 Joueur », en panneau latéral sur bureau et en page sur mobile, avec Zelkyn dans « Course de janvier ».
 
 Contenu : rang actuel, de départ et le plus haut, courbe personnelle, historique des parties, champions joués avec leur nombre de parties et leur taux de victoire, comptes engagés.
 États : aucune partie jouée, non classé.

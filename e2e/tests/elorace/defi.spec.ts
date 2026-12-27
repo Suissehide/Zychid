@@ -177,6 +177,28 @@ test('une fois lancé, les règles sont figées mais on peut encore rejoindre', 
   await expect(late.page).toHaveURL('/defis')
 })
 
+test('un défi en cours ou terminé se supprime aussi', async ({ player }) => {
+  const { page } = await player('Efface')
+  for (const [name, move] of [
+    ['Lancé', startNow],
+    ['Fini', finishNow],
+  ] as const) {
+    const { id } = await createChallenge(page, name)
+    await move(id)
+    await page.goto(`/defis/${id}`)
+    await page.getByRole('link', { name: 'Gérer' }).click()
+    await page.getByRole('button', { name: 'Supprimer le défi' }).click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Supprimer' })
+      .click()
+    await expect(page).toHaveURL('/defis')
+    await expect(page.getByText('Défi supprimé').first()).toBeVisible()
+    await page.goto(`/defis/${id}`)
+    await expect(page.getByText('Cette page a ragequit')).toBeVisible()
+  }
+})
+
 test('favoris et onglets de la liste', async ({ player }) => {
   const { page } = await player('Liste')
   const soon = await createChallenge(page, 'Bientôt')
