@@ -13,6 +13,7 @@ import type {
 } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { rankIn, withFreshPuuid } from '../riot/accounts'
+import { nextReadAt } from '../riot/cooldown'
 import type { Rank } from './ranking'
 import { type RiotClients, SOURCES, TFT_QUEUE } from './sources'
 import { saveRank } from './sync'
@@ -29,8 +30,6 @@ export interface Leagues {
 }
 
 const MINUTE = 60_000
-/** Entre deux lectures demandées par un joueur. */
-export const COOLDOWN_MS = MINUTE
 /** Une visite relit le compte quand ses stats ont plus de dix minutes. */
 const STALE_MS = 10 * MINUTE
 /** Riot range une partie longtemps après son début. */
@@ -350,9 +349,6 @@ export function createProfiles(
     return current
   }
 
-  const isOlder = (tried: { triedAt: Date | null } | null, limit: number) =>
-    Date.now() - (tried?.triedAt?.getTime() ?? 0) >= limit
-
   return {
     isReading: (game: Game, accountId: string) =>
       running.has(keyOf(game, accountId)),
@@ -363,16 +359,16 @@ export function createProfiles(
       account: RiotAccount,
       profile: { triedAt: Date | null } | null,
     ) => {
-      if (isOlder(profile, STALE_MS)) {
+      if (Date.now() - (profile?.triedAt?.getTime() ?? 0) >= STALE_MS) {
         read(game, account)
       }
     },
-    /** À la demande d'un joueur, une fois par minute au plus. */
+    /** À la demande d'un joueur, sauf si une lecture est trop récente. */
     refresh: async (game: Game, account: RiotAccount) => {
       const profile = await prisma.profile.findUnique({
         where: { accountId_game: { accountId: account.id, game } },
       })
-      if (isOlder(profile, COOLDOWN_MS)) {
+      if (!nextReadAt(profile?.triedAt ?? null)) {
         read(game, account)
       }
     },

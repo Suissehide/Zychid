@@ -347,8 +347,6 @@ export const en: Dictionary = {
     progress: 'Ranked by progress',
     upToDate: (ago) => `Up to date, ${ago}`,
     never: 'Not read yet',
-    refresh: 'Refresh',
-    reading: 'Reading…',
     down: 'Riot is not answering',
     downText: (time) => `Last read at ${time}. It may have moved since.`,
     downNever: 'We’ll try again on our own in a few minutes.',

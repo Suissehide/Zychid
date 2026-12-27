@@ -5,6 +5,7 @@ import type { TftTrait, TftUnit } from '@zychid/riot/tft'
 import type { Game, Ladder, RiotAccount } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { Refusal } from '../errors'
+import { nextReadAt } from '../riot/cooldown'
 import type { Leagues, Profiles } from './profiles'
 import { gains, highest, pointsOf, type Rank, type Reading } from './ranking'
 
@@ -125,7 +126,7 @@ async function stateOf(
   const isReading = profiles.isReading(game, account.id)
   return {
     readAt: profile?.readAt?.toISOString() ?? null,
-    triedAt: profile?.triedAt?.toISOString() ?? null,
+    nextReadAt: nextReadAt(profile?.triedAt ?? null),
     readFailed: Boolean(profile?.readFailed) && !isReading,
     reading: isReading
       ? { done: profile?.done ?? 0, total: profile?.total ?? 0 }

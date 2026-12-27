@@ -18,6 +18,12 @@ export const fr = (site: string) => ({
   sending: 'Envoi…',
   loading: 'Chargement',
   me: 'Moi',
+  refresh: {
+    now: 'Actualiser',
+    in: (left: string) => `Dans ${left}`,
+    wait: (left: string) => `Actualiser dans ${left}`,
+    reading: 'Lecture…',
+  },
   copy: {
     copy: 'Copier',
     copied: 'Copié',
@@ -225,6 +231,12 @@ export const en = (site: string): Base => ({
   sending: 'Sending…',
   loading: 'Loading',
   me: 'Me',
+  refresh: {
+    now: 'Refresh',
+    in: (left) => `In ${left}`,
+    wait: (left) => `Refresh in ${left}`,
+    reading: 'Reading…',
+  },
   copy: {
     copy: 'Copy',
     copied: 'Copied',

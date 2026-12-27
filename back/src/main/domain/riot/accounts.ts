@@ -3,8 +3,10 @@ import { type RiotClient, RiotError } from '@zychid/riot/client'
 import type { Region } from '@zychid/riot/regions'
 import type { LeagueEntry } from '@zychid/riot/types'
 
+import type { RiotAccount } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { Refusal } from '../errors'
+import { isReadable } from './cooldown'
 
 // Icônes de base, que tous les joueurs possèdent.
 const BASIC_ICONS = 29
@@ -140,15 +142,40 @@ export const rankIn = (leagues: LeagueEntry[], queueType: string) => {
 const readRank = async (riot: RiotClient, region: Region, puuid: string) =>
   rankIn(await riot.leagues(region, puuid), 'RANKED_SOLO_5x5')
 
-export const refreshRank = async (
+const refreshRank = async (
   prisma: PrismaClient,
   riot: RiotClient,
-  account: { id: string; puuid: string; region: string },
-) =>
-  prisma.riotAccount.update({
+  account: RiotAccount,
+) => {
+  const rank = await withFreshPuuid(prisma, riot, account, (puuid) =>
+    readRank(riot, account.region as Region, puuid),
+  )
+  return prisma.riotAccount.update({
     where: { id: account.id },
-    data: await readRank(riot, account.region as Region, account.puuid),
+    data: { ...rank, triedAt: new Date() },
   })
+}
+
+/** Rangs de mes comptes, à ma demande, sauf ceux lus trop récemment. */
+export async function refreshRanks(
+  prisma: PrismaClient,
+  riot: RiotClient,
+  userId: string,
+) {
+  const now = new Date()
+  const accounts = await prisma.riotAccount.updateManyAndReturn({
+    where: { userId, OR: isReadable(now) },
+    data: { triedAt: now },
+  })
+  // Un compte illisible n'empêche pas de lire les autres.
+  const reads = await Promise.allSettled(
+    accounts.map((account) => refreshRank(prisma, riot, account)),
+  )
+  const failure = reads.find((read) => read.status === 'rejected')
+  if (failure) {
+    throw asRefusal(failure.reason)
+  }
+}
 
 export async function removeAccount(
   prisma: PrismaClient,

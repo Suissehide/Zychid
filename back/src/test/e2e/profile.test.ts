@@ -187,7 +187,7 @@ test('deux amis de la même partie la font lire une seule fois', async () => {
   expect(match).toHaveBeenCalledTimes(1)
 })
 
-test('actualiser demande une session et attend une minute', async () => {
+test('actualiser demande une session et attend deux minutes', async () => {
   const me = await player(RIOT_ID)
   const id = me.accounts[0]?.id ?? ''
   await openLol(id)
@@ -197,7 +197,7 @@ test('actualiser demande une session et attend une minute', async () => {
   expect((await call(url, 'POST', me)).status).toBe(202)
   expect(leagues).not.toHaveBeenCalled()
   await prisma.profile.updateMany({
-    data: { triedAt: new Date(Date.now() - 61_000) },
+    data: { triedAt: new Date(Date.now() - 121_000) },
   })
   await call(url, 'POST', me)
   await profiles.read('lol', me.accounts[0] as never)

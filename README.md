@@ -96,6 +96,8 @@ Sans clé, on ne peut ni lier un compte Riot ni lire les parties. Une clé s'obt
 | `RIOT_KEY_ELORACE` | Elorace |
 | `RIOT_KEY_TFT` | Elorace pour TFT, facultative : sans elle, la clé d'Elorace sert aussi |
 
+Le serveur relit les parties toutes les 5 minutes. Le bouton « Actualiser » relit tout de suite, puis attend 2 minutes avant de resservir ; ce délai est gardé en base (`back/src/main/domain/riot/cooldown.ts`).
+
 En ligne, Riot demande une clé par site. En local, une seule des deux suffit aux deux sites.
 
 ### Connexion Discord et Google

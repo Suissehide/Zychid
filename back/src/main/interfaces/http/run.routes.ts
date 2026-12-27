@@ -87,7 +87,7 @@ export const runRoutes =
       if (!riot) {
         throw new Refusal(503, 'riot')
       }
-      await refreshRun(prisma, riot, run, (error) => request.log.warn(error))
+      await refreshRun(prisma, riot, run.id, (error) => request.log.warn(error))
       return pageOf(run.id, request.user.id)
     })
 

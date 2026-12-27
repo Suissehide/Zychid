@@ -347,12 +347,10 @@ export const en: Dictionary = {
   },
   run: {
     upToDate: (ago) => `Up to date, ${ago.toLowerCase()}`,
-    reading: 'Reading your games',
     never: 'Not read yet',
     down: (time) =>
       `Riot is not answering, last read at ${time}. Don’t panic, your games are safe.`,
     downNever: 'Riot is not answering',
-    refresh: 'Refresh',
     share: 'Share',
     shared: 'Link copied',
     lastGame: 'Last game',
