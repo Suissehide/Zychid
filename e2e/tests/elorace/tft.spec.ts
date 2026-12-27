@@ -164,7 +164,11 @@ test('le jeu se change avant le début, plus après', async ({ player }) => {
   const { id } = await createChallenge(page, 'Hésitation')
   await page.goto(`/defis/${id}/modifier`)
   await choose(page, 'TFT')
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === 'PATCH',
+  )
   await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await saved
   await page.goto(`/defis/${id}`)
   await expect(page.locator('header').getByText('TFT').first()).toBeVisible()
   await startNow(id)

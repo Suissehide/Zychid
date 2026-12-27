@@ -55,7 +55,7 @@ test('le menu mène à l’accueil, change la langue et réagit au survol', asyn
   const { page } = await player('Menu')
   await page.goto('/compte')
   const open = async (name: string) => {
-    await page.getByRole('button', { name }).click()
+    await page.getByRole('banner').getByRole('button', { name }).click()
     return isMobile ? page.getByRole('dialog') : page.getByRole('menu').first()
   }
   const account = isMobile ? 'Ouvrir le menu' : 'Menu'

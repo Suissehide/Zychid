@@ -15,8 +15,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   reporter: [['list'], ['html', { outputFolder: 'report', open: 'never' }]],
-  timeout: 45_000,
-  expect: { timeout: 8000 },
+  // Sans carte graphique, le décor 3D de Nuzlol fige la machine plusieurs secondes.
+  timeout: 120_000,
+  expect: { timeout: 20_000 },
   use: {
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',

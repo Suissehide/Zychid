@@ -38,6 +38,21 @@ test('le parcours suit le run, partie par partie', async ({
   await expect(route.getByText('Joue-la et il se lève.')).toBeVisible()
   await expect(after).toBeDisabled()
 
+  // Les titres défilent : la page les note, le test pourrait en manquer un.
+  const seen = await route.evaluateHandle((section) => {
+    const titles = new Set<string>()
+    new MutationObserver(() => {
+      for (const { textContent } of section.querySelectorAll('h2, h3')) {
+        titles.add(textContent ?? '')
+      }
+    }).observe(section, { subtree: true, childList: true, characterData: true })
+    return titles
+  })
+  await route.getByRole('button', { name: 'Rejouer le run' }).click()
+  await expect
+    .poll(() => seen.evaluate((titles) => [...titles]))
+    .toEqual(['Partie 1', 'Partie 2', 'Partie 3'])
+
   if (!isMobile) {
     await route
       .getByRole('button', { name: `Partie 1, ${champion(first)}, Victoire` })
@@ -46,11 +61,6 @@ test('le parcours suit le run, partie par partie', async ({
     // Trois étapes ne s'étirent pas sur toute la largeur.
     const strip = await route.getByRole('list').last().boundingBox()
     expect(strip?.width).toBeLessThan(320)
-  }
-
-  await route.getByRole('button', { name: 'Rejouer le run' }).click()
-  for (const name of ['Partie 1', 'Partie 2', 'Partie 3']) {
-    await expect(route.getByRole('heading', { name })).toBeVisible()
   }
 })
 
