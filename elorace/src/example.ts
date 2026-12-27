@@ -56,6 +56,7 @@ const line = (
   isFull: wins + losses === MAX_GAMES,
   champion: mains[0] ?? null,
   unit: null,
+  live: null,
   mains,
   traits: [],
 })

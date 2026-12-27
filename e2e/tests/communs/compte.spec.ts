@@ -93,7 +93,7 @@ test('ajouter Google, puis se connecter avec', async ({ player, visitor }) => {
   const google = `${name}g`
   await page.goto('/compte')
   await expect(page.getByText('Seule connexion')).toBeVisible()
-  await page.getByRole('link', { name: 'Relier' }).click()
+  await page.getByRole('link', { name: 'Relier', exact: true }).click()
   await authorize(page, google)
   await expect(page).toHaveURL('/compte')
   await expect(page.getByRole('button', { name: 'Délier' })).toHaveCount(2)

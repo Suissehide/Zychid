@@ -46,6 +46,9 @@
 | Une équipe pleine ne reçoit personne | Échanger deux joueurs demande de passer par « Sans équipe » | « Équilibrer » le fait d'un coup |
 | Aucune vraie partie TFT lue pour l'instant | Noms des traits et unités à confirmer | Premier essai avec une clé Riot valable |
 | Un joueur non classé n'a pas de rang de départ | Progression impossible à calculer | Départ fixé à la fin des placements |
+| Twitch n'a jamais répondu pour de vrai | Liaison et lives testés avec un faux Twitch | Premier essai avec les identifiants du site |
+| Les lives sont relus chaque minute | Un live apparaît ou disparaît avec une minute de retard, un peu plus côté Twitch | Suffisant pour un groupe |
+| Aucun accès Twitch du joueur n'est gardé | Une chaîne supprimée chez Twitch reste reliée | Elle n'est jamais en live, le joueur peut la délier |
 | Riot ne donne pas les LP de chaque partie | Rien d'affiché si deux parties finissent entre deux lectures | Lecture toutes les 5 minutes, LP montrés seulement quand ils sont sûrs |
 | Les parties de placement restantes sont estimées | Celles jouées avant le défi ne sont pas vues | À observer avec un vrai joueur non classé |
 | Un Riot ID changé après la liaison | Le compte peut ne plus être retrouvé avec une nouvelle clé | Le lier de nouveau |
@@ -74,10 +77,9 @@
 
 ### Elorace
 
-1. Statut Twitch en direct des participants.
-2. Valorant, après une demande propre à ce jeu.
-3. Défis récurrents, par mois ou par saison.
-4. Alerte à la création si une saison finit pendant le défi : la date serait à saisir à la main.
+1. Valorant, après une demande propre à ce jeu.
+2. Défis récurrents, par mois ou par saison.
+3. Alerte à la création si une saison finit pendant le défi : la date serait à saisir à la main.
 
 ### Commun
 

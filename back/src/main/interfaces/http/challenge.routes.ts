@@ -92,13 +92,13 @@ const findVisible = async (
 
 /** Lisible sans compte, par lien. */
 export const publicChallengeRoutes =
-  ({ prisma }: Deps): FastifyPluginAsyncZod =>
+  ({ prisma, live }: Deps): FastifyPluginAsyncZod =>
   (app) => {
     app.get('/challenges/:id', { schema: { params } }, async (request) => {
       const viewer = await currentUser(prisma, request)
       const { id } = request.params
       const challenge = await findVisible(prisma, id, viewer?.id)
-      return toChallengePage(prisma, challenge, viewer?.id)
+      return toChallengePage(prisma, challenge, live, viewer?.id)
     })
 
     app.get(
@@ -142,7 +142,7 @@ export const publicChallengeRoutes =
   }
 
 export const challengeRoutes =
-  ({ prisma, riotElorace: clients }: Deps): FastifyPluginAsyncZod =>
+  ({ prisma, riotElorace: clients, live }: Deps): FastifyPluginAsyncZod =>
   (app) => {
     app.get('/challenges', async (request) => {
       const userId = request.user.id
@@ -160,7 +160,7 @@ export const challengeRoutes =
       })
       // ponytail: recalcule chaque classement, à garder en base si les listes ralentissent.
       return Promise.all(
-        challenges.map((one) => toChallengeCard(prisma, one, userId)),
+        challenges.map((one) => toChallengeCard(prisma, one, live, userId)),
       )
     })
 
@@ -270,6 +270,7 @@ export const challengeRoutes =
         return toChallengePage(
           prisma,
           await findVisible(prisma, id, userId),
+          live,
           userId,
         )
       },

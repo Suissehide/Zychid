@@ -9,6 +9,7 @@ import { sum, winrate } from '../challenge'
 import { useLanguage } from '../i18n'
 import { fullRank, gamesToCount, type Squad } from '../teams'
 import { useLists } from './lists'
+import { LiveTag } from './live'
 import { MeTag, Move, Portrait, placementsLeft, signed } from './ranking'
 import { EmblemTile, GoneFace, MineTag, Shares, spanOf } from './team'
 import { useDates } from './time'
@@ -88,6 +89,10 @@ function TeamRow({
   const span = spanOf(squads)
   const played = sum(squad.members, ({ games }) => games.length)
   const soft = isMine ? '' : 'text-muted'
+  // Ouverte, l'équipe montre l'étiquette à côté du joueur.
+  const live = squad.members.some((player) => player.live) && (
+    <LiveTag className="group-open:hidden" isShort />
+  )
   return (
     <li className="border-line border-t-2">
       <details className="group" open={isOpen}>
@@ -128,15 +133,21 @@ function TeamRow({
                 {squad.name}
               </span>
               {!isCrowded && (
-                <span className="lg:hidden">
+                <span className="flex items-center gap-1.5 lg:hidden">
                   {isFinal ? (
                     <AverageText isMine={isMine} squad={squad} />
                   ) : (
                     <Move isDone={isDone} isMe={isMine} row={squad} />
                   )}
+                  {live}
                 </span>
               )}
             </span>
+            {live && (
+              <span className={cn('flex', !isCrowded && 'max-lg:hidden')}>
+                {live}
+              </span>
+            )}
             {isMine && (
               <span className="max-xl:hidden">
                 <MineTag isFlat />
@@ -367,6 +378,7 @@ function Member({
             {player.displayName}
           </Link>
           {isMe && <MeTag />}
+          {player.live && <LiveTag isShort />}
         </span>
         {!isCompact && (
           <span className="font-semibold text-muted text-xs">{record}</span>

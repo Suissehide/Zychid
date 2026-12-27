@@ -1,5 +1,6 @@
 import type { Prisma } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
+import type { Live } from './live'
 import {
   loadLolRacers,
   loadTftRacers,
@@ -136,28 +137,55 @@ function rowsOf<G extends Played>(
   })
 }
 
+/** Le live va sur la ligne la mieux placée du joueur : on ne sait pas quel compte il joue. */
+function withLive<T extends { userId: string }>(
+  { game, startsAt, endsAt }: FullChallenge,
+  rows: T[],
+  live: Live | undefined,
+) {
+  const now = new Date()
+  const isActive = startsAt <= now && now < endsAt
+  const seen = new Set<string>()
+  return rows.map((row) => {
+    const isFirst = !seen.has(row.userId)
+    seen.add(row.userId)
+    return {
+      ...row,
+      live: (isActive && isFirst && live?.find(row.userId, game)) || null,
+    }
+  })
+}
+
 /** Les joueurs et les équipes, classés. */
-async function rankedOf(prisma: PrismaClient, challenge: FullChallenge) {
+async function rankedOf(
+  prisma: PrismaClient,
+  challenge: FullChallenge,
+  live?: Live,
+) {
   if (challenge.game === 'tft') {
     const racers = await loadTftRacers(prisma, challenge)
     return {
       teams: teamsOf(challenge, racers),
-      players: rowsOf(challenge, racers).map((row) => ({
-        ...row,
-        champion: null,
-        unit: mainUnit(row.games),
-      })),
+      players: withLive(challenge, rowsOf(challenge, racers), live).map(
+        (row) => ({
+          ...row,
+          champion: null,
+          unit: mainUnit(row.games),
+        }),
+      ),
     }
   }
   const racers = await loadLolRacers(prisma, challenge)
   return {
     teams: teamsOf(challenge, racers),
-    players: rowsOf(challenge, racers).map((row) => ({
-      ...row,
-      champion:
-        mostOf(row.games.map(({ championId }) => championId))?.[0] ?? null,
-      unit: null,
-    })),
+    players: withLive(challenge, rowsOf(challenge, racers), live).map(
+      (row) => ({
+        ...row,
+        champion:
+          mostOf(row.games.map(({ championId }) => championId))?.[0] ?? null,
+        unit: null,
+      }),
+    ),
   }
 }
 
@@ -182,9 +210,10 @@ const headOf = (challenge: FullChallenge, viewerId: string | undefined) => ({
 export async function toChallengeCard(
   prisma: PrismaClient,
   challenge: FullChallenge,
+  live: Live | undefined,
   viewerId: string,
 ) {
-  const { teams, players } = await rankedOf(prisma, challenge)
+  const { teams, players } = await rankedOf(prisma, challenge, live)
   return {
     ...headOf(challenge, viewerId),
     teams,
@@ -198,6 +227,7 @@ export async function toChallengeCard(
 export async function toChallengePage(
   prisma: PrismaClient,
   challenge: FullChallenge,
+  live: Live | undefined,
   viewerId: string | undefined,
 ) {
   const head = headOf(challenge, viewerId)
@@ -212,7 +242,7 @@ export async function toChallengePage(
             expiresAt: challenge.inviteExpiresAt.toISOString(),
           }
         : null,
-    ...(await rankedOf(prisma, challenge)),
+    ...(await rankedOf(prisma, challenge, live)),
   }
 }
 

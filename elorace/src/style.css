@@ -51,6 +51,12 @@
     flex-direction: column;
   }
 
+  .duel-live {
+    position: absolute;
+    top: 16px;
+    left: 20px;
+  }
+
   .duel-score {
     position: absolute;
     top: 208px;
@@ -134,6 +140,11 @@
       text-align: right;
     }
 
+    .duel-live {
+      top: 24px;
+      left: max(56px, calc((100% - 1328px) / 2));
+    }
+
     .duel-score,
     .duel-teams .duel-score {
       top: 212px;
@@ -178,4 +189,30 @@ summary {
 
 summary::-webkit-details-marker {
   display: none;
+}
+
+/* À l'étroit, les ondes passent à la ligne du dessus, cachée : reste le mot. */
+.live-short {
+  flex-wrap: wrap;
+  align-content: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.live-short > * {
+  height: 20px;
+  line-height: 20px;
+}
+
+/* Les ondes d'un live ; immobiles si l'on a demandé moins de mouvement. */
+@media (prefers-reduced-motion: no-preference) {
+  .live-pulse {
+    animation: live-pulse 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
 }

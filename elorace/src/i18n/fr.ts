@@ -830,6 +830,50 @@ export const fr = {
     ofTotal: 'des LP pris',
   },
 
+  live: {
+    tag: 'En live',
+    short: 'Live',
+    onTwitch: 'En live sur Twitch',
+    isLive: (name: string) => `${name} est en live`,
+    areLive: (names: string) => `${names} sont en live`,
+    opensTwitch: 'Ouvre Twitch',
+    opens: 'Ça ouvre Twitch dans un nouvel onglet.',
+    watch: 'Regarder sur Twitch',
+    watchOf: (name: string) => `Regarder ${name} sur Twitch`,
+    more: (n: number) => (n > 1 ? `Voir les ${n} autres` : 'Voir l’autre'),
+    noTitle: 'Stream sans titre',
+    noImage: 'Pas de miniature',
+    viewers: (n: number) => `spectateur${s(n)}`,
+    since: (hours: number, minutes: number) =>
+      hours
+        ? `Depuis ${hours} h ${String(minutes).padStart(2, '0')}`
+        : `Depuis ${minutes} min`,
+    channel: (login: string) => `Chaîne ${login}`,
+  },
+  twitch: {
+    text: 'Tes potes voient quand tu streames et te rejoignent en un clic.',
+    link: 'Relier ma chaîne',
+    linkOther: 'Relier une autre chaîne',
+    retry: 'Réessayer',
+    how: 'Tu passes par la page de Twitch, puis tu reviens ici. Ça ne sert pas à te connecter au site.',
+    cancelled: 'T’as annulé sur Twitch',
+    cancelledText: 'Rien n’a été relié. Tu peux réessayer quand tu veux.',
+    taken: (login?: string) => `${login ?? 'Cette chaîne'} est déjà reliée`,
+    takenText:
+      'Un autre joueur du site l’utilise. Délie-la là-bas, ou relie-en une autre.',
+    down: 'Twitch ne répond pas',
+    downText: 'C’est eux, pas toi. Réessaie dans deux minutes.',
+    yours: 'Ta chaîne',
+    linked: 'Reliée',
+    show: 'Montrer quand je suis en live dans mes défis',
+    who: 'Visible par ceux qui voient le défi. Donc par tout le monde si le défi est public.',
+    unlink: 'Délier',
+    unlinked: 'Chaîne déliée',
+    unlinkAsk: (login: string) => `Délier ${login} ?`,
+    unlinkText:
+      'Tes potes ne verront plus quand tu streames. Tu pourras la relier plus tard.',
+  },
+
   problems: {
     missing: 'Cette page a ragequit',
     missingText:

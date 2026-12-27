@@ -42,6 +42,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       discord: provider(env, 'DISCORD'),
       google: provider(env, 'GOOGLE'),
     },
+    twitch: provider(env, 'TWITCH'),
   }
 }
 

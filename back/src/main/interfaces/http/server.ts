@@ -10,6 +10,7 @@ import {
 } from 'fastify-type-provider-zod'
 
 import type { Config } from '../../application/config'
+import type { Live } from '../../domain/elorace/live'
 import type { RiotClients } from '../../domain/elorace/sources'
 import { Refusal } from '../../domain/errors'
 import type { OAuthClients } from '../../infra/oauth/providers'
@@ -22,6 +23,7 @@ import { publicRoutes } from './public.routes'
 import { riotRoutes } from './riot.routes'
 import { runRoutes } from './run.routes'
 import { requireSession } from './session'
+import { twitchRoutes } from './twitch.routes'
 
 export interface Deps {
   config: Config
@@ -32,6 +34,8 @@ export interface Deps {
   /** Absents sans clé d'API. */
   riot?: RiotClient
   riotElorace?: RiotClients
+  /** Absent sans identifiants Twitch. */
+  live?: Live
 }
 
 declare module 'fastify' {
@@ -105,6 +109,7 @@ export async function buildServer(
         await signedIn.register(runRoutes(deps))
         await signedIn.register(groupRoutes(deps))
         await signedIn.register(challengeRoutes(deps))
+        await signedIn.register(twitchRoutes(deps))
       })
     },
     { prefix: '/api' },

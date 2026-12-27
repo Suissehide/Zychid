@@ -29,8 +29,11 @@ import { useTitle } from './title'
 /** `link` mène au run ou au défi qui retient le compte, s'il est sur ce site. */
 export function AccountPage({
   link,
+  children,
 }: {
   link: (account: RiotAccount) => ReactNode
+  /** Ce qu'un site ajoute sous les connexions. */
+  children?: ReactNode
 }) {
   const { t } = useLanguage()
   const me = useMe()
@@ -46,6 +49,7 @@ export function AccountPage({
         <div className="flex flex-col gap-10">
           <RiotAccounts link={link} />
           <SignIns me={me} />
+          {children}
         </div>
       </div>
       <DeleteAccount />

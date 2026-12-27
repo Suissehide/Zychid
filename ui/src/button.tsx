@@ -16,6 +16,7 @@ export const buttonClass = cva(
         danger: 'bg-alert text-ground hover:bg-alert-hover',
         outline:
           'border border-muted border-solid bg-transparent text-ink hover:bg-surface',
+        twitch: 'bg-twitch text-on-twitch hover:bg-twitch-hover',
         dark: 'bg-ground text-ink hover:bg-raised',
         darkOutline:
           'border-2 border-ground border-solid bg-transparent text-ground hover:bg-ground hover:text-ink',

@@ -91,6 +91,7 @@ export const TeamLabel = ({
   <span
     className={cn(
       'flex min-w-0 items-center gap-1.5 font-bold text-xs',
+      isTight && 'shrink-0',
       isMine && !isFlat && 'text-primary',
     )}
   >

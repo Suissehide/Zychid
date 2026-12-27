@@ -46,6 +46,7 @@ import { useFaces } from '../components/faces'
 import { GameTag } from '../components/game-tag'
 import { GameRow } from '../components/games'
 import { InviteButton, InviteLink } from '../components/invite-link'
+import { LiveBlock } from '../components/live'
 import { PlayerPanel, useSetCut } from '../components/player'
 import {
   Alias,
@@ -388,7 +389,7 @@ function Hero({
       <p className="m-0 font-bold text-lead">{t.challenge.goText}</p>
     </Versus>
   ) : (
-    <AnyDuel challenge={challenge} meId={me?.id} />
+    <AnyDuel challenge={challenge} meId={me?.id} withLive />
   )
 }
 
@@ -614,6 +615,7 @@ function RankingTab({
           )}
           <Remarks challenge={challenge} isFresh={isFresh} />
         </div>
+        <LiveBlock rows={players} />
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_448px] lg:gap-14">
           <section className="flex min-w-0 flex-col gap-3.5">
             <Curve challenge={challenge} isFresh={isFresh} />

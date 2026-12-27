@@ -153,6 +153,21 @@ await addChallenges(
 )
 await addTeamChallenges(prisma, userOf, (name) => get(accounts, name))
 
+// Sans identifiants Twitch, le serveur invente les lives de ces chaînes ; celle de Léo est hors ligne.
+await prisma.twitchChannel.createMany({
+  data: [
+    ['Léo', 'demo-leo', 'leo_tilt'],
+    ['Nyxelle', 'demo-nyxelle', 'nyxelle_joue'],
+    ['Kaelvyr', 'demo-kaelvyr', 'kaelvyr'],
+    ['Torvak', 'demo-torvak', 'torvak_gg'],
+    ['Soraline', 'demo-soraline', 'soraline'],
+  ].map(([name = '', id = '', login = '']) => ({
+    id,
+    login,
+    userId: userOf(name).id,
+  })),
+})
+
 console.log(`Prêt :
   Nuzlol  http://localhost:4390/api/auth/dev
   Elorace http://localhost:4391/api/auth/dev

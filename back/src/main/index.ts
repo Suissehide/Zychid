@@ -3,10 +3,13 @@ import { createRiotClient } from '@zychid/riot/client'
 import { createTftSet } from '@zychid/riot/tft'
 
 import { loadConfig } from './application/config'
+import { createLive } from './domain/elorace/live'
 import { syncOpenChallenges } from './domain/elorace/sync'
 import { syncActiveRuns } from './domain/nuzlol/runs'
 import { createOAuthClients } from './infra/oauth/providers'
 import { createPrisma } from './infra/orm/prisma'
+import { createTwitch } from './infra/twitch/client'
+import { createDemoTwitch } from './infra/twitch/demo'
 import { buildServer } from './interfaces/http/server'
 
 const config = loadConfig()
@@ -18,6 +21,14 @@ const eloraceKey = client(config.riotKeyElorace)
 const riot = nuzlolKey ?? eloraceKey
 const lol = eloraceKey ?? nuzlolKey
 const riotElorace = lol && { lol, tft: client(config.riotKeyTft) ?? lol }
+const createClient = () => {
+  if (config.twitch) {
+    return createTwitch(config.twitch)
+  }
+  return config.devLogin ? createDemoTwitch() : undefined
+}
+const twitch = createClient()
+const live = twitch && createLive(prisma, twitch)
 const app = await buildServer(
   {
     config,
@@ -27,6 +38,7 @@ const app = await buildServer(
     tft: createTftSet(),
     riot,
     riotElorace,
+    live,
   },
   { logger: true },
 )
@@ -49,9 +61,14 @@ const readGames = async () => {
 }
 const timer = setInterval(readGames, READ_EVERY_MS)
 
+const LIVE_EVERY_MS = 60 * 1000
+const readLive = () => live?.read().catch((error) => app.log.warn(error))
+const liveTimer = setInterval(readLive, LIVE_EVERY_MS)
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     clearInterval(timer)
+    clearInterval(liveTimer)
     await app.close()
     await prisma.$disconnect()
     process.exit(0)
@@ -60,3 +77,4 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 
 await app.listen({ host: config.host, port: config.port })
 readGames()
+readLive()
