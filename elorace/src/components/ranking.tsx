@@ -498,6 +498,29 @@ export const Alias = ({
     </span>
   )
 
+/** Mène aux stats du compte, sur le jeu du défi. */
+export function ProfileButton({
+  game,
+  row: { userId, account },
+}: Pick<Props, 'game'> & { row: Pick<Row, 'userId' | 'account'> }) {
+  const { t } = useLanguage()
+  return (
+    <Button asChild size="sm">
+      <Link
+        params={{ playerId: userId }}
+        search={{
+          compte: account?.id,
+          jeu: game === 'tft' ? 'tft' : undefined,
+        }}
+        to="/joueurs/$playerId"
+      >
+        {t.profile.see}
+        <ArrowRight aria-hidden />
+      </Link>
+    </Button>
+  )
+}
+
 function Details({
   game,
   row,
@@ -554,11 +577,11 @@ function Details({
             search={{ joueur: row.id }}
             to="/defis/$challengeId"
           >
-            {t.table.see}
-            <ArrowRight aria-hidden />
+            {t.profile.seeGames}
           </Link>
         </Button>
       )}
+      {challengeId && <ProfileButton game={game} row={row} />}
     </div>
   )
 }

@@ -120,6 +120,7 @@ function rowsOf<G extends Played>(
       avatarUrl: user?.user.avatarUrl ?? null,
       account: account
         ? {
+            id: account.id,
             gameName: account.gameName,
             tagLine: account.tagLine,
             region: account.region,

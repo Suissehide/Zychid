@@ -140,6 +140,18 @@ test('la première visite lit toute la saison, puis montre le détail', async ()
   expect(matches[0].players[0].puuid).toBeUndefined()
 })
 
+test('les rangs se notent même si personne n’ouvre le profil', async () => {
+  const { accounts } = await player(RIOT_ID)
+  const account = riot.get(RIOT_ID)
+  account.rank = { tier: 'GOLD', division: 'II', leaguePoints: 50 }
+  await readAll()
+  play()
+  account.rank = { ...account.rank, leaguePoints: 73 }
+  await readAll()
+  const { body } = await call(`/profiles/${accounts[0]?.id}/lol`)
+  expect(body.curve).toMatchObject([{ leaguePoints: 50 }, { leaguePoints: 73 }])
+})
+
 test('une partie jouée entre deux relevés donne ses LP, par file', async () => {
   const { accounts } = await player(RIOT_ID)
   const id = accounts[0]?.id ?? ''
@@ -181,8 +193,10 @@ test('deux amis de la même partie la font lire une seule fois', async () => {
   const matchId = play({ mates: ['mira#euw'] })
   riot.get('Mira#EUW').games.push(...riot.get(RIOT_ID).games)
   const match = jest.spyOn(riot.elorace.lol, 'match')
+  await readAll()
   for (const { id } of accounts) {
-    expect((await openLol(id)).games).toMatchObject([{ matchId }])
+    const { body } = await call(`/profiles/${id}/lol`)
+    expect(body.games).toMatchObject([{ matchId }])
   }
   expect(match).toHaveBeenCalledTimes(1)
 })

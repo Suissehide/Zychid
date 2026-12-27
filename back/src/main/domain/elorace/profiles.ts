@@ -200,6 +200,7 @@ const tft: Reader = {
 }
 
 const READERS: Record<Game, Reader> = { lol, tft }
+const GAMES = Object.keys(READERS) as Game[]
 
 const isSame = (a: Rank, b: Rank) =>
   a.tier === b.tier &&
@@ -372,13 +373,26 @@ export function createProfiles(
         read(game, account)
       }
     },
-    /** Tous les profils déjà ouverts une fois : sans relevé régulier, pas de courbe. */
+    /**
+     * Tous les comptes liés, même si personne n'a ouvert leur profil : Riot ne
+     * donne pas les anciens rangs, un relevé manqué est perdu pour la courbe.
+     */
     readAll: async () => {
-      const profiles = await prisma.profile.findMany({
-        include: { account: true },
-        orderBy: { triedAt: { sort: 'asc', nulls: 'first' } },
+      const accounts = await prisma.riotAccount.findMany({
+        include: { profiles: true },
       })
-      for (const { game, account } of profiles) {
+      const waiting = accounts
+        .flatMap(({ profiles, ...account }) =>
+          GAMES.map((game) => ({
+            game,
+            account,
+            triedAt:
+              profiles.find((one) => one.game === game)?.triedAt?.getTime() ??
+              0,
+          })),
+        )
+        .sort((a, b) => a.triedAt - b.triedAt)
+      for (const { game, account } of waiting) {
         await read(game, account)
       }
       // Les parties de comptes retirés depuis.

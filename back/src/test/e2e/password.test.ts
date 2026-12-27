@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 
 import { loadConfig } from '../../main/application/config'
+import { createProfiles } from '../../main/domain/elorace/profiles'
 import { createPrisma } from '../../main/infra/orm/prisma'
 import { buildServer } from '../../main/interfaces/http/server'
 
@@ -31,6 +32,8 @@ const build = (env = {}, options = {}) => {
     sendMail,
     champions: unused,
     tft: unused,
+    items: unused,
+    profiles: createProfiles(prisma, undefined, () => undefined),
     ...options,
   })
 }

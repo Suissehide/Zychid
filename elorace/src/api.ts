@@ -1,4 +1,5 @@
-import { LIVE, type Player, read } from '@zychid/ui/site/api'
+import { queryOptions } from '@tanstack/react-query'
+import { api, LIVE, type Player, read } from '@zychid/ui/site/api'
 
 export interface Rank {
   tier: string | null
@@ -101,7 +102,12 @@ export interface Row extends Player {
   teamId: string | null
   /** Le Riot ID, seulement si le joueur engage plusieurs comptes. */
   alias: string | null
-  account: { gameName: string; tagLine: string; region: string } | null
+  account: {
+    id: string
+    gameName: string
+    tagLine: string
+    region: string
+  } | null
   /** Vide tant que le joueur n'est pas classé. */
   place: number | null
   move: number
@@ -197,7 +203,103 @@ export interface InviteTeam extends TeamBase {
   members: (Player & { rank: Rank | null })[]
 }
 
+export type Role = 'TOP' | 'JUNGLE' | 'MIDDLE' | 'BOTTOM' | 'UTILITY'
+export type LolQueue = 'solo' | 'flex' | 'normal' | 'aram'
+export interface PlayerPage {
+  player: Player
+  isMe: boolean
+  /** Comptes que le joueur ne montre pas. */
+  hidden: number
+  accounts: ProfileAccount[]
+}
+export interface ProfileAccount {
+  id: string
+  gameName: string
+  tagLine: string
+  region: string
+  isHidden: boolean
+  ranks: Record<GameId, Rank>
+}
+/** Une file classée, avec son bilan de la saison. */
+export interface League extends Rank {
+  wins: number
+  losses: number
+}
+interface Profile {
+  readAt: string | null
+  nextReadAt: string | null
+  readFailed: boolean
+  /** Pendant une lecture : les parties lues, sur celles qui manquaient. */
+  reading: { done: number; total: number } | null
+  leagues: { main: League; flex?: League } | null
+  best: Reading | null
+  curve: Reading[]
+}
+export interface ProfileGame extends LolGame {
+  /** Sa place dans la liste des joueurs de la partie. */
+  seat: number
+  queue: LolQueue
+  remake: boolean
+  role: Role | null
+  damage: number
+  /** Six emplacements, zéro pour un vide. */
+  items: number[]
+  /** Part des kills de son équipe où il était. */
+  share: number
+  /** Le champion en face, à son poste. */
+  foe: number | null
+}
+/** Les parties vont de la plus récente à la plus ancienne. */
+export interface LolProfile extends Profile {
+  mates: { key: number; name: string; games: number; wins: number }[]
+  games: ProfileGame[]
+}
+export interface TftProfile extends Profile {
+  games: TftGame[]
+}
+export interface MatchPlayer {
+  name: string
+  championId: number
+  teamId: number
+  role: Role | null
+  win: boolean
+  kills: number
+  deaths: number
+  assists: number
+  cs: number
+  vision: number
+  damage: number
+  gold: number
+  items: number[]
+}
+
+const READING_MS = 3000
+const profile = <T extends Profile>(id: string, game: GameId) =>
+  queryOptions({
+    ...read<T>(`/profiles/${id}/${game}`),
+    // Pendant une lecture, la page se remplit sous les yeux du joueur.
+    refetchInterval: ({ state }) =>
+      state.data?.reading ? READING_MS : LIVE.refetchInterval,
+  })
+
 export const queries = {
+  player: (id: string) => read<PlayerPage>(`/players/${id}`),
+  lolProfile: (id: string) => profile<LolProfile>(id, 'lol'),
+  tftProfile: (id: string) => profile<TftProfile>(id, 'tft'),
+  /** Les dix joueurs de quelques parties : une partie finie ne change plus. */
+  matches: (id: string, ids: string[]) =>
+    queryOptions({
+      queryKey: ['matches', id, ...ids],
+      queryFn: () =>
+        api<{ matchId: string; players: MatchPlayer[] }[]>(
+          `/profiles/${id}/lol/matches?ids=${ids.join(',')}`,
+        ),
+      staleTime: Number.POSITIVE_INFINITY,
+    }),
+  items: read<{ id: number; fr: string; en: string }[]>(
+    '/items',
+    Number.POSITIVE_INFINITY,
+  ),
   challenges: read<Card[]>('/challenges'),
   challenge: (id: string) => ({
     ...read<Challenge>(`/challenges/${id}`),

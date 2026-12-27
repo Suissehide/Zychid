@@ -118,7 +118,6 @@ export const fr = {
     streakOf: 'série en cours',
     streak: (n: number) =>
       n >= 0 ? `${n} victoire${s(n)}` : `${-n} défaite${s(-n)}`,
-    see: 'Voir le joueur',
   },
 
   landing: {
@@ -425,6 +424,122 @@ export const fr = {
     see: 'Voir',
     accounts: (n: number): string =>
       n > 1 ? 'Comptes engagés' : 'Compte engagé',
+  },
+
+  profile: {
+    of: (name: string) => `Profil de ${name}`,
+    mine: 'Mon profil',
+    seasonGames: (n: number) => `${n} partie${s(n)} cette saison`,
+    games: 'Jeu',
+    accounts: 'Comptes Riot',
+    addAccount: 'Ajouter un compte',
+    noAccount: 'Aucun compte Riot',
+    noAccountText: (name: string) => `${name} n’en a pas encore lié.`,
+    noAccountMine: 'Lie ton compte, et tes stats arrivent ici.',
+    hidden: (n: number) => `${n} compte${s(n)} caché${s(n)}`,
+    hiddenText: (name: string) =>
+      `${name} choisit quels comptes se voient sur son profil.`,
+    isHidden: 'Caché, toi seul le vois',
+    hide: 'Cacher ce compte',
+    show: 'Montrer ce compte',
+    hideDone: 'Compte caché : toi seul le vois ici',
+    showDone: 'Compte visible sur ton profil',
+    tabs: { summary: 'Résumé', champions: 'Champions', games: 'Parties' },
+    tftUsed: 'Traits et unités',
+    tabsLabel: 'Parties du profil',
+
+    reading: 'On lit ses parties',
+    readingText: 'Ça prend quelques minutes. Tu peux partir, ça continue.',
+    readingOf: (done: number, total: number) =>
+      `${done} parties lues sur ${total}`,
+    downText: (date: string) =>
+      `Tu vois les stats du ${date}. On réessaie tout seul.`,
+
+    queues: {
+      solo: 'SoloQ',
+      flex: 'Flex',
+      normal: 'Normale',
+      aram: 'ARAM',
+    },
+    filters: { all: 'Tout', solo: 'SoloQ', flex: 'Flex', normal: 'Normales' },
+    ranked: 'Classé',
+    record: (wins: number, losses: number) =>
+      `${wins} victoire${s(wins)}, ${losses} défaite${s(losses)}`,
+    recordShort: (games: number, wins: number, losses: number) =>
+      `${games} partie${s(games)}, ${wins} V, ${losses} D`,
+    best: (rank: string) => `Le plus haut : ${rank}`,
+    nothing: 'Aucune partie cette saison',
+
+    latest: (n: number) =>
+      n > 1 ? `${n} dernières parties` : 'Dernière partie',
+    kdaOf: (score: string) => `${score} de KDA`,
+    ofPlayed: (wins: number, games: number) => `${wins} sur ${games}`,
+    newestFirst: 'La plus récente à gauche.',
+
+    curve: 'Sa courbe',
+    noCurve: 'Pas encore de courbe',
+    noCurveText: 'Elle démarre à son premier rang.',
+    newCurve: 'On vient de commencer',
+    newCurveText:
+      'Riot ne donne pas les anciens LP. On les note à partir d’aujourd’hui.',
+
+    list: 'Ses parties',
+    queue: 'File',
+    more: 'Voir plus de parties',
+    none: 'Zéro partie',
+    noneIn: (queue: string) => `Zéro partie en ${queue}`,
+    noneText: 'Rien cette saison sur ce compte.',
+    allQueues: 'Voir toutes les files',
+    remake: 'Remake',
+    csOf: (cs: number, perMinute: string) => `${cs} CS, ${perMinute}/min`,
+    shareOf: (share: string) => `${share} des kills`,
+    visionOf: (vision: number) => `Vision ${vision}`,
+    ratio: (value: string) => `KDA ${value}`,
+    details: (champion: string) => `Détail de la partie avec ${champion}`,
+    items: 'Objets',
+    his: 'Son équipe',
+    facing: 'En face',
+    teamTotals: (kills: number, gold: string) =>
+      `${kills} kill${s(kills)}, ${gold} d’or`,
+    columns: {
+      player: 'Joueur',
+      kda: 'KDA',
+      damage: 'Dégâts',
+      gold: 'Or',
+      cs: 'CS',
+      vision: 'Vision',
+    },
+    damageNote: 'Dégâts faits aux champions.',
+
+    champions: 'Champions',
+    allChampions: 'Voir tous ses champions',
+    roles: 'Postes',
+    role: {
+      TOP: 'Haut',
+      JUNGLE: 'Jungle',
+      MIDDLE: 'Milieu',
+      BOTTOM: 'Bas',
+      UTILITY: 'Support',
+    },
+    mates: 'Joue souvent avec',
+    champion: 'Champion',
+    allRoles: 'Tous',
+    roleOf: 'Poste',
+    sortBy: 'Trier par',
+    sorts: { games: 'Parties jouées', winrate: 'Winrate', ratio: 'KDA' },
+    csPerMinute: 'CS/min',
+    damagePerMinute: 'Dégâts/min',
+    vision: 'Vision',
+    beaten: 'Il les mange',
+    beatenNone: 'Personne pour l’instant.',
+    feared: 'Il se fait manger',
+    fearedNone: 'Par personne. La classe.',
+    foesNote: 'Champions croisés à son poste, au moins trois fois.',
+
+    topsOf: (games: number) => `top 4 sur ${games}`,
+    firsts: (n: number) => (n > 1 ? 'premières places' : 'première place'),
+    see: 'Voir tout son profil',
+    seeGames: 'Voir ses parties du défi',
   },
 
   manage: {
