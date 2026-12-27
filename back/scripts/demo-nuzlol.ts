@@ -165,7 +165,7 @@ export const PLANS: Plan[] = [
   {
     // Un champion sur le départ, un au repos, des morts, un départ et un remake.
     name: 'Objectif cent',
-    player: 'Léo',
+    player: 'Zelkyn',
     group: 'Les copains',
     last: 0.1,
     luck: 0.8,
@@ -184,7 +184,7 @@ export const PLANS: Plan[] = [
   {
     // Deux roulettes à lancer, une équipe pleine et une réserve.
     name: 'Sans filet',
-    player: 'Léo',
+    player: 'Zelkyn',
     isPublic: false,
     captureOn: 'assists',
     queues: [SOLO, FLEX],
@@ -200,7 +200,7 @@ export const PLANS: Plan[] = [
   },
   {
     name: 'Dernier souffle',
-    player: 'Léo',
+    player: 'Zelkyn',
     group: 'La Faille du jeudi',
     queues: [FLEX, DRAFT],
     readFailed: true,
@@ -212,7 +212,7 @@ export const PLANS: Plan[] = [
   {
     // Le tirage vient d'avoir lieu, aucune partie.
     name: 'Nouveau départ',
-    player: 'Léo',
+    player: 'Zelkyn',
     last: 0.4,
     luck: 1,
     games: 0,
@@ -220,7 +220,7 @@ export const PLANS: Plan[] = [
   },
   {
     name: 'Le grand run',
-    player: 'Léo',
+    player: 'Zelkyn',
     last: 40 * 24,
     luck: 0.74,
     games: 47,
@@ -232,7 +232,7 @@ export const PLANS: Plan[] = [
   },
   {
     name: 'Encore une et j’arrête',
-    player: 'Léo',
+    player: 'Zelkyn',
     group: 'Les copains',
     last: 17 * 24,
     luck: 0.62,
@@ -242,7 +242,7 @@ export const PLANS: Plan[] = [
   {
     // La pire partie possible : cinq défaites de suite.
     name: 'Trop vite',
-    player: 'Léo',
+    player: 'Zelkyn',
     last: 65 * 24,
     luck: 0.3,
     games: 5,
@@ -250,7 +250,7 @@ export const PLANS: Plan[] = [
   },
   {
     name: 'Celui dont on ne parle pas',
-    player: 'Léo',
+    player: 'Zelkyn',
     isPublic: false,
     last: 90 * 24,
     luck: 0.5,

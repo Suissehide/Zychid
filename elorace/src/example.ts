@@ -61,7 +61,7 @@ const line = (
   traits: [],
 })
 
-export const ME = 'Léo'
+export const ME = 'Zelkyn'
 export const LINES = [
   line(
     1,

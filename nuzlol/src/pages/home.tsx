@@ -97,7 +97,7 @@ function Trace({
 
 const EXAMPLE = [
   ['Nyxelle', 'Zen', 15, 4, 6],
-  ['Léo', 'Objectif cent', 12, 2, 4],
+  ['Zelkyn', 'Objectif cent', 12, 2, 4],
   ['Torvak', 'Full tank', 11, 5, 3],
   ['Soraline', 'Une dernière', 9, 3, 0],
   ['Kaelvyr', 'Midlane ou rien', 7, 1, 2],
@@ -114,7 +114,7 @@ function ShareExample() {
       const canvas = await drawShareImage(
         image({
           name: 'Le grand run',
-          by: 'Léo',
+          by: 'Zelkyn',
           games: 31,
           wins: 19,
           captures: 9,
@@ -316,7 +316,7 @@ function Landing() {
           <div className="max-lg:[&_li:nth-child(5)]:hidden">
             <Ranking
               linked={false}
-              mine="Léo"
+              mine="Zelkyn"
               runs={EXAMPLE.map(([player, run, wins, captures, alive]) => ({
                 id: player,
                 name: run,

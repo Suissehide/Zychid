@@ -110,11 +110,11 @@ const season = (
 /** Par compte Riot. Du Fer au Challenger, avec deux égalités : Oxalys et MidOuAfk au rang, Oxalys et Wardeur Fou en tout. */
 const CURRENT: Record<string, Season> = {
   Nyxelle: season(1152, 412, [31, 22, 4], 'Zyra Lux Morgana Sona', 20),
-  'Léo Nexus': season(1125, 355, [40, 35, 1], 'Garen Yasuo Ahri Lux', 19),
+  'Zelkyn Nexus': season(1125, 355, [40, 35, 1], 'Garen Yasuo Ahri Lux', 19),
   Torvak: season(1131, 290, [28, 24, -1], 'Jinx Ashe Vi', 21),
   Kaelvyr: season(935, 240, [50, 50, 1], 'Yasuo Thresh Leona', 14),
   Soraline: season(855, 185, [22, 19, 2], 'Ahri Lux Soraka', 0),
-  'Léo du soir': season(745, 105, [18, 12, 2], 'Lux Ahri', 23),
+  'Zelkyn du soir': season(745, 105, [18, 12, 2], 'Lux Ahri', 23),
   Pikalune: season(710, 139, [30, 31, -5], 'Teemo Yasuo Annie', 17),
   Oxalys: season(665, 90, [14, 12, 1], 'Leona Soraka Braum', 13),
   MidOuAfk: season(575, 180, [24, 22, -1], 'Zed Syndra Katarina', 22),
@@ -125,18 +125,18 @@ const CURRENT: Record<string, Season> = {
   Drakhen: season(2690, 270, [44, 33, 7], 'Aatrox Darius Camille', 21),
   'Zephyrion le Vif': season(3620, 310, [58, 41, 2], 'LeeSin Viego Graves', 15),
 }
-/** Léo gagne. */
+/** Zelkyn gagne. */
 const AUTUMN: Record<string, Season> = {
-  'Léo Nexus': season(905, 298, [36, 29, 3], 'Garen Ahri Yasuo', 19),
+  'Zelkyn Nexus': season(905, 298, [36, 29, 3], 'Garen Ahri Yasuo', 19),
   Nyxelle: season(960, 192, [24, 21, -1], 'Zyra Lux Sona', 20),
   Torvak: season(1010, 71, [19, 18, -2], 'Jinx Vi', 21),
   Pikalune: season(702, -36, [12, 15, 1], 'Teemo Annie', 17),
 }
-/** Deux vainqueurs à égalité parfaite, Léo finit troisième. */
+/** Deux vainqueurs à égalité parfaite, Zelkyn finit troisième. */
 const SUMMER: Record<string, Season> = {
   Kaelvyr: season(720, 210, [22, 18, 2], 'Yasuo Yone', 14),
   Soraline: season(640, 210, [22, 18, -1], 'Ahri Lux', 21),
-  'Léo Nexus': season(790, 115, [25, 23, -3], 'Garen Lux', 19),
+  'Zelkyn Nexus': season(790, 115, [25, 23, -3], 'Garen Lux', 19),
   Brumeval: season(410, -60, [9, 14, -4], 'Teemo', 18),
 }
 
@@ -170,7 +170,7 @@ export async function addChallenges(
     }))
     const gamesBy = (name: string) =>
       played.find((one) => one.name === name)?.games ?? []
-    meet(gamesBy('Léo Nexus'), gamesBy('Nyxelle'), 5)
+    meet(gamesBy('Zelkyn Nexus'), gamesBy('Nyxelle'), 5)
     meet(gamesBy('Zephyrion le Vif'), gamesBy('Drakhen'), 4)
     for (const { name, start, games } of played) {
       const accountId = accountOf(name)
@@ -240,7 +240,7 @@ export async function addChallenges(
         // Fermé pour que le serveur ne cherche pas ces faux comptes chez Riot.
         closedAt: new Date(),
         favourites: more.favourite
-          ? { create: { userId: userOf('Léo').id } }
+          ? { create: { userId: userOf('Zelkyn').id } }
           : undefined,
         participants: {
           create: names.slice(more.isReferee ? 1 : 0).map((one, index) => ({
@@ -250,7 +250,9 @@ export async function addChallenges(
             ),
             accounts: {
               create: (
-                more.accounts?.[one] ?? [one === 'Léo' ? 'Léo Nexus' : one]
+                more.accounts?.[one] ?? [
+                  one === 'Zelkyn' ? 'Zelkyn Nexus' : one,
+                ]
               ).map((account) => ({ accountId: accountOf(account) })),
             },
           })),
@@ -259,7 +261,7 @@ export async function addChallenges(
     })
   const start = new Date(current.from)
   const everyone = [
-    'Léo',
+    'Zelkyn',
     'Nyxelle',
     'Torvak',
     'Kaelvyr',
@@ -282,13 +284,13 @@ export async function addChallenges(
     {
       favourite: true,
       // Vesperine a retiré son compte Riot depuis son inscription.
-      accounts: { Léo: ['Léo Nexus', 'Léo du soir'], Vesperine: [] },
+      accounts: { Zelkyn: ['Zelkyn Nexus', 'Zelkyn du soir'], Vesperine: [] },
     },
   )
   await add(
     'Duel sans pitié',
     'duel',
-    ['Kaelvyr', 'Léo'],
+    ['Kaelvyr', 'Zelkyn'],
     start,
     dayAt(9, 23),
     { rankBy: 'progress', isPublic: false, maxGames: 200 },
@@ -296,7 +298,7 @@ export async function addChallenges(
   await add(
     'Sprint de 25 parties',
     'sprint',
-    ['Léo', 'Torvak', 'Nyxelle', 'Pikalune', 'Oxalys'],
+    ['Zelkyn', 'Torvak', 'Nyxelle', 'Pikalune', 'Oxalys'],
     dayAt(-12),
     dayAt(2, 20),
     // Riot n'a pas répondu à la dernière lecture.
@@ -305,12 +307,12 @@ export async function addChallenges(
   await add(
     'Le tournoi des petits nouveaux !',
     'arbitre',
-    ['Léo', 'Brumeval', 'Wardeur Fou', 'Oxalys'],
+    ['Zelkyn', 'Brumeval', 'Wardeur Fou', 'Oxalys'],
     start,
     dayAt(15, 23),
     { isPublic: false, isReferee: true },
   )
-  // Léo les suit sans y jouer.
+  // Zelkyn les suit sans y jouer.
   await add(
     'Coup d’envoi',
     'coup-d-envoi',
@@ -340,28 +342,35 @@ export async function addChallenges(
   await add(
     'La revanche',
     'revanche',
-    ['Léo', 'Nyxelle', 'Kaelvyr'],
+    ['Zelkyn', 'Nyxelle', 'Kaelvyr'],
     dayAt(4, 18),
     dayAt(32),
     { isPublic: false },
   )
-  await add('Qui me suit ?', 'qui-me-suit', ['Léo'], dayAt(9, 20), dayAt(23), {
-    rankBy: 'progress',
-    maxGames: 50,
-  })
+  await add(
+    'Qui me suit ?',
+    'qui-me-suit',
+    ['Zelkyn'],
+    dayAt(9, 20),
+    dayAt(23),
+    {
+      rankBy: 'progress',
+      maxGames: 50,
+    },
+  )
 
   // Terminés.
   await add(
     'Course d’automne',
     'course-d-automne',
-    ['Nyxelle', 'Léo', 'Torvak', 'Pikalune'],
+    ['Nyxelle', 'Zelkyn', 'Torvak', 'Pikalune'],
     new Date(past.from),
     new Date(past.to + HOUR),
   )
   await add(
     'La montée de l’été',
     'ete',
-    ['Kaelvyr', 'Léo', 'Soraline', 'Brumeval'],
+    ['Kaelvyr', 'Zelkyn', 'Soraline', 'Brumeval'],
     new Date(older.from),
     new Date(older.to + HOUR),
     { rankBy: 'progress' },
@@ -379,7 +388,7 @@ export async function addChallenges(
   await add(
     'La table des grands',
     'table-des-grands',
-    ['Tanukiro', 'Drakhen', 'Nyxelle', 'Léo'],
+    ['Tanukiro', 'Drakhen', 'Nyxelle', 'Zelkyn'],
     start,
     dayAt(10, 23),
     { game: 'tft', rankBy: 'progress', isPublic: false, maxGames: 200 },
@@ -387,7 +396,7 @@ export async function addChallenges(
   await add(
     'Top 4 ou rien',
     'top-4',
-    ['Soraline', 'Léo', 'Oxalys'],
+    ['Soraline', 'Zelkyn', 'Oxalys'],
     dayAt(7, 19),
     dayAt(35),
     { game: 'tft', maxGames: 80 },
@@ -396,7 +405,7 @@ export async function addChallenges(
   await add(
     'Entre deux sets',
     'deux-sets',
-    ['Léo', 'Kaelvyr', 'Soraline'],
+    ['Zelkyn', 'Kaelvyr', 'Soraline'],
     new Date(past.from),
     new Date(past.to + HOUR),
     { game: 'tft', maxGames: 60 },

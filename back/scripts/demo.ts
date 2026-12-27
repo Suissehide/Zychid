@@ -16,7 +16,7 @@ if (process.env.DEV_LOGIN !== 'true') {
 
 /** Pseudos inventés, avec l'icône de profil et les comptes Riot de chacun. */
 const PLAYERS: [name: string, icon: number | null, ...riotIds: string[]][] = [
-  ['Léo', null, 'Léo Nexus#2604', 'Léo du soir#1234'],
+  ['Zelkyn', null, 'Zelkyn Nexus#2604', 'Zelkyn du soir#1234'],
   ['Nyxelle', 7, 'Nyxelle#ZYRA'],
   ['Torvak', 9, 'Torvak#4521'],
   ['Soraline', 23, 'Soraline#0312'],
@@ -55,7 +55,8 @@ for (const [displayName, icon, ...riotIds] of PLAYERS) {
       identities: {
         create: {
           provider: 'discord',
-          subject: displayName === 'Léo' ? DEMO_SUBJECT : `demo-${displayName}`,
+          subject:
+            displayName === 'Zelkyn' ? DEMO_SUBJECT : `demo-${displayName}`,
         },
       },
       accounts: {
@@ -110,7 +111,7 @@ const addGroup = async (
   groups[name] = id
 }
 await addGroup('Les copains', 'demo-copains', [
-  'Léo',
+  'Zelkyn',
   'Nyxelle',
   'Torvak',
   'Soraline',
@@ -123,11 +124,11 @@ await addGroup('Les copains', 'demo-copains', [
 await addGroup(
   'La Faille du jeudi',
   'demo-jeudi',
-  ['Tanukiro', 'Léo', 'JungleDiff42', 'Drakhen'],
+  ['Tanukiro', 'Zelkyn', 'JungleDiff42', 'Drakhen'],
   { isPrivate: false },
 )
-await addGroup('Duo du dimanche', 'demo-duo', ['Léo'])
-// Léo n'en fait pas partie : pour essayer les deux pages d'invitation.
+await addGroup('Duo du dimanche', 'demo-duo', ['Zelkyn'])
+// Zelkyn n'en fait pas partie : pour essayer les deux pages d'invitation.
 await addGroup('Les insomniaques', 'demo-rejoindre', [
   'MidOuAfk',
   'Wardeur Fou',
@@ -153,10 +154,10 @@ await addChallenges(
 )
 await addTeamChallenges(prisma, userOf, (name) => get(accounts, name))
 
-// Sans identifiants Twitch, le serveur invente les lives de ces chaînes ; celle de Léo est hors ligne.
+// Sans identifiants Twitch, le serveur invente les lives de ces chaînes ; celle de Zelkyn est hors ligne.
 await prisma.twitchChannel.createMany({
   data: [
-    ['Léo', 'demo-leo', 'leo_tilt'],
+    ['Zelkyn', 'demo-zelkyn', 'zelkyn_tilt'],
     ['Nyxelle', 'demo-nyxelle', 'nyxelle_joue'],
     ['Kaelvyr', 'demo-kaelvyr', 'kaelvyr'],
     ['Torvak', 'demo-torvak', 'torvak_gg'],

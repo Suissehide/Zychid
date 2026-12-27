@@ -37,7 +37,7 @@ const season = (
 
 const CURRENT: Record<string, Season> = {
   Nyxelle: season(1325, 310, [29, 48, 3.9, 4], 20),
-  'Léo Nexus': season(1287, 285, [28, 52, 4.4, 1], 19),
+  'Zelkyn Nexus': season(1287, 285, [28, 52, 4.4, 1], 19),
   Torvak: season(1280, 260, [21, 39, 4.3, -1], 21),
   Kaelvyr: season(1120, 95, [29, 60, 4.6, 1], 14),
   Soraline: season(990, 170, [17, 33, 4.4, 2], 23),
@@ -49,7 +49,7 @@ const CURRENT: Record<string, Season> = {
 }
 /** Un nouveau set sort au milieu : tout le monde perd un palier et demi. */
 const PAST: Record<string, Season> = {
-  'Léo Nexus': season(1010, 380, [24, 41, 4.1, 2], 19),
+  'Zelkyn Nexus': season(1010, 380, [24, 41, 4.1, 2], 19),
   Kaelvyr: season(1080, 260, [22, 40, 4.3, -1], 20),
   Soraline: season(900, 210, [18, 36, 4.5, 1], 21),
 }
@@ -175,7 +175,7 @@ export async function addTftGames(
     const gamesBy = (name: string) =>
       played.find((one) => one.name === name)?.games ?? []
     if (all === CURRENT) {
-      share(gamesBy('Léo Nexus'), gamesBy('Nyxelle'), 3)
+      share(gamesBy('Zelkyn Nexus'), gamesBy('Nyxelle'), 3)
     }
     for (const { name, start, games } of played) {
       const accountId = accountOf(name)

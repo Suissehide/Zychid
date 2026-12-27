@@ -50,7 +50,7 @@ export async function addTeamChallenges(
         isPublic: true,
         inviteCode: `demo-${demo.code}`,
         inviteExpiresAt: new Date(now + 30 * DAY),
-        ownerId: userOf('Léo').id,
+        ownerId: userOf('Zelkyn').id,
         readAt: new Date(now - 2 * MINUTE),
         triedAt: new Date(now - 2 * MINUTE),
         // Fermé pour que le serveur ne cherche pas ces faux comptes chez Riot.
@@ -61,7 +61,7 @@ export async function addTeamChallenges(
     let rank = 0
     const enter = async (name: string, teamId: string | null) => {
       // Un seul compte par joueur en équipe.
-      const accountId = accountOf(name === 'Léo' ? 'Léo Nexus' : name)
+      const accountId = accountOf(name === 'Zelkyn' ? 'Zelkyn Nexus' : name)
       rank += 1
       await prisma.participant.create({
         data: {
@@ -111,7 +111,7 @@ export async function addTeamChallenges(
       {
         name: 'Les Hardstuck',
         emblem: 'hourglass',
-        members: ['Léo', 'Oxalys'],
+        members: ['Zelkyn', 'Oxalys'],
       },
       { name: 'Rang 5', emblem: 'checker', members: ['Kaelvyr', 'Soraline'] },
       { name: 'Full tilt', emblem: 'bolt', members: ['Nyxelle', 'Brumeval'] },
@@ -129,7 +129,7 @@ export async function addTeamChallenges(
       {
         name: 'Les Hardstuck',
         emblem: 'hourglass',
-        members: ['Léo', 'Pikalune'],
+        members: ['Zelkyn', 'Pikalune'],
       },
       {
         name: 'Les Remplaçants',
@@ -151,7 +151,7 @@ export async function addTeamChallenges(
       {
         name: 'Les Hardstuck',
         emblem: 'hourglass',
-        members: ['Léo', 'Torvak'],
+        members: ['Zelkyn', 'Torvak'],
       },
       {
         name: 'Marée basse',
@@ -173,7 +173,7 @@ export async function addTeamChallenges(
       {
         name: 'Les Étoilés',
         emblem: 'star',
-        members: ['Léo', 'Kaelvyr', 'Pikalune', 'Oxalys'],
+        members: ['Zelkyn', 'Kaelvyr', 'Pikalune', 'Oxalys'],
       },
       {
         name: 'After à 3 h',
@@ -193,7 +193,7 @@ export async function addTeamChallenges(
       {
         name: 'Les Hardstuck',
         emblem: 'hourglass',
-        members: ['Léo', 'Oxalys', 'Nyxelle'],
+        members: ['Zelkyn', 'Oxalys', 'Nyxelle'],
       },
       { name: 'Rang 5', emblem: 'checker', members: ['Kaelvyr', 'Soraline'] },
       { name: 'Bot diff', emblem: 'ring', members: ['Pikalune'] },
@@ -209,7 +209,7 @@ export async function addTeamChallenges(
     endsAt: dayAt(14, 23),
     rankBy: 'progress',
     teams: [
-      { name: 'Les Hardstuck', emblem: 'hourglass', members: ['Léo'] },
+      { name: 'Les Hardstuck', emblem: 'hourglass', members: ['Zelkyn'] },
       {
         name: 'Rang 5',
         emblem: 'checker',
