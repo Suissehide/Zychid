@@ -58,6 +58,7 @@
 ### À prévoir avant l'ouverture au public
 
 - Relire les CGU et la confidentialité, y ajouter une adresse de contact.
+- Compléter les mentions légales : éditeur du site et hébergeur.
 - Mention de non-affiliation à Riot.
 - Domaine définitif : le changer après l'approbation demanderait une nouvelle vérification.
 - Sauvegardes de la base et alerte quand la lecture des parties s'arrête.
