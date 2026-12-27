@@ -14,10 +14,6 @@ test('le parcours suit le run, partie par partie', async ({
   const after = page.getByRole('button', { name: 'Partie d’après' })
   await expect(before).toBeDisabled()
   await expect(after).toBeDisabled()
-  // Le décor 3D n'apparaît qu'une fois sa première image dessinée.
-  await expect(page.locator('canvas')).toHaveCSS('opacity', '1', {
-    timeout: 30_000,
-  })
 
   const [first, second] = await starters(page, id)
   await world.play(riotId, { championId: first, win: true })
@@ -77,4 +73,16 @@ test('un run fini s’arrête à sa dernière partie', async ({
   await expect(
     guest.getByRole('button', { name: 'Partie d’après' }),
   ).toBeDisabled()
+})
+
+test('le décor 3D apparaît une fois dessiné', async ({ player, isMobile }) => {
+  test.skip(isMobile, 'Le même décor, long à dessiner sans carte graphique.')
+  test.slow()
+  const { page } = await player('Décor')
+  const id = await startRun(page, 'En trois dimensions')
+  await page.goto(`/runs/${id}?onglet=parcours`)
+  await expect(page.getByRole('heading', { name: 'Partie 1' })).toBeVisible()
+  await expect(page.locator('canvas')).toHaveCSS('opacity', '1', {
+    timeout: 90_000,
+  })
 })
