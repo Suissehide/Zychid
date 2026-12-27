@@ -98,6 +98,10 @@ model RiotAccount {
   rankedGames  RankedGame[]
   tftGames     TftGame[]
   rankReadings RankReading[]
+  /// Caché du profil public par son joueur ; un défi le montre quand même.
+  isHidden     Boolean            @default(false)
+  seats        LolSeat[]
+  profiles     Profile[]
 
   @@index([userId])
 }
@@ -259,10 +263,60 @@ model TftGame {
   @@index([accountId, endedAt])
 }
 
+/// Une partie de LoL et ses joueurs, partagée entre les profils de ceux qui l'ont jouée.
+model LolMatch {
+  id        String    @id
+  queue     Int
+  remake    Boolean
+  duration  Int
+  startedAt DateTime
+  endedAt   DateTime
+  /// LolPlayer[], dans l'ordre de Riot.
+  players   Json
+  seats     LolSeat[]
+}
+
+model LolSeat {
+  accountId String
+  matchId   String
+  account   RiotAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  match     LolMatch    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  /// Place du compte dans la liste des joueurs : son puuid change avec la clé d'API.
+  seat      Int
+
+  @@id([accountId, matchId])
+  @@index([matchId])
+}
+
+/// Lecture des parties d'un compte pour sa page de stats, dès sa première visite.
+model Profile {
+  accountId  String
+  game       Game
+  account    RiotAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// Début de la dernière lecture complète, puis du dernier essai.
+  readAt     DateTime?
+  triedAt    DateTime?
+  readFailed Boolean     @default(false)
+  /// Avancement de la lecture en cours.
+  done       Int         @default(0)
+  total      Int         @default(0)
+  /// Leagues : rang et bilan de la saison, par file classée.
+  leagues    Json?
+
+  @@id([accountId, game])
+}
+
+/// File classée où un rang est relevé.
+enum Ladder {
+  lol
+  flex
+  tft
+}
+
 /// Rang d'un compte à un moment donné : Riot ne donne que le rang actuel.
 model RankReading {
   accountId    String
-  game         Game        @default(lol)
+  game         Ladder      @default(lol)
   at           DateTime
   account      RiotAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
   /// Vide tant que le compte n'est pas classé.

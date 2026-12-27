@@ -1,6 +1,6 @@
 import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
-import type { Champions } from '@zychid/riot/champions'
+import type { Champions, Items } from '@zychid/riot/champions'
 import type { RiotClient } from '@zychid/riot/client'
 import type { TftSets } from '@zychid/riot/tft'
 import Fastify, { type FastifyServerOptions } from 'fastify'
@@ -11,6 +11,7 @@ import {
 
 import type { Config } from '../../application/config'
 import type { Live } from '../../domain/elorace/live'
+import type { Profiles } from '../../domain/elorace/profiles'
 import type { RiotClients } from '../../domain/elorace/sources'
 import { Refusal } from '../../domain/errors'
 import type { OAuthClients } from '../../infra/oauth/providers'
@@ -19,6 +20,7 @@ import { authRoutes } from './auth.routes'
 import { challengeRoutes, publicChallengeRoutes } from './challenge.routes'
 import { groupRoutes } from './group.routes'
 import { meRoutes } from './me.routes'
+import { profileRoutes, publicProfileRoutes } from './profile.routes'
 import { publicRoutes } from './public.routes'
 import { riotRoutes } from './riot.routes'
 import { runRoutes } from './run.routes'
@@ -31,6 +33,8 @@ export interface Deps {
   oauth: OAuthClients
   champions: Champions
   tft: TftSets
+  items: Items
+  profiles: Profiles
   /** Absents sans clé d'API. */
   riot?: RiotClient
   riotElorace?: RiotClients
@@ -102,6 +106,7 @@ export async function buildServer(
       await api.register(authRoutes(deps))
       await api.register(publicRoutes(deps))
       await api.register(publicChallengeRoutes(deps))
+      await api.register(publicProfileRoutes(deps))
       await api.register(async (signedIn) => {
         requireSession(signedIn, prisma)
         await signedIn.register(meRoutes(deps))
@@ -110,6 +115,7 @@ export async function buildServer(
         await signedIn.register(groupRoutes(deps))
         await signedIn.register(challengeRoutes(deps))
         await signedIn.register(twitchRoutes(deps))
+        await signedIn.register(profileRoutes(deps))
       })
     },
     { prefix: '/api' },

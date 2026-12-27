@@ -1,9 +1,10 @@
-import { createChampions } from '@zychid/riot/champions'
+import { createChampions, createItems } from '@zychid/riot/champions'
 import { createRiotClient } from '@zychid/riot/client'
 import { createTftSet } from '@zychid/riot/tft'
 
 import { loadConfig } from './application/config'
 import { createLive } from './domain/elorace/live'
+import { createProfiles } from './domain/elorace/profiles'
 import { syncOpenChallenges } from './domain/elorace/sync'
 import { syncActiveRuns } from './domain/nuzlol/runs'
 import { createOAuthClients } from './infra/oauth/providers'
@@ -29,6 +30,9 @@ const createClient = () => {
 }
 const twitch = createClient()
 const live = twitch && createLive(prisma, twitch)
+const profiles = createProfiles(prisma, riotElorace, (error) =>
+  app.log.warn(error),
+)
 const app = await buildServer(
   {
     config,
@@ -36,6 +40,8 @@ const app = await buildServer(
     oauth: createOAuthClients(config.providers),
     champions: createChampions(),
     tft: createTftSet(),
+    items: createItems(),
+    profiles,
     riot,
     riotElorace,
     live,
@@ -65,10 +71,23 @@ const LIVE_EVERY_MS = 60 * 1000
 const readLive = () => live?.read().catch((error) => app.log.warn(error))
 const liveTimer = setInterval(readLive, LIVE_EVERY_MS)
 
+const PROFILES_EVERY_MS = 60 * 60 * 1000
+let isReadingProfiles = false
+const readProfiles = async () => {
+  if (isReadingProfiles) {
+    return
+  }
+  isReadingProfiles = true
+  await profiles.readAll().catch((error) => app.log.error(error))
+  isReadingProfiles = false
+}
+const profilesTimer = setInterval(readProfiles, PROFILES_EVERY_MS)
+
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     clearInterval(timer)
     clearInterval(liveTimer)
+    clearInterval(profilesTimer)
     await app.close()
     await prisma.$disconnect()
     process.exit(0)
@@ -78,3 +97,4 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 await app.listen({ host: config.host, port: config.port })
 readGames()
 readLive()
+readProfiles()

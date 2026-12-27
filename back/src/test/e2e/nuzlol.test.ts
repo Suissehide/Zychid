@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { RiotError } from '@zychid/riot/client'
 
 import { loadConfig } from '../../main/application/config'
+import { createProfiles } from '../../main/domain/elorace/profiles'
 import type { RunState } from '../../main/domain/nuzlol/engine'
 import { saveGame } from '../../main/domain/nuzlol/runs'
 import { openSession } from '../../main/domain/sessions'
@@ -23,6 +24,7 @@ const riot = {
   summoner: jest.fn(),
   leagues: jest.fn(),
   matchIds: jest.fn(),
+  allMatchIds: jest.fn(),
   match: jest.fn(),
   timeline: jest.fn(),
   tftLeagues: jest.fn(),
@@ -110,6 +112,8 @@ beforeAll(async () => {
     riot,
     champions: () => Promise.resolve({ version: '1', champions }),
     tft: () => Promise.reject(new Error('inutile ici')),
+    items: () => Promise.reject(new Error('inutile ici')),
+    profiles: createProfiles(prisma, undefined, () => undefined),
   })
 }, 60_000)
 

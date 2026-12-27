@@ -27,6 +27,55 @@ export function readResult(match: Match, puuid: string) {
   }
 }
 
+export const ROLES = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'] as const
+export type Role = (typeof ROLES)[number]
+
+/** Un des joueurs d'une partie, tel que le profil le montre. */
+export interface LolPlayer {
+  puuid: string
+  name: string
+  championId: number
+  teamId: number
+  role: Role | null
+  win: boolean
+  kills: number
+  deaths: number
+  assists: number
+  cs: number
+  vision: number
+  damage: number
+  gold: number
+  /** Six emplacements, zéro pour un vide. */
+  items: number[]
+}
+
+/** La partie entière, avec tous ses joueurs. */
+export const readMatch = ({ info }: Match) => ({
+  queue: info.queueId,
+  remake: info.participants.some((p) => p.gameEndedInEarlySurrender),
+  duration: info.gameDuration,
+  startedAt: new Date(info.gameStartTimestamp),
+  endedAt: new Date(info.gameEndTimestamp),
+  players: info.participants.map(
+    (p): LolPlayer => ({
+      puuid: p.puuid,
+      name: p.riotIdGameName ?? '',
+      championId: p.championId,
+      teamId: p.teamId,
+      role: ROLES.find((role) => role === p.teamPosition) ?? null,
+      win: p.win,
+      kills: p.kills,
+      deaths: p.deaths,
+      assists: p.assists,
+      cs: p.totalMinionsKilled + p.neutralMinionsKilled,
+      vision: p.visionScore,
+      damage: p.totalDamageDealtToChampions,
+      gold: p.goldEarned,
+      items: [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5],
+    }),
+  ),
+})
+
 /** La partie vue par un joueur : son résultat et qui il a tué ou aidé à tuer. */
 export function readGame(match: Match, timeline: Timeline, puuid: string) {
   const { info } = match

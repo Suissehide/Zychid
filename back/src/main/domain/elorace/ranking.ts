@@ -103,7 +103,7 @@ const streakOf = (games: Played[]) => {
   return last.win ? length : -length
 }
 
-const highest = (readings: Reading[]) =>
+export const highest = (readings: Reading[]) =>
   readings.reduce<Reading | undefined>(
     (best, one) =>
       (pointsOf(one) ?? -1) > (best ? (pointsOf(best) ?? -1) : -1) ? one : best,

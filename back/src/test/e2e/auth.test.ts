@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 
 import { loadConfig } from '../../main/application/config'
+import { createProfiles } from '../../main/domain/elorace/profiles'
 import type { Profile } from '../../main/infra/oauth/providers'
 import { createPrisma } from '../../main/infra/orm/prisma'
 import { buildServer } from '../../main/interfaces/http/server'
@@ -36,6 +37,8 @@ const build = (env = {}) => {
     oauth: { discord: client, google: client },
     champions: () => Promise.reject(new Error('inutile ici')),
     tft: () => Promise.reject(new Error('inutile ici')),
+    items: () => Promise.reject(new Error('inutile ici')),
+    profiles: createProfiles(prisma, undefined, () => undefined),
   })
 }
 let app: Awaited<ReturnType<typeof build>>

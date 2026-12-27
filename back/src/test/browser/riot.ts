@@ -1,4 +1,4 @@
-import { type RiotClient, RiotError } from '@zychid/riot/client'
+import { PAGE, type RiotClient, RiotError } from '@zychid/riot/client'
 import type { Match, TftMatch, Timeline } from '@zychid/riot/types'
 
 export interface FakeRank {
@@ -16,6 +16,8 @@ export interface Play {
   kills?: number[]
   assists?: number[]
   deaths?: number
+  /** Coéquipiers, par leur pseudo ; avec eux, la partie compte dix joueurs. */
+  mates?: string[]
 }
 
 /** Une partie TFT : la place de chaque joueur connu, et de quoi composer sa table. */
@@ -28,6 +30,7 @@ export interface TftPlay {
 interface FakeAccount {
   icon: number
   rank: FakeRank | null
+  flexRank: FakeRank | null
   isDown: boolean
   games: { match: Match; timeline: Timeline }[]
   tftRank: FakeRank | null
@@ -37,11 +40,16 @@ interface FakeAccount {
 const ME = 1
 const ENEMIES = 6
 const START_ICON = 1
+const MATE_CHAMPIONS = [57, 103, 222, 89]
 
 /** Le puuid n'est que le Riot ID ; Riot en donne un autre à chaque clé d'API. */
 const nameOf = (puuid: string) => puuid.replace(/^(elorace|tft):/, '')
 
-const leaguesOf = (queueType: string, rank: FakeRank | null) =>
+const leaguesOf = (
+  queueType: string,
+  rank: FakeRank | null,
+  [wins, losses]: [number, number],
+) =>
   rank
     ? [
         {
@@ -49,9 +57,13 @@ const leaguesOf = (queueType: string, rank: FakeRank | null) =>
           tier: rank.tier,
           rank: rank.division,
           leaguePoints: rank.leaguePoints,
+          wins,
+          losses,
         },
       ]
     : []
+
+const ROLES = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']
 
 /** Un Riot en mémoire, piloté par les tests. Un pseudo qui commence par « Inconnu » n'existe pas. */
 export function createFakeRiot() {
@@ -61,6 +73,7 @@ export function createFakeRiot() {
     const found = accounts.get(key) ?? {
       icon: START_ICON,
       rank: null,
+      flexRank: null,
       isDown: false,
       games: [],
       tftRank: null,
@@ -122,9 +135,28 @@ export function createFakeRiot() {
         answer(() => ({ puuid, profileIconId: reach(puuid).icon })),
       leagues: (_, puuid) =>
         answer(() => {
-          const { rank } = reach(puuid)
-          return leaguesOf('RANKED_SOLO_5x5', rank)
+          const { rank, flexRank, games } = reach(puuid)
+          const record = (queue: number): [number, number] => {
+            const played = games
+              .map(({ match }) => match.info)
+              .filter(({ queueId }) => queueId === queue)
+            const wins = played.filter(
+              ({ participants }) => participants[0]?.win,
+            ).length
+            return [wins, played.length - wins]
+          }
+          return [
+            ...leaguesOf('RANKED_SOLO_5x5', rank, record(420)),
+            ...leaguesOf('RANKED_FLEX_SR', flexRank, record(440)),
+          ]
         }),
+      allMatchIds: (_, puuid, _since, start) =>
+        answer(() =>
+          reach(puuid)
+            .games.map(({ match }) => match.metadata.matchId)
+            .reverse()
+            .slice(start, start + PAGE),
+        ),
       matchIds: (_, puuid, queue) =>
         answer(() =>
           reach(puuid)
@@ -134,7 +166,10 @@ export function createFakeRiot() {
       match: (_, id) => answer(() => seen(gameOf(id).match)),
       timeline: (_, id) => answer(() => gameOf(id).timeline),
       tftLeagues: (_, puuid) =>
-        answer(() => leaguesOf('RANKED_TFT', reach(puuid).tftRank)),
+        answer(() => {
+          const { tftRank, tftGames } = reach(puuid)
+          return leaguesOf('RANKED_TFT', tftRank, [0, tftGames.length])
+        }),
       tftMatchIds: (_, puuid) =>
         answer(() =>
           reach(puuid).tftGames.map(({ metadata }) => metadata.match_id),
@@ -158,7 +193,12 @@ export function createFakeRiot() {
 
   let count = 0
   const play = (riotId: string, game: Play) => {
-    const { kills = [], assists = [], deaths = game.win ? 1 : 6 } = game
+    const {
+      kills = [],
+      assists = [],
+      deaths = game.win ? 1 : 6,
+      mates = [],
+    } = game
     const victims = [...new Set([...kills, ...assists])]
     const idOf = (championId: number) => ENEMIES + victims.indexOf(championId)
     const player = (
@@ -179,6 +219,19 @@ export function createFakeRiot() {
       visionScore: 20,
       teamId: isMine ? 100 : 200,
       gameEndedInEarlySurrender: Boolean(game.remake),
+      riotIdGameName: isMine
+        ? puuid.split('#')[0]
+        : `Adversaire ${participantId}`,
+      teamPosition:
+        ROLES[isMine ? participantId - ME : participantId - ENEMIES],
+      totalDamageDealtToChampions: isMine ? 21_300 : 14_200,
+      goldEarned: 11_400,
+      item0: 3078,
+      item1: 3047,
+      item2: 0,
+      item3: 0,
+      item4: 0,
+      item5: 0,
     })
     const now = Date.now()
     count += 1
@@ -194,6 +247,9 @@ export function createFakeRiot() {
           gameDuration: 1800,
           participants: [
             player(ME, riotId.toLowerCase(), game.championId, true),
+            ...mates.map((name, index) =>
+              player(ME + 1 + index, name, MATE_CHAMPIONS[index] ?? 1, true),
+            ),
             ...victims.map((championId) =>
               player(idOf(championId), 'adversaire', championId, false),
             ),
