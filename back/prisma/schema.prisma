@@ -112,6 +112,8 @@ model RiotAccount {
   tier         String?
   division     String?
   leaguePoints Int?
+  /// Dernière lecture du rang demandée à Riot.
+  triedAt      DateTime?
   userId       String
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   runs         RunAccount[]

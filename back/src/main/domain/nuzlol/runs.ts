@@ -8,6 +8,7 @@ import type { Prisma } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { Refusal } from '../errors'
 import { withFreshPuuid } from '../riot/accounts'
+import { isReadable } from '../riot/cooldown'
 import {
   applyGame,
   applyMove,
@@ -21,7 +22,6 @@ import {
 
 /** SoloQ, Flex, normale draft. */
 export const QUEUES = [420, 440, 400] as const
-export const REFRESH_MS = 60_000
 const MAX_ACTIVE_RUNS = 5
 const LONG_GAME_MS = 3 * 60 * 60 * 1000
 /** Gestes gardés entre deux parties. */
@@ -255,19 +255,21 @@ export function syncRun(
   return work
 }
 
-/** À la demande du joueur, une fois par minute au plus. */
+/** À la demande du joueur, sauf si une lecture est trop récente. */
 export async function refreshRun(
   prisma: PrismaClient,
   riot: RiotClient,
-  run: { id: string; triedAt: Date | null; endedAt: Date | null },
+  id: string,
   onError: (error: unknown) => void,
 ) {
-  const isRecent =
-    run.triedAt && Date.now() - run.triedAt.getTime() < REFRESH_MS
-  if (run.endedAt || isRecent) {
-    return
+  const now = new Date()
+  const { count } = await prisma.run.updateMany({
+    where: { id, endedAt: null, OR: isReadable(now) },
+    data: { triedAt: now },
+  })
+  if (count > 0) {
+    await syncRun(prisma, riot, id, onError)
   }
-  await syncRun(prisma, riot, run.id, onError)
 }
 
 export async function syncActiveRuns(

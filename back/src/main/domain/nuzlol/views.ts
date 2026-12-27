@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '../../../generated/client'
+import { nextReadAt } from '../riot/cooldown'
 import { current, type Roulette, type RunState } from './engine'
 import { stateOf } from './runs'
 
@@ -133,6 +134,7 @@ export async function toRunPage(
     captureOn: run.captureOn,
     readAt: run.readAt?.toISOString() ?? null,
     readFailed: run.readFailed,
+    nextReadAt: nextReadAt(run.triedAt),
     groupRank: rank || null,
     history: run.games.map((game) => toGame(game, current(stateOf(run)))),
     past: others.map((other) => ({

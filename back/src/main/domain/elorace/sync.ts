@@ -3,12 +3,12 @@ import type { Region } from '@zychid/riot/regions'
 import type { Game, Prisma, RiotAccount } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { withFreshPuuid } from '../riot/accounts'
+import { isReadable } from '../riot/cooldown'
 import { loadRacers } from './racers'
 import type { Rank } from './ranking'
 import { type RiotClients, readGameRank, SOURCES } from './sources'
 import { settleTeams } from './teams'
 
-const REFRESH_MS = 60_000
 const LONG_GAME_MS = 3 * 60 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -172,7 +172,7 @@ const close = async (prisma: PrismaClient, id: string) => {
   ])
 }
 
-async function syncChallenge(
+export async function syncChallenge(
   prisma: PrismaClient,
   clients: RiotClients,
   id: string,
@@ -216,16 +216,25 @@ async function syncChallenge(
   }
 }
 
-/** À la demande d'un joueur, une fois par minute au plus. */
+/** À la demande d'un joueur, sauf si une lecture est trop récente. */
 export async function refreshChallenge(
   prisma: PrismaClient,
   clients: RiotClients,
-  challenge: { id: string; triedAt: Date | null },
+  id: string,
   onError: OnError,
 ) {
-  const last = challenge.triedAt?.getTime() ?? 0
-  if (Date.now() - last >= REFRESH_MS) {
-    await syncChallenge(prisma, clients, challenge.id, onError)
+  const now = new Date()
+  const { count } = await prisma.challenge.updateMany({
+    where: {
+      id,
+      closedAt: null,
+      startsAt: { lte: now },
+      OR: isReadable(now),
+    },
+    data: { triedAt: now },
+  })
+  if (count > 0) {
+    await syncChallenge(prisma, clients, id, onError)
   }
 }
 

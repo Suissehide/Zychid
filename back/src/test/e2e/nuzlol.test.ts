@@ -178,6 +178,42 @@ describe('compte Riot', () => {
     expect(await prisma.runAccount.count()).toBe(0)
   })
 
+  test('relit les rangs à la demande, puis attend', async () => {
+    const [leo, max] = [await player('leo'), await player('max')]
+    await account(leo.id, 'un')
+    await account(leo.id, 'deux')
+    await account(max.id, 'trois')
+    const gold = {
+      queueType: 'RANKED_SOLO_5x5',
+      tier: 'GOLD',
+      rank: 'II',
+      leaguePoints: 45,
+    }
+    riot.leagues
+      .mockResolvedValue([gold])
+      .mockRejectedValueOnce(new RiotError(503))
+    const refresh = () => leo.call('POST', '/riot/accounts/refresh')
+    // Un compte illisible se voit, et n'empêche pas de lire l'autre.
+    expect(await refresh()).toMatchObject({
+      status: 503,
+      body: { error: 'riot' },
+    })
+    expect(await prisma.riotAccount.count({ where: { tier: 'GOLD' } })).toBe(1)
+    expect((await refresh()).status).toBe(204)
+    expect(riot.leagues).toHaveBeenCalledTimes(2)
+
+    await prisma.riotAccount.updateMany({ data: { triedAt: null } })
+    expect((await refresh()).status).toBe(204)
+    expect(riot.leagues).toHaveBeenCalledTimes(4)
+    const { body } = await leo.call('GET', '/riot/accounts')
+    expect(body).toHaveLength(2)
+    expect(body[0]).toMatchObject({
+      tier: 'GOLD',
+      nextReadAt: expect.any(String),
+    })
+    expect(body[0].triedAt).toBeUndefined()
+  })
+
   test('introuvable, ou Riot en panne', async () => {
     const leo = await player('leo')
     riot.account.mockRejectedValueOnce(new RiotError(404))
@@ -260,13 +296,25 @@ describe('run', () => {
     expect(riot.match).toHaveBeenCalledTimes(1)
   })
 
-  test('ne redemande pas à Riot dans la minute', async () => {
+  test('ne redemande pas à Riot avant deux minutes, même en cliquant deux fois', async () => {
     const leo = await player('leo')
     const { body } = await newRun(leo)
     riot.matchIds.mockResolvedValue([])
-    await leo.call('POST', `/runs/${body.id}/refresh`)
-    await leo.call('POST', `/runs/${body.id}/refresh`)
+    const click = () => leo.call('POST', `/runs/${body.id}/refresh`)
+    await Promise.all([click(), click()])
+    const { body: page } = await click()
     expect(riot.matchIds).toHaveBeenCalledTimes(1)
+    const wait = new Date(page.nextReadAt).getTime() - Date.now()
+    expect(wait).toBeGreaterThan(60_000)
+    expect(wait).toBeLessThanOrEqual(120_000)
+
+    await prisma.run.updateMany({
+      data: { triedAt: new Date(Date.now() - 121_000) },
+    })
+    const later = await leo.call('GET', `/runs/${body.id}`)
+    expect(later.body.nextReadAt).toBeNull()
+    await click()
+    expect(riot.matchIds).toHaveBeenCalledTimes(2)
   })
 
   test('une panne laisse le run en l’état et se voit', async () => {

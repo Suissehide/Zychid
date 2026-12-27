@@ -11,6 +11,7 @@ import { api, queryClient, refresh, useMe } from '@zychid/ui/site/api'
 import { HEROES, useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
+import { RefreshButton } from '@zychid/ui/site/refresh'
 import { useRankName } from '@zychid/ui/site/riot-account'
 import { useShare } from '@zychid/ui/site/share'
 import { useTitle } from '@zychid/ui/site/title'
@@ -306,23 +307,18 @@ function Freshness({ challenge }: { challenge: Challenge }) {
     onError: (error) => toast(errorText(error), 'error'),
   })
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3 lg:shrink-0">
       <Note className="text-muted" icon={CircleCheck}>
         {challenge.readAt
           ? t.challenge.upToDate(ago(challenge.readAt).toLowerCase())
           : t.challenge.never}
       </Note>
       {challenge.isIn && (
-        <Button
-          className="-mr-4"
+        <RefreshButton
+          isReading={reread.isPending}
+          nextReadAt={challenge.nextReadAt}
           onClick={() => reread.mutate()}
-          pending={reread.isPending && t.challenge.reading}
-          size="sm"
-          variant="ghost"
-        >
-          <RefreshCw aria-hidden />
-          {t.challenge.refresh}
-        </Button>
+        />
       )}
     </div>
   )

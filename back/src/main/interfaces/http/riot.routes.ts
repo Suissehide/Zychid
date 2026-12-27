@@ -6,9 +6,11 @@ import { Refusal } from '../../domain/errors'
 import {
   claimAccount,
   readClaim,
+  refreshRanks,
   removeAccount,
   verifyClaim,
 } from '../../domain/riot/accounts'
+import { nextReadAt } from '../../domain/riot/cooldown'
 import type { Deps } from './server'
 
 /** Chaque appel interroge Riot : limité par adresse, bien sous le quota de la clé. */
@@ -39,6 +41,7 @@ export const riotRoutes =
         where: { userId: request.user.id },
         select: {
           ...accountSelect,
+          triedAt: true,
           runs: {
             where: { run: { endedAt: null } },
             select: { run: { select: { id: true, name: true } } },
@@ -54,8 +57,9 @@ export const riotRoutes =
         },
         orderBy: { gameName: 'asc' },
       })
-      return accounts.map(({ runs, challenges, ...account }) => ({
+      return accounts.map(({ runs, challenges, triedAt, ...account }) => ({
         ...account,
+        nextReadAt: nextReadAt(triedAt),
         activeRuns: runs.map(({ run }) => run),
         activeChallenges: challenges.map(
           ({ participant }) => participant.challenge,
@@ -88,6 +92,15 @@ export const riotRoutes =
         await verifyClaim(prisma, client(), request.user.id)
       return { id, gameName, tagLine, region, tier, division, leaguePoints }
     })
+
+    app.post(
+      '/riot/accounts/refresh',
+      { config: costly },
+      async (request, reply) => {
+        await refreshRanks(prisma, client(), request.user.id)
+        return reply.code(204).send()
+      },
+    )
 
     app.delete(
       '/riot/accounts/:id',

@@ -423,8 +423,6 @@ export const fr = {
     progress: 'Classement par progression',
     upToDate: (ago: string) => `À jour, ${ago}`,
     never: 'Pas encore lu',
-    refresh: 'Actualiser',
-    reading: 'Lecture…',
     down: 'Riot ne répond pas',
     downText: (time: string) =>
       `Dernière lecture à ${time}. Ça a peut-être bougé depuis.`,

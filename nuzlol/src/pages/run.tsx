@@ -10,6 +10,7 @@ import { api, queryClient, useMe } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
+import { RefreshButton } from '@zychid/ui/site/refresh'
 import { useShare } from '@zychid/ui/site/share'
 import { useTitle } from '@zychid/ui/site/title'
 import {
@@ -77,7 +78,7 @@ function Freshness({ run }: { run: Run }) {
   })
   const down = run.readAt ? t.run.down(time(run.readAt)) : t.run.downNever
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
       <div aria-live="polite">
         {run.readFailed ? (
           <Note className="text-loss" icon={TriangleAlert}>
@@ -90,15 +91,11 @@ function Freshness({ run }: { run: Run }) {
         )}
       </div>
       {run.isMine && (
-        <Button
+        <RefreshButton
+          isReading={refresh.isPending}
+          nextReadAt={run.nextReadAt}
           onClick={() => refresh.mutate()}
-          pending={refresh.isPending && t.run.reading}
-          size="sm"
-          variant="ghost"
-        >
-          <RefreshCw aria-hidden />
-          {t.run.refresh}
-        </Button>
+        />
       )}
     </div>
   )
