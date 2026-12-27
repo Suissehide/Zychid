@@ -1,13 +1,4 @@
-import type {
-  Head,
-  LolGame,
-  Played,
-  Racer,
-  Rank,
-  RankBy,
-  Reading,
-  Row,
-} from './api'
+import type { Head, LolGame, Played, Racer, Rank, RankBy, Row } from './api'
 
 export const sum = <G>(games: G[], of: (game: G) => number) =>
   games.reduce((total, game) => total + of(game), 0)
@@ -79,35 +70,47 @@ export const mineOf = <T extends Row>(rows: T[], userId?: string) =>
 export const playersOf = <T extends Row>(rows: T[]) =>
   rows.filter((row) => mineOf(rows, row.userId) === row)
 
-/** Moi contre le joueur à rattraper, ou contre celui qui me suit si je mène. */
-export function duelOf<T extends Row>(
+/** Le mien contre celui à rattraper, ou contre celui qui me suit si je mène. */
+export function pairOf<T extends { place: number | null }>(
   rows: T[],
-  rankBy: RankBy,
-  userId?: string,
+  isMine: (row: T) => boolean,
+  value: (row: T) => number | null,
 ) {
-  const ranked = playersOf(rows.filter(({ place }) => place !== null))
-  const mine = ranked.findIndex((row) => row.userId === userId)
+  const ranked = rows.filter(({ place }) => place !== null)
+  const mine = ranked.findIndex(isMine)
   const left = ranked[mine > 0 ? mine - 1 : mine === 0 ? 1 : 0]
   const right = ranked[mine >= 0 ? mine : 1]
   if (!(left && right)) {
     return null
   }
-  const gap = Math.abs(
-    (scoreBy(left, rankBy) ?? 0) - (scoreBy(right, rankBy) ?? 0),
-  )
+  const gap = Math.abs((value(left) ?? 0) - (value(right) ?? 0))
   const kind: 'watch' | 'ahead' | 'behind' =
     mine < 0 ? 'watch' : mine === 0 ? 'ahead' : 'behind'
   return { left, right, gap, kind }
 }
 
+export const duelOf = <T extends Row>(
+  rows: T[],
+  rankBy: RankBy,
+  userId?: string,
+) =>
+  pairOf(
+    playersOf(rows),
+    (row) => row.userId === userId,
+    (row) => scoreBy(row, rankBy),
+  )
+
 /** Voisins à la même valeur : le winrate les a départagés, ou rien. */
-export const tie = (rows: Row[], rankBy: RankBy) =>
+export const tie = <T extends Pick<Row, 'place' | 'wins' | 'losses'>>(
+  rows: T[],
+  value: (row: T) => number | null,
+) =>
   rows.flatMap((second, index) => {
     const first = rows[index - 1]
     return first &&
       second.place !== null &&
       first.wins + first.losses + second.wins + second.losses > 0 &&
-      scoreBy(first, rankBy) === scoreBy(second, rankBy)
+      value(first) === value(second)
       ? [{ first, second, isPerfect: first.place === second.place }]
       : []
   })
@@ -143,13 +146,13 @@ export function dailyLp(
 const STEPS = [100, 200, 400, 800, 1600]
 const LINES = 4
 
-/** Cadre serré sur les courbes, avec deux à quatre lignes de division. */
-export function scaleOf(points: number[]) {
+/** Cadre serré sur les courbes, avec deux à quatre lignes. Un rang ne descend pas sous zéro. */
+export function scaleOf(points: number[], floor = 0) {
   const low = points.length ? Math.min(...points) : 1200
   const high = points.length ? Math.max(...points) : 1600
   // De l'air au-dessus et au-dessous, et jamais un zoom sur quelques LP.
   const air = Math.max(20, (high - low) * 0.08, (150 - (high - low)) / 2)
-  const min = Math.max(0, low - air)
+  const min = Math.max(floor, low - air)
   const max = Math.max(high + air, min + 150)
   const linesFor = (step: number) => {
     const first = Math.ceil(min / step) * step
@@ -161,8 +164,8 @@ export function scaleOf(points: number[]) {
 }
 
 /** Des relevés espacés d'une tranche de temps au moins, le premier et le dernier compris. */
-export function smooth(curve: Reading[], slice: number) {
-  const kept: Reading[] = []
+export function smooth<T extends { at: number }>(curve: T[], slice: number) {
+  const kept: T[] = []
   // En partant de la fin, pour garder le rang le plus récent.
   for (const reading of [...curve].reverse()) {
     const next = kept.at(-1)
@@ -298,8 +301,8 @@ export function picks(games: LolGame[], limit: number) {
 }
 
 /** Une ligne du face-à-face, et si le plus petit l'emporte. Le nombre de parties ne se gagne pas. */
-export interface Stat<G extends Played> {
-  of: (one: Racer<G>) => number
+export interface Stat<T> {
+  of: (one: T) => number
   low?: boolean
   neutral?: boolean
   isPercent?: boolean
@@ -334,14 +337,14 @@ const STATS = {
   },
   streak: { of: ({ games }) => longest(games, true) },
   tilt: { of: ({ games }) => longest(games, false), low: true },
-} satisfies Record<string, Stat<LolGame>>
+} satisfies Record<string, Stat<Racer<LolGame>>>
 export type StatKey = keyof typeof STATS
 
 /** À n'appeler que si les deux ont joué. */
-export function compareOn<K extends string, G extends Played>(
-  stats: Record<K, Stat<G>>,
-  a: Racer<G>,
-  b: Racer<G>,
+export function compareOn<K extends string, T>(
+  stats: Record<K, Stat<T>>,
+  a: T,
+  b: T,
 ) {
   const rows = (Object.keys(stats) as K[]).map((key) => {
     const stat = stats[key]
@@ -361,7 +364,7 @@ export function compareOn<K extends string, G extends Played>(
 }
 
 export const compare = (a: Racer<LolGame>, b: Racer<LolGame>) =>
-  compareOn<StatKey, LolGame>(STATS, a, b)
+  compareOn<StatKey, Racer<LolGame>>(STATS, a, b)
 
 /** Leurs parties l'un contre l'autre, la plus récente d'abord. */
 export const meetings = (a: Racer<LolGame>, b: Racer<LolGame>) =>

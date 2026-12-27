@@ -2,6 +2,7 @@ import { ChampionImage } from '@zychid/ui/champion'
 import { Note } from '@zychid/ui/data'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Flag, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import type { LolGame } from '../api'
 import { useLanguage } from '../i18n'
@@ -18,11 +19,14 @@ export function GameRow({
   game,
   who,
   note,
+  team,
 }: {
   game: LolGame
   who?: string
   /** À la place des LP, par exemple l'adversaire. */
   note?: string
+  /** L'équipe du joueur. */
+  team?: ReactNode
 }) {
   const { t, ago } = useLanguage()
   const { name, tile } = useChampions()
@@ -62,11 +66,14 @@ export function GameRow({
         {note ? (
           <span className="font-semibold text-muted text-sm">{note}</span>
         ) : (
-          game.lp !== null && (
-            <span className={`font-bold text-sm ${tone}`}>
-              {signed(game.lp)} LP
-            </span>
-          )
+          <span className="flex items-center gap-3 empty:hidden">
+            {team}
+            {game.lp !== null && (
+              <span className={`shrink-0 font-bold text-sm ${tone}`}>
+                {signed(game.lp)} LP
+              </span>
+            )}
+          </span>
         )}
       </div>
     </li>

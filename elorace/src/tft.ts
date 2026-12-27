@@ -81,12 +81,12 @@ const STATS = {
   lp: { of: ({ gain, games }) => (gain ?? 0) / games.length },
   streak: { of: ({ games }) => longest(games, true) },
   tilt: { of: ({ games }) => longest(games, false), low: true },
-} satisfies Record<string, Stat<TftGame>>
+} satisfies Record<string, Stat<Racer<TftGame>>>
 export type TftStatKey = keyof typeof STATS
 
 /** À n'appeler que si les deux ont joué. */
 export const compareTft = (a: Racer<TftGame>, b: Racer<TftGame>) =>
-  compareOn<TftStatKey, TftGame>(STATS, a, b)
+  compareOn<TftStatKey, Racer<TftGame>>(STATS, a, b)
 
 /** Leurs parties à la même table, la plus récente d'abord. */
 export const tables = (a: Racer<TftGame>, b: Racer<TftGame>) =>

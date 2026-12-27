@@ -27,10 +27,10 @@ import {
 import type { CSSProperties } from 'react'
 
 import { type Card, queries } from '../api'
-import { duelOf, statusOf } from '../challenge'
+import { statusOf } from '../challenge'
 import { CardGrid } from '../components/cards'
 import { RankCurve } from '../components/curve'
-import { ChallengeDuel, Duel } from '../components/duel'
+import { AnyDuel, Duel } from '../components/duel'
 import { GameTag } from '../components/game-tag'
 import { Ranking } from '../components/ranking'
 import { Records } from '../components/stats'
@@ -324,9 +324,7 @@ function Current({ card, now }: { card: Card; now: number }) {
           </Button>
         </div>
       </Page>
-      {duelOf(card.players, card.rankBy, me?.id) && (
-        <ChallengeDuel meId={me?.id} rankBy={card.rankBy} rows={card.players} />
-      )}
+      <AnyDuel challenge={card} meId={me?.id} />
     </>
   )
 }

@@ -32,6 +32,7 @@ model User {
   ownedGroups     Group[]
   ownedChallenges Challenge[]
   participations  Participant[]
+  departures      Departure[]
   favourites      Favourite[]
 }
 
@@ -284,6 +285,9 @@ model Challenge {
   readFailed      Boolean       @default(false)
   /// Dernière lecture faite après la fin : plus rien ne bouge.
   closedAt        DateTime?
+  /// Joueurs au plus par équipe ; vide en solo.
+  teamSize        Int?
+  teams           Team[]
   participants    Participant[]
   favourites      Favourite[]
 
@@ -291,9 +295,50 @@ model Challenge {
   @@index([closedAt])
 }
 
+/// Forme blanche de l'équipe : jamais deux fois la même dans un défi.
+enum Emblem {
+  hourglass
+  checker
+  bolt
+  ring
+  cross
+  waves
+  star
+  sunset
+}
+
+model Team {
+  id           String        @id @default(uuid())
+  challengeId  String
+  challenge    Challenge     @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  name         String
+  emblem       Emblem
+  /// Ordre voulu par l'organisateur.
+  order        Int
+  participants Participant[]
+  departures   Departure[]
+
+  @@index([challengeId])
+}
+
+/// Un joueur parti après le début : son équipe le montre encore, sans ses LP.
+model Departure {
+  teamId String
+  userId String
+  team   Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at     DateTime @default(now())
+
+  @@id([teamId, userId])
+  @@index([userId])
+}
+
 model Participant {
   challengeId String
   userId      String
+  /// Vide en solo, ou tant que l'organisateur n'a pas placé le joueur.
+  teamId      String?
+  team        Team?              @relation(fields: [teamId], references: [id], onDelete: SetNull)
   challenge   Challenge          @relation(fields: [challengeId], references: [id], onDelete: Cascade)
   user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   joinedAt    DateTime           @default(now())
@@ -303,6 +348,7 @@ model Participant {
 
   @@id([challengeId, userId])
   @@index([userId])
+  @@index([teamId])
 }
 
 model ChallengeAccount {

@@ -99,6 +99,34 @@ const newChallenge = async (owner: Player, over: object = {}) => {
 const join = (who: Player, code: string, accountIds = [who.accountId]) =>
   who.call('POST', `/challenge-invites/${code}/join`, { accountIds })
 
+const TEAMS = {
+  size: 2,
+  list: [
+    { name: 'Les Hardstuck', emblem: 'hourglass' },
+    { name: 'Rang 5', emblem: 'checker' },
+  ],
+}
+const joinTeam = (who: Player, code: string, teamId?: string) =>
+  who.call('POST', `/challenge-invites/${code}/join`, {
+    accountIds: [who.accountId],
+    teamId,
+  })
+type Teams = { id: string; name: string; gone: object[] }[]
+/** Les équipes du défi dans l'ordre de l'organisateur, et qui est où. */
+const teamsOf = async (id: string) => {
+  const { body } = await visitor(`/challenges/${id}`)
+  const teams = (body.teams as (Teams[number] & { order: number })[]).sort(
+    (a, b) => a.order - b.order,
+  )
+  return teams.map((team) => ({
+    ...team,
+    members: (body.players as { teamId: string; displayName: string }[])
+      .filter(({ teamId }) => teamId === team.id)
+      .map(({ displayName }) => displayName)
+      .sort(),
+  }))
+}
+
 const rank = (leaguePoints: number, division = 'III') => [
   { queueType: 'RANKED_SOLO_5x5', tier: 'GOLD', rank: division, leaguePoints },
 ]
@@ -277,6 +305,110 @@ test('deux comptes engagés : deux lignes au pseudo du joueur', async () => {
       [second, leo.id, 'leo', 'leo du soir#EUW'],
     ]),
   )
+})
+
+describe('équipes', () => {
+  test('on choisit une équipe qui a une place, avec un seul compte', async () => {
+    const [leo, jade, tom] = [
+      await player('leo'),
+      await player('jade'),
+      await player('tom'),
+    ]
+    const { id, code } = await newChallenge(leo, { teams: TEAMS })
+    const [mine, other] = await teamsOf(id)
+    expect(mine?.members).toEqual(['leo'])
+    expect((await joinTeam(jade, code)).body.error).toBe('equipe')
+    expect((await joinTeam(jade, code, mine?.id)).status).toBe(200)
+    expect(await joinTeam(tom, code, mine?.id)).toMatchObject({
+      status: 409,
+      body: { error: 'equipe-pleine' },
+    })
+    const { body } = await visitor(`/challenge-invites/${code}`)
+    expect(body).toMatchObject({
+      teamSize: 2,
+      teams: [
+        {
+          name: 'Les Hardstuck',
+          members: [
+            { displayName: 'leo', rank: { tier: 'GOLD' } },
+            { displayName: 'jade' },
+          ],
+        },
+        { name: 'Rang 5', members: [] },
+      ],
+    })
+    expect((await joinTeam(tom, code, other?.id)).status).toBe(200)
+  })
+
+  test('l’organisateur déplace les joueurs jusqu’au début, puis c’est bloqué', async () => {
+    const [leo, jade] = [await player('leo'), await player('jade')]
+    const { id, code } = await newChallenge(leo, {
+      teams: TEAMS,
+      startsAt: date(DAY),
+    })
+    const [mine, other] = await teamsOf(id)
+    await joinTeam(jade, code, mine?.id)
+    const move = (who: Player, userId: string, teamId?: string | null) =>
+      who.call('PUT', `/challenges/${id}/teams`, {
+        players: [{ userId, teamId }],
+      })
+    expect((await move(jade, jade.id, other?.id)).status).toBe(403)
+    expect((await move(leo, jade.id, other?.id)).status).toBe(204)
+    expect((await teamsOf(id)).map(({ members }) => members)).toEqual([
+      ['leo'],
+      ['jade'],
+    ])
+    // Sans équipe au début : la plus petite l'accueille.
+    await move(leo, jade.id, null)
+    await age(id, DAY + 60_000)
+    expect((await teamsOf(id))[1]?.members).toEqual(['jade'])
+    expect(await move(leo, jade.id, mine?.id)).toMatchObject({
+      status: 409,
+      body: { error: 'equipes-bloquees' },
+    })
+  })
+
+  test('un joueur parti sort du total, et ne revient que dans son équipe', async () => {
+    const [leo, tom] = [await player('leo'), await player('tom')]
+    const { id, code } = await newChallenge(leo, { teams: TEAMS })
+    const [mine, other] = await teamsOf(id)
+    await joinTeam(tom, code, other?.id)
+    await tom.call('DELETE', `/challenges/${id}/participants/${tom.id}`)
+    expect((await teamsOf(id))[1]).toMatchObject({
+      members: [],
+      gone: [{ displayName: 'tom', at: expect.any(String) }],
+    })
+    expect((await joinTeam(tom, code, mine?.id)).status).toBe(409)
+    expect((await joinTeam(tom, code, other?.id)).status).toBe(200)
+    expect((await teamsOf(id))[1]).toMatchObject({ members: ['tom'], gone: [] })
+  })
+
+  test('avant le début, les équipes se modifient', async () => {
+    const [leo, jade] = [await player('leo'), await player('jade')]
+    const { id, code } = await newChallenge(leo, {
+      teams: TEAMS,
+      startsAt: date(DAY),
+    })
+    const [mine, other] = await teamsOf(id)
+    await joinTeam(jade, code, mine?.id)
+    const edit = (teams: object | null) =>
+      leo.call('PATCH', `/challenges/${id}`, { teams })
+    const renamed = { id: other?.id, name: 'Full tilt', emblem: 'bolt' }
+    const added = { name: 'Bot diff', emblem: 'ring' }
+    expect((await edit({ size: 1, list: [renamed, added] })).status).toBe(204)
+    expect(
+      (await teamsOf(id)).map(({ name, members }) => [name, members]),
+    ).toEqual([
+      ['Full tilt', []],
+      ['Bot diff', []],
+    ])
+    const twins = [added, { ...added, emblem: 'star' }]
+    expect((await edit({ size: 2, list: twins })).status).toBe(400)
+    expect((await edit(null)).status).toBe(204)
+    expect(await teamsOf(id)).toEqual([])
+    await age(id, DAY + 60_000)
+    expect((await edit(TEAMS)).body.error).toBe('defi-lance')
+  })
 })
 
 describe('lire les parties', () => {

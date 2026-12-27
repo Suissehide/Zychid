@@ -40,10 +40,50 @@ export interface TftGame extends Played {
 }
 export type GameId = 'lol' | 'tft'
 
+export type Emblem =
+  | 'hourglass'
+  | 'checker'
+  | 'bolt'
+  | 'ring'
+  | 'cross'
+  | 'waves'
+  | 'star'
+  | 'sunset'
+export interface TeamBase {
+  id: string
+  name: string
+  emblem: Emblem
+}
+/** Une équipe à sa place au classement. */
+export interface Team extends TeamBase {
+  /** Rang donné par l'organisateur dans la liste. */
+  order: number
+  /** Vide sans joueur, ou en rang final tant que quelqu'un n'est pas classé. */
+  place: number | null
+  move: number
+  /** LP pris par tous ses joueurs. */
+  total: number
+  /** Rang moyen, en points. */
+  points: number | null
+  /** Les joueurs qui entrent dans la moyenne : ils ont assez joué. */
+  counted: string[]
+  wins: number
+  losses: number
+  average: number | null
+  /** Partis après le début : leurs LP ne comptent plus. */
+  gone: (Player & { at: string })[]
+}
+export interface TeamsInput {
+  size: number
+  list: (Omit<TeamBase, 'id'> & { id?: string })[]
+}
+
 /** Une ligne du classement, donc un compte, sans ses parties. */
 export interface Row extends Player {
   /** Le joueur : la même valeur sur les lignes de tous ses comptes. */
   userId: string
+  /** Vide en solo. */
+  teamId: string | null
   /** Le Riot ID, seulement si le joueur engage plusieurs comptes. */
   alias: string | null
   account: { gameName: string; tagLine: string; region: string } | null
@@ -80,8 +120,16 @@ export interface Rules {
   rankBy: RankBy
   isPublic: boolean
 }
+/** Ce qu'envoie le formulaire ; sans équipes, le défi est en solo. */
+export interface Plan extends Rules {
+  teams: TeamsInput | null
+}
 export interface Head extends Rules {
   id: string
+  /** Joueurs au plus par équipe ; vide en solo. */
+  teamSize: number | null
+  /** Dans l'ordre du classement ; aucune en solo. */
+  teams: Team[]
   isClosed: boolean
   owner: Player
   isOwner: boolean
@@ -122,6 +170,12 @@ export interface Invite {
   isExpired: boolean
   challengeId: string | null
   players: Player[]
+  teamSize: number | null
+  teams: InviteTeam[]
+}
+export interface InviteTeam extends TeamBase {
+  /** Le dernier arrivé à la fin. */
+  members: (Player & { rank: Rank | null })[]
 }
 
 export const queries = {

@@ -38,6 +38,7 @@ const line = (
   userId: displayName,
   displayName,
   alias: null,
+  teamId: null,
   account: null,
   avatarUrl: null,
   place,

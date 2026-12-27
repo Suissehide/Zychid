@@ -39,6 +39,7 @@ const racer = (id: string, games: TftGame[], gain = 0): Racer<TftGame> => {
     userId: id,
     displayName: id,
     alias: null,
+    teamId: null,
     account: null,
     avatarUrl: null,
     place: 1,

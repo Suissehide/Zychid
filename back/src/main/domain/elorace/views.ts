@@ -6,7 +6,13 @@ import {
   type RacerAccount,
   type TftPlayed,
 } from './racers'
-import { gains, type Played, type Racer, withMoves } from './ranking'
+import {
+  gains,
+  type Played,
+  type Racer,
+  teamsWithMoves,
+  withMoves,
+} from './ranking'
 
 const player = { select: { id: true, displayName: true, avatarUrl: true } }
 
@@ -14,6 +20,10 @@ export const challengeInclude = (viewerId = '') =>
   ({
     owner: player,
     participants: { include: { user: player }, orderBy: { joinedAt: 'asc' } },
+    teams: {
+      include: { departures: { include: { user: player } } },
+      orderBy: { order: 'asc' },
+    },
     favourites: { where: { userId: viewerId } },
   }) satisfies Prisma.ChallengeInclude
 
@@ -49,25 +59,61 @@ const mainUnit = (games: TftPlayed[]) => {
     : null
 }
 
+const rulesOf = (challenge: FullChallenge) => ({
+  game: challenge.game,
+  startsAt: challenge.startsAt.getTime(),
+  endsAt: challenge.endsAt.getTime(),
+  maxGames: challenge.maxGames,
+  rankBy: challenge.rankBy,
+})
+
+/** Les équipes dans l'ordre de leur classement ; aucune en solo. */
+function teamsOf<G extends Played>(
+  challenge: FullChallenge,
+  racers: Racer<G>[],
+) {
+  const teams = challenge.teams.map(({ id }) => ({
+    id,
+    memberIds: challenge.participants
+      .filter(({ teamId }) => teamId === id)
+      .map(({ userId }) => userId),
+  }))
+  if (teams.length === 0) {
+    return []
+  }
+  const ranked = teamsWithMoves(rulesOf(challenge), racers, teams, Date.now())
+  return ranked.flatMap((row) => {
+    const team = challenge.teams.find(({ id }) => id === row.id)
+    return team
+      ? [
+          {
+            ...row,
+            name: team.name,
+            emblem: team.emblem,
+            order: team.order,
+            gone: team.departures.map(({ user, at }) => ({
+              ...user,
+              at: at.toISOString(),
+            })),
+          },
+        ]
+      : []
+  })
+}
+
 /** Une ligne par compte dans l'ordre du classement, avec leurs parties comptées et leur courbe. */
 function rowsOf<G extends Played>(
   challenge: FullChallenge,
   racers: (Omit<Racer<G>, 'accounts'> & { accounts: RacerAccount<G>[] })[],
 ) {
-  const rules = {
-    game: challenge.game,
-    startsAt: challenge.startsAt.getTime(),
-    endsAt: challenge.endsAt.getTime(),
-    maxGames: challenge.maxGames,
-    rankBy: challenge.rankBy,
-  }
-  return withMoves(rules, racers, Date.now()).map((row) => {
+  return withMoves(rulesOf(challenge), racers, Date.now()).map((row) => {
     const accounts = racers.find(({ id }) => id === row.userId)?.accounts ?? []
     const account = accounts.find(({ id }) => id === row.id)
     const lp = gains(account?.readings ?? [], account?.games ?? [])
     const user = challenge.participants.find((one) => one.userId === row.userId)
     return {
       ...row,
+      teamId: user?.teamId ?? null,
       displayName: user?.user.displayName ?? '',
       avatarUrl: user?.user.avatarUrl ?? null,
       account: account
@@ -90,19 +136,30 @@ function rowsOf<G extends Played>(
   })
 }
 
-const playersOf = async (prisma: PrismaClient, challenge: FullChallenge) =>
-  challenge.game === 'tft'
-    ? rowsOf(challenge, await loadTftRacers(prisma, challenge)).map((row) => ({
+/** Les joueurs et les équipes, classés. */
+async function rankedOf(prisma: PrismaClient, challenge: FullChallenge) {
+  if (challenge.game === 'tft') {
+    const racers = await loadTftRacers(prisma, challenge)
+    return {
+      teams: teamsOf(challenge, racers),
+      players: rowsOf(challenge, racers).map((row) => ({
         ...row,
         champion: null,
         unit: mainUnit(row.games),
-      }))
-    : rowsOf(challenge, await loadLolRacers(prisma, challenge)).map((row) => ({
-        ...row,
-        champion:
-          mostOf(row.games.map(({ championId }) => championId))?.[0] ?? null,
-        unit: null,
-      }))
+      })),
+    }
+  }
+  const racers = await loadLolRacers(prisma, challenge)
+  return {
+    teams: teamsOf(challenge, racers),
+    players: rowsOf(challenge, racers).map((row) => ({
+      ...row,
+      champion:
+        mostOf(row.games.map(({ championId }) => championId))?.[0] ?? null,
+      unit: null,
+    })),
+  }
+}
 
 const headOf = (challenge: FullChallenge, viewerId: string | undefined) => ({
   id: challenge.id,
@@ -113,6 +170,7 @@ const headOf = (challenge: FullChallenge, viewerId: string | undefined) => ({
   maxGames: challenge.maxGames,
   rankBy: challenge.rankBy,
   isPublic: challenge.isPublic,
+  teamSize: challenge.teamSize,
   isClosed: Boolean(challenge.closedAt),
   owner: challenge.owner,
   isOwner: challenge.ownerId === viewerId,
@@ -126,9 +184,10 @@ export async function toChallengeCard(
   challenge: FullChallenge,
   viewerId: string,
 ) {
-  const players = await playersOf(prisma, challenge)
+  const { teams, players } = await rankedOf(prisma, challenge)
   return {
     ...headOf(challenge, viewerId),
+    teams,
     players: players.map(({ games, curve: _, ...row }) => ({
       ...row,
       played: games.length,
@@ -153,8 +212,31 @@ export async function toChallengePage(
             expiresAt: challenge.inviteExpiresAt.toISOString(),
           }
         : null,
-    players: await playersOf(prisma, challenge),
+    ...(await rankedOf(prisma, challenge)),
   }
+}
+
+/** Ce que montre l'invitation d'un défi en équipes : qui est où, et son rang. */
+export async function toInviteTeams(
+  prisma: PrismaClient,
+  challenge: FullChallenge,
+) {
+  if (challenge.teamSize === null) {
+    return []
+  }
+  const { players } = await rankedOf(prisma, challenge)
+  return challenge.teams.map(({ id, name, emblem }) => ({
+    id,
+    name,
+    emblem,
+    // Le dernier arrivé à la fin.
+    members: challenge.participants
+      .filter(({ teamId }) => teamId === id)
+      .map(({ user }) => ({
+        ...user,
+        rank: players.find(({ userId }) => userId === user.id)?.rank ?? null,
+      })),
+  }))
 }
 
 export const canSee = (challenge: FullChallenge, viewerId?: string) =>

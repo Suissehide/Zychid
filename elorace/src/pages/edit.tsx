@@ -7,11 +7,12 @@ import { Page } from '@zychid/ui/site/page'
 import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
 import { useTitle } from '@zychid/ui/site/title'
 
-import { type Challenge, queries, type Rules } from '../api'
+import { type Challenge, type Plan, queries } from '../api'
 import { statusOf } from '../challenge'
 import { ChallengeForm } from '../components/form'
 import { useDates } from '../components/time'
 import { useLanguage } from '../i18n'
+import { inputOf } from '../teams'
 
 export function EditPage({ id }: { id: string }) {
   const { data, error } = useQuery(queries.challenge(id))
@@ -37,7 +38,7 @@ function Edit({ challenge }: { challenge: Challenge }) {
   const params = { challengeId: challenge.id }
   const isStarted = statusOf(challenge) === 'active'
   const save = useMutation({
-    mutationFn: (rules: Partial<Rules>) =>
+    mutationFn: (rules: Partial<Plan>) =>
       api(`/challenges/${challenge.id}`, 'PATCH', rules),
     onSuccess: async () => {
       await refresh('challenges')
@@ -65,7 +66,7 @@ function Edit({ challenge }: { challenge: Challenge }) {
         )}
         <ChallengeForm
           error={save.error}
-          initial={challenge}
+          initial={{ ...challenge, teams: inputOf(challenge) }}
           isPending={save.isPending}
           isStarted={isStarted}
           onSubmit={(rules) => save.mutate(rules)}

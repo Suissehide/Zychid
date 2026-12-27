@@ -1,15 +1,29 @@
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@zychid/ui/button'
 import { Banner } from '@zychid/ui/feedback'
-import { Checkbox, ChoiceCards, focusError, TextField } from '@zychid/ui/field'
+import {
+  Checkbox,
+  ChoiceCards,
+  focusError,
+  Radio,
+  TextField,
+} from '@zychid/ui/field'
 import type { RiotAccount } from '@zychid/ui/site/api'
 import { useRankName } from '@zychid/ui/site/riot-account'
 import { Lock } from 'lucide-react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 
-import { type GameId, queries, type RankBy, type Rules } from '../api'
+import {
+  type GameId,
+  type Plan,
+  queries,
+  type RankBy,
+  type TeamsInput,
+} from '../api'
 import { useLanguage } from '../i18n'
+import { gamesToCount } from '../teams'
 import { GAMES } from './game-tag'
+import { hasBadNames, startTeams, TeamsField } from './team-form'
 
 const NAME_MAX = 32
 const GAMES_MAX = 1000
@@ -62,9 +76,12 @@ export function AccountChoice({
   value,
   onChange,
   error,
+  isSingle = false,
 }: {
   game: GameId
   accounts: RiotAccount[]
+  /** En équipes, un joueur engage un seul compte. */
+  isSingle?: boolean
   value: string[]
   onChange: (ids: string[]) => void
   error?: string | false
@@ -74,21 +91,33 @@ export function AccountChoice({
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="mb-1 p-0 font-bold text-sm">{t.form.accounts}</legend>
-      {accounts.map((account) => (
-        <Checkbox
-          checked={value.includes(account.id)}
-          hint={ranks.text(account)}
-          key={account.id}
-          label={`${account.gameName}#${account.tagLine}`}
-          onChange={(event) =>
-            onChange(
-              event.target.checked
-                ? [...value, account.id]
-                : value.filter((id) => id !== account.id),
-            )
-          }
-        />
-      ))}
+      {accounts.map((account) => {
+        const common = {
+          checked: value.includes(account.id),
+          hint: ranks.text(account),
+          label: `${account.gameName}#${account.tagLine}`,
+        }
+        return isSingle ? (
+          <Radio
+            {...common}
+            key={account.id}
+            name="compte"
+            onChange={() => onChange([account.id])}
+          />
+        ) : (
+          <Checkbox
+            {...common}
+            key={account.id}
+            onChange={(event) =>
+              onChange(
+                event.target.checked
+                  ? [...value, account.id]
+                  : value.filter((id) => id !== account.id),
+              )
+            }
+          />
+        )
+      })}
       {error ? (
         <span className="font-semibold text-loss text-xs" role="alert">
           {error}
@@ -96,7 +125,7 @@ export function AccountChoice({
       ) : (
         accounts.length > 1 && (
           <span className="block text-muted text-xs">
-            {t.form.accountsHint}
+            {isSingle ? t.teams.oneAccount : t.form.accountsHint}
           </span>
         )
       )}
@@ -191,18 +220,76 @@ function GameChoice({
   )
 }
 
+function ModeChoice({
+  value,
+  isLocked,
+  isNew,
+  tried,
+  onChange,
+}: {
+  value: TeamsInput | null
+  isLocked: boolean
+  isNew: boolean
+  tried: boolean
+  onChange: (teams: TeamsInput | null) => void
+}) {
+  const { t } = useLanguage()
+  // Repasser en solo ne fait pas perdre les noms déjà écrits.
+  const [last, setLast] = useState(() => value ?? startTeams(t.teams.defaults))
+  if (isLocked) {
+    return (
+      <Locked
+        label={t.teams.mode}
+        value={value ? t.teams.count(value.list.length) : t.teams.solo}
+      />
+    )
+  }
+  return (
+    <>
+      <ChoiceCards<'solo' | 'teams'>
+        legend={t.teams.mode}
+        name="mode"
+        onChange={(mode) => onChange(mode === 'teams' ? last : null)}
+        options={[
+          { value: 'solo', title: t.teams.solo, text: t.teams.soloText },
+          { value: 'teams', title: t.teams.teams, text: t.teams.teamsText },
+        ]}
+        value={value ? 'teams' : 'solo'}
+      />
+      {value && (
+        <TeamsField
+          isNew={isNew}
+          onChange={(teams) => {
+            setLast(teams)
+            onChange(teams)
+          }}
+          tried={tried}
+          value={value}
+        />
+      )}
+    </>
+  )
+}
+
+/** Parties à jouer avant d'entrer dans la moyenne, comme sur le serveur. */
+
 function RankByChoice({
   game,
+  maxGames,
+  isTeamed,
   value,
   isLocked,
   onChange,
 }: {
   game: GameId
+  maxGames: number
+  isTeamed: boolean
   value: RankBy
   isLocked: boolean
   onChange: (value: RankBy) => void
 }) {
   const { t } = useLanguage()
+  const { finalText, progressText, tie } = isTeamed ? t.teams : t.form
   return (
     <div className="flex flex-col gap-2">
       {isLocked ? (
@@ -213,17 +300,22 @@ function RankByChoice({
           name="classement"
           onChange={onChange}
           options={[
-            { value: 'final', title: t.form.final, text: t.form.finalText },
+            { value: 'final', title: t.form.final, text: finalText },
             {
               value: 'progress',
               title: t.form.progress,
-              text: t.form.progressText,
+              text: progressText,
             },
           ]}
           value={value}
         />
       )}
-      <span className="text-muted text-xs">{t.form.tie[game]}</span>
+      <span className="text-muted text-xs">
+        {tie[game]}{' '}
+        {isTeamed &&
+          value === 'final' &&
+          t.teams.counted(gamesToCount(maxGames))}
+      </span>
     </div>
   )
 }
@@ -236,15 +328,18 @@ export function ChallengeForm({
   submit,
   error,
   isPending,
+  onMode,
   onSubmit,
 }: {
-  initial: Rules
+  initial: Plan
   isStarted?: boolean
   accounts?: RiotAccount[]
   submit: ReactNode
   error: unknown
   isPending: boolean
-  onSubmit: (rules: Partial<Rules>, accountIds: string[]) => void
+  /** Le mode vient de changer : en équipes ou non. */
+  onMode?: (isTeamed: boolean) => void
+  onSubmit: (plan: Partial<Plan>, accountIds: string[]) => void
 }) {
   const { t, errorText } = useLanguage()
   const [game, setGame] = useState<GameId>(initial.game)
@@ -259,6 +354,7 @@ export function ChallengeForm({
   const [accountIds, setAccountIds] = useState(
     accounts?.slice(0, 1).map(({ id }) => id) ?? [],
   )
+  const [teams, setTeams] = useState(initial.teams)
   const [tried, setTried] = useState(false)
 
   const max = Number(maxGames)
@@ -267,7 +363,8 @@ export function ChallengeForm({
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setTried(true)
-    if (accountsError || Object.values(errors).some(Boolean)) {
+    const hasTeamsError = teams && hasBadNames(teams) && !isStarted
+    if (hasTeamsError || accountsError || Object.values(errors).some(Boolean)) {
       focusError(event.currentTarget)
       return
     }
@@ -281,9 +378,11 @@ export function ChallengeForm({
           startsAt: new Date(startsAt).toISOString(),
           maxGames: max,
           rankBy,
+          teams,
         }),
       },
-      accountIds,
+      // Le premier compte choisi, si le défi est passé en équipes ensuite.
+      teams ? accountIds.slice(0, 1) : accountIds,
     )
   }
   return (
@@ -296,6 +395,16 @@ export function ChallengeForm({
         maxLength={NAME_MAX}
         onChange={(event) => setName(event.target.value)}
         value={name}
+      />
+      <ModeChoice
+        isLocked={isStarted}
+        isNew={Boolean(accounts)}
+        onChange={(next) => {
+          setTeams(next)
+          onMode?.(Boolean(next))
+        }}
+        tried={tried}
+        value={teams}
       />
       <div className="flex flex-col gap-2">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -320,7 +429,7 @@ export function ChallengeForm({
       <TextField
         disabled={isStarted}
         error={tried && errors.max}
-        hint={t.form.maxHint}
+        hint={teams ? t.teams.maxHint : t.form.maxHint}
         inputMode="numeric"
         label={t.form.max}
         max={GAMES_MAX}
@@ -334,13 +443,16 @@ export function ChallengeForm({
           accounts={accounts}
           error={tried && accountsError && t.form.accountsError}
           game={game}
+          isSingle={Boolean(teams)}
           onChange={setAccountIds}
-          value={accountIds}
+          value={teams ? accountIds.slice(0, 1) : accountIds}
         />
       )}
       <RankByChoice
         game={game}
         isLocked={isStarted}
+        isTeamed={Boolean(teams)}
+        maxGames={max}
         onChange={setRankBy}
         value={rankBy}
       />

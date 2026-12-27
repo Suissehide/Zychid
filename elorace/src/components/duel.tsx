@@ -1,10 +1,14 @@
+import { cn } from '@zychid/ui/cn'
 import { useRankName } from '@zychid/ui/site/riot-account'
 import type { CSSProperties } from 'react'
 
-import type { RankBy, Row } from '../api'
+import type { Card, Emblem, RankBy, Row } from '../api'
 import { duelOf } from '../challenge'
 import { useLanguage } from '../i18n'
+import { fullRank, type Squad, squadsOf, teamDuel } from '../teams'
 import { useFaces } from './faces'
+import { signed } from './ranking'
+import { EmblemTile } from './team'
 import { MainUnits } from './tft'
 
 interface Side {
@@ -13,13 +17,30 @@ interface Side {
   image?: string
   /** Partie de l'image à garder. */
   focus?: string
+  /** Pour une équipe, à côté du nom. */
+  emblem?: Emblem
 }
 
-function Half({ side, isRight }: { side: Side; isRight?: boolean }) {
-  const { image, focus } = side
+/** Largeur de l'emblème, comptée en lettres pour que le nom tienne à côté. */
+const EMBLEM_LETTERS = 2
+
+function Half({
+  side,
+  isRight = false,
+  isYellow,
+}: {
+  side: Side
+  isRight?: boolean
+  isYellow: boolean
+}) {
+  const { image, focus, emblem, name } = side
   return (
     <div
-      className={`duel-side ${isRight ? 'duel-right text-ground' : 'duel-left'}`}
+      className={cn(
+        'duel-side',
+        isRight ? 'duel-right' : 'duel-left',
+        isYellow && 'text-ground',
+      )}
     >
       {image ? (
         <img
@@ -31,13 +52,34 @@ function Half({ side, isRight }: { side: Side; isRight?: boolean }) {
       ) : (
         <span className="duel-image bg-line" />
       )}
-      <span className={`duel-flat ${isRight ? 'bg-primary' : 'bg-surface'}`} />
+      <span
+        className={cn('duel-flat', isYellow ? 'bg-primary' : 'bg-surface')}
+      />
       <div className="duel-text">
         <span
-          className="display duel-name"
-          style={{ '--length': side.name.length } as CSSProperties}
+          className={cn(
+            'flex items-center gap-3 lg:gap-5',
+            isRight && 'lg:flex-row-reverse',
+          )}
         >
-          {side.name}
+          {emblem && (
+            <EmblemTile
+              className="max-lg:size-11!"
+              emblem={emblem}
+              size={72}
+              tone={isYellow ? 'flat' : 'plain'}
+            />
+          )}
+          <span
+            className="display duel-name"
+            style={
+              {
+                '--length': name.length + (emblem ? EMBLEM_LETTERS : 0),
+              } as CSSProperties
+            }
+          >
+            {name}
+          </span>
         </span>
         <span className="font-bold text-nav lg:text-[19px] lg:leading-[27px]">
           {side.text}
@@ -47,22 +89,25 @@ function Half({ side, isRight }: { side: Side; isRight?: boolean }) {
   )
 }
 
-/** Deux joueurs face à face, l'écart au milieu. */
+/** Deux joueurs ou deux équipes face à face, l'écart au milieu. */
 export const Duel = ({
   left,
   right,
   score,
   text,
+  yellow = 'right',
 }: {
   left: Side
   right: Side
   score: string
   text?: string
+  /** Mon côté. */
+  yellow?: 'left' | 'right'
 }) => (
-  <div className="duel">
+  <div className={cn('duel', left.emblem && 'duel-teams')}>
     <div className="duel-frame">
-      <Half side={left} />
-      <Half isRight side={right} />
+      <Half isYellow={yellow === 'left'} side={left} />
+      <Half isRight isYellow={yellow === 'right'} side={right} />
       <div className="duel-score flex flex-col items-center bg-ink text-ground">
         <span className="num text-[48px] leading-[53px] lg:text-[72px] lg:leading-[79px]">
           {score}
@@ -121,3 +166,89 @@ export function ChallengeDuel({
     </>
   )
 }
+
+/** Le total ou le rang moyen d'une équipe, écrit. */
+export function useTeamScore() {
+  const { t } = useLanguage()
+  const rankName = useRankName()
+  return ({ points, total }: Squad, rankBy: RankBy) => {
+    if (rankBy === 'progress') {
+      return `${signed(total)} LP`
+    }
+    if (points === null) {
+      return t.teams.noAverage
+    }
+    const rank = fullRank(points)
+    return t.teams.rankAverage(rankName(rank), rank.leaguePoints ?? 0)
+  }
+}
+
+/** Le côté d'une équipe : l'image de celui qui apporte le plus. */
+export function useTeamSide(rows: Row[], rankBy: RankBy) {
+  const { t } = useLanguage()
+  const score = useTeamScore()
+  const { art } = useFaces(rows.some(({ unit }) => unit))
+  return (squad: Squad, isMine: boolean) => {
+    const face = squad.members.find(({ champion, unit }) => champion || unit)
+    const text = [
+      squad.place === null ? t.unplaced : t.place(squad.place),
+      score(squad, rankBy),
+    ].join(', ')
+    return {
+      name: squad.name,
+      emblem: squad.emblem,
+      ...(face && art(face)),
+      text: isMine ? t.teams.mineIs(text) : text,
+    }
+  }
+}
+
+/** Mon équipe contre la plus proche ; rien tant que deux équipes ne sont pas classées. */
+export function TeamsDuel({
+  challenge: { teams, players, rankBy },
+  meId,
+}: {
+  challenge: Pick<Card, 'teams' | 'rankBy'> & { players: Row[] }
+  meId?: string
+}) {
+  const { t } = useLanguage()
+  const side = useTeamSide(players, rankBy)
+  const mine = players.find(({ userId }) => userId === meId)?.teamId
+  const duel = teamDuel(squadsOf(teams, players), rankBy, mine)
+  if (!duel) {
+    return null
+  }
+  const { gap, kind } = duel
+  // L'équipe en tête reste à gauche, même quand c'est la mienne.
+  const isLeading = kind === 'ahead'
+  const [left, right] = isLeading
+    ? [duel.right, duel.left]
+    : [duel.left, duel.right]
+  return (
+    <Duel
+      left={side(left, left.id === mine)}
+      right={side(right, right.id === mine)}
+      score={gap ? t.lp(gap) : t.duel.tie}
+      text={gap ? t.duel[kind] : undefined}
+      yellow={isLeading ? 'left' : 'right'}
+    />
+  )
+}
+
+/** Le duel d'un défi, entre joueurs ou entre équipes. */
+export const AnyDuel = ({
+  challenge,
+  meId,
+}: {
+  challenge: Pick<Card, 'teams' | 'teamSize' | 'rankBy'> & { players: Row[] }
+  meId?: string
+}) =>
+  challenge.teamSize === null ? (
+    <ChallengeDuel
+      meId={meId}
+      rankBy={challenge.rankBy}
+      rows={challenge.players}
+    />
+  ) : (
+    <TeamsDuel challenge={challenge} meId={meId} />
+  )

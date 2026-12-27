@@ -14,10 +14,11 @@ import {
   Minus,
 } from 'lucide-react'
 
-import type { GameId, Row } from '../api'
-import { winrate } from '../challenge'
+import type { GameId, Row, Team } from '../api'
+import { mineOf, winrate } from '../challenge'
 import { useLanguage } from '../i18n'
 import { useFaces } from './faces'
+import { TeamLabel } from './team'
 import { NamedTraits, Traits } from './tft'
 
 export interface Line extends Row {
@@ -72,12 +73,12 @@ export const MeTag = ({ isFlat }: { isFlat?: boolean }) => {
   )
 }
 
-function Move({
+export function Move({
   row,
   isMe,
   isDone,
 }: {
-  row: Line
+  row: Pick<Row, 'move'>
   isMe: boolean
   isDone: boolean
 }) {
@@ -109,13 +110,20 @@ interface Props {
   isDone?: boolean
   /** Sans défi, l'exemple de l'accueil : les noms ne mènent nulle part. */
   challengeId?: string
+  /** En équipes : la colonne de l'équipe remplace l'évolution et les champions. */
+  teams?: Team[]
 }
 
 export function Ranking(props: Props) {
   const { t } = useLanguage()
   const isCrowded = props.rows.length > CROWDED
   const isFresh = props.rows.every(({ played }) => played === 0)
-  const shared = { ...props, isCrowded, isFresh }
+  const mine = mineOf(props.rows, props.meId)?.teamId
+  const teamOf = ({ teamId }: Row) => {
+    const team = props.teams?.find(({ id }) => id === teamId)
+    return team && { team, isMine: teamId === mine }
+  }
+  const shared = { ...props, isCrowded, isFresh, teamOf }
   return (
     <>
       <Table {...shared} />
@@ -136,6 +144,33 @@ export function Ranking(props: Props) {
 interface Shared extends Props {
   isCrowded: boolean
   isFresh: boolean
+  /** Rien en solo, ou sans équipe. */
+  teamOf: (row: Row) => { team: Team; isMine: boolean } | undefined
+}
+
+const MateTag = ({ isMate }: { isMate: boolean }) => {
+  const { t } = useLanguage()
+  return (
+    isMate && (
+      <span className="shrink-0 font-bold font-sans text-primary text-xs">
+        {t.teams.mine}
+      </span>
+    )
+  )
+}
+
+function TeamOf({
+  row,
+  teamOf,
+  isMe,
+  isTight,
+}: Pick<Shared, 'teamOf'> & {
+  row: Row
+  isMe: boolean
+  isTight?: boolean
+}) {
+  const found = teamOf(row)
+  return found && <TeamLabel {...found} isFlat={isMe} isTight={isTight} />
 }
 
 function RankCell({ row, isMe }: { row: Line; isMe: boolean }) {
@@ -175,13 +210,16 @@ function Mains({ ids, size }: { ids: number[]; size: string }) {
 
 function Table(props: Shared) {
   const { t } = useLanguage()
-  const { maxGames, isFresh, game, rows } = props
+  const { maxGames, isFresh, game, rows, teams } = props
   const isTft = game === 'tft'
   const withTraits = rows.some(({ traits }) => traits.length > 0)
   const columns = [
     ['place', t.table.place, 7],
     ['player', t.table.player, isTft ? 16 : 18],
-    ...(isFresh ? [] : [['move', t.table.move, isTft ? 13 : 15] as const]),
+    ...(teams ? [['team', t.teams.team, 17] as const] : []),
+    ...(isFresh || teams
+      ? []
+      : [['move', t.table.move, isTft ? 13 : 15] as const]),
     ['rank', isFresh ? t.table.start : t.table.rank, 15],
     ['gain', t.table.gain, 10],
     ...(isTft
@@ -194,7 +232,7 @@ function Table(props: Shared) {
       : ([
           ['record', t.table.record, 13],
           ['games', t.table.games(maxGames), 11],
-          ...(isFresh ? [] : [['mains', t.table.mains, 11] as const]),
+          ...(isFresh || teams ? [] : [['mains', t.table.mains, 11] as const]),
         ] as const)),
   ] as const
   return (
@@ -298,15 +336,50 @@ const gainText = (gain: number | null, isFresh: boolean, none: string) => {
   return isFresh ? none : signed(gain)
 }
 
-function TableRow({
-  game,
+function PlayerCell({
   row,
-  meId,
-  isDone = false,
-  challengeId,
+  isMe,
   isCrowded,
-  isFresh,
-}: Shared & { row: Line }) {
+  challengeId,
+  teamOf,
+}: Shared & { row: Line; isMe: boolean }) {
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <Portrait row={row} size={isCrowded ? 36 : 48} />
+      <span className="flex min-w-0 flex-col">
+        <PlayerName
+          challengeId={challengeId}
+          className={cn(
+            'truncate',
+            row.alias
+              ? 'text-[30px] leading-[30px]'
+              : 'text-[34px] leading-[38px]',
+          )}
+          row={row}
+        />
+        <Alias className={cn(!isMe && 'text-muted')} row={row} />
+      </span>
+      {isMe ? (
+        challengeId && <MeTag isFlat />
+      ) : (
+        <MateTag isMate={Boolean(teamOf(row)?.isMine)} />
+      )}
+    </span>
+  )
+}
+
+function TableRow(props: Shared & { row: Line }) {
+  const {
+    game,
+    row,
+    meId,
+    isDone = false,
+    challengeId,
+    isCrowded,
+    isFresh,
+    teams,
+    teamOf,
+  } = props
   const { t } = useLanguage()
   const isMe = row.userId === meId
   const soft = isMe ? '' : 'text-muted'
@@ -324,25 +397,14 @@ function TableRow({
         {row.place ?? '–'}
       </td>
       <th className="pr-3" scope="row">
-        <span className="flex min-w-0 items-center gap-3">
-          <Portrait row={row} size={isCrowded ? 36 : 48} />
-          <span className="flex min-w-0 flex-col">
-            <PlayerName
-              challengeId={challengeId}
-              className={cn(
-                'truncate',
-                row.alias
-                  ? 'text-[30px] leading-[30px]'
-                  : 'text-[34px] leading-[38px]',
-              )}
-              row={row}
-            />
-            <Alias className={soft} row={row} />
-          </span>
-          {isMe && challengeId && <MeTag isFlat />}
-        </span>
+        <PlayerCell {...props} isMe={isMe} />
       </th>
-      {!isFresh && (
+      {teams && (
+        <td className="pr-3">
+          <TeamOf isMe={isMe} row={row} teamOf={teamOf} />
+        </td>
+      )}
+      {!(isFresh || teams) && (
         <td>
           <MoveCell game={game} isDone={isDone} isMe={isMe} row={row} />
         </td>
@@ -370,7 +432,7 @@ function TableRow({
           )}
         </span>
       </td>
-      {!isFresh && game === 'lol' && (
+      {!(isFresh || teams) && game === 'lol' && (
         <td>
           <Mains ids={row.mains} size="size-[34px]" />
         </td>
@@ -494,16 +556,34 @@ function Details({
 const nameSize = ({ displayName }: Line) =>
   displayName.length > 6 ? 'text-[20px]' : 'text-[28px]'
 
-function MobileRow({
-  game,
+/** Sous le nom : l'équipe en équipes, l'évolution en solo. */
+function MobileNote({
   row,
-  meId,
-  maxGames,
-  isDone = false,
+  isMe,
   isCrowded,
   isFresh,
-  challengeId,
-}: Shared & { row: Line }) {
+  isDone = false,
+  teams,
+  teamOf,
+}: Shared & { row: Line; isMe: boolean }) {
+  const { t } = useLanguage()
+  if (teams) {
+    return <TeamOf isMe={isMe} isTight row={row} teamOf={teamOf} />
+  }
+  if (isCrowded) {
+    return null
+  }
+  return isFresh ? (
+    <span className={cn('font-semibold text-xs', !isMe && 'text-muted')}>
+      {t.table.atStart}
+    </span>
+  ) : (
+    <Move isDone={isDone} isMe={isMe} row={row} />
+  )
+}
+
+function MobileRow(props: Shared & { row: Line }) {
+  const { game, row, meId, maxGames, isCrowded, isFresh, challengeId } = props
   const { t } = useLanguage()
   const rankName = useRankName()
   const isMe = row.userId === meId
@@ -538,14 +618,7 @@ function MobileRow({
               {row.displayName}
             </span>
             <Alias className={soft} row={row} />
-            {!isCrowded &&
-              (isFresh ? (
-                <span className={cn('font-semibold text-xs', soft)}>
-                  {t.table.atStart}
-                </span>
-              ) : (
-                <Move isDone={isDone} isMe={isMe} row={row} />
-              ))}
+            <MobileNote {...props} isMe={isMe} />
           </span>
           <RankCrest size={28} tier={row.rank?.tier ?? null} />
           <span className="flex shrink-0 flex-col">

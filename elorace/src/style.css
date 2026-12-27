@@ -58,6 +58,11 @@
     padding: 8px 18px;
   }
 
+  /* Le texte d'une équipe est plus long : le score passe dessous. */
+  .duel-teams .duel-score {
+    top: 228px;
+  }
+
   @container (min-width: 720px) {
     .duel-frame {
       display: block;
@@ -129,7 +134,8 @@
       text-align: right;
     }
 
-    .duel-score {
+    .duel-score,
+    .duel-teams .duel-score {
       top: 212px;
       left: 50%;
       min-width: 236px;

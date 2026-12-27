@@ -1,4 +1,4 @@
-import { Check, ChevronDown, X } from 'lucide-react'
+import { Check, ChevronDown, Minus, Plus, X } from 'lucide-react'
 import { type ComponentProps, type ReactNode, useId } from 'react'
 
 import { cn } from './cn'
@@ -136,6 +136,75 @@ export function Checkbox({
         {hint && <span className="text-muted text-xs">{hint}</span>}
       </span>
     </label>
+  )
+}
+
+export function Radio({
+  label,
+  hint,
+  ...props
+}: { label: ReactNode; hint?: ReactNode } & ComponentProps<'input'>) {
+  return (
+    <label className="flex min-h-11 items-center gap-3 py-1 text-left">
+      <input
+        className="m-0 size-[22px] shrink-0 appearance-none rounded-full border border-muted bg-surface checked:border-[6px] checked:border-primary checked:bg-ground"
+        type="radio"
+        {...props}
+      />
+      <span className="flex flex-col">
+        <span className="font-semibold">{label}</span>
+        {hint && <span className="text-muted text-xs">{hint}</span>}
+      </span>
+    </label>
+  )
+}
+
+/** Un nombre entre deux bornes, au bouton. */
+export function Stepper({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+  labels,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  onChange: (value: number) => void
+  labels: { less: string; more: string }
+}) {
+  const id = useId()
+  const step = (by: 1 | -1) => (
+    <button
+      aria-label={by < 0 ? labels.less : labels.more}
+      className="grid size-[50px] place-items-center border-0 bg-raised text-ink hover:bg-line disabled:bg-surface disabled:text-muted"
+      disabled={by < 0 ? value <= min : value >= max}
+      onClick={() => onChange(value + by)}
+      type="button"
+    >
+      {by < 0 ? (
+        <Minus aria-hidden size={20} />
+      ) : (
+        <Plus aria-hidden size={20} />
+      )}
+    </button>
+  )
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: une légende de fieldset ne se place pas ici.
+    <div aria-labelledby={id} className="flex flex-col gap-1.5" role="group">
+      <span className="font-bold text-sm" id={id}>
+        {label}
+      </span>
+      <span className="flex items-center">
+        {step(-1)}
+        <output className="num w-16 text-center text-[34px] leading-none">
+          {value}
+        </output>
+        {step(1)}
+      </span>
+    </div>
   )
 }
 

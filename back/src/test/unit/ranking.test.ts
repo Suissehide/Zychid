@@ -6,6 +6,7 @@ import {
   type Reading,
   type Rules,
   standings,
+  teamsWithMoves,
   withMoves,
 } from '../../main/domain/elorace/ranking'
 
@@ -240,6 +241,90 @@ describe('classement', () => {
     expect(moves).toEqual([
       ['leo', 1],
       ['mira', -1],
+    ])
+  })
+})
+
+describe('équipes', () => {
+  const now = 10 * DAY
+  const five = () => [1, 2, 3, 4, 5].map((day) => game(day * DAY))
+  const teams = [
+    { id: 'hardstuck', memberIds: ['leo', 'jade'] },
+    { id: 'tilt', memberIds: ['mira', 'eliott'] },
+    { id: 'vide', memberIds: [] },
+  ]
+  const rank = (over: Partial<Rules>, racers: Racer[]) =>
+    teamsWithMoves(rules(over), racers, teams, now)
+
+  test('progression : la somme des LP, un non classé vaut zéro', () => {
+    const rows = rank({ rankBy: 'progress' }, [
+      racer('leo', [read(1, 0), read(DAY, 80)]),
+      racer('jade', [read(1, 50), read(DAY, 20)]),
+      racer('mira', [read(1, 0, 'IV'), read(DAY, 70, 'IV')]),
+      racer('eliott', [read(1, null)]),
+    ])
+    expect(rows.map((row) => [row.id, row.place, row.total])).toEqual([
+      ['tilt', 1, 70],
+      ['hardstuck', 2, 50],
+      ['vide', null, 0],
+    ])
+  })
+
+  test('rang final : la moyenne, sans l’équipe d’un joueur non classé', () => {
+    const racers = [
+      racer('leo', [read(1, 80)], five()),
+      racer('jade', [read(1, 20)], five()),
+      racer('mira', [read(1, 90, 'I')], five()),
+    ]
+    const waiting = rank({}, [
+      ...racers,
+      racer('eliott', [read(1, null)], five()),
+    ])
+    expect(waiting.map((row) => [row.id, row.place, row.points])).toEqual([
+      ['hardstuck', 1, 1350],
+      ['tilt', null, null],
+      ['vide', null, null],
+    ])
+  })
+
+  test('rang final : un joueur compte après cinq parties', () => {
+    const [first] = rank({}, [
+      racer('leo', [read(1, 20)], five()),
+      racer('jade', [read(1, 90, 'I')], five().slice(1)),
+    ])
+    expect(first).toMatchObject({ points: 1320, counted: ['leo'] })
+    // Un défi plus court que ça n'en demande pas plus que son maximum.
+    const [short] = rank({ maxGames: 2 }, [
+      racer('leo', [read(1, 20)], five()),
+      racer('jade', [read(1, 40)], five().slice(3)),
+    ])
+    expect(short?.counted).toEqual(['jade', 'leo'])
+  })
+
+  test('à égalité, le winrate de toute l’équipe tranche', () => {
+    const level = [read(1, 50)]
+    const rows = rank({ rankBy: 'progress' }, [
+      racer('leo', level, [game(DAY), game(2 * DAY, false)]),
+      racer('jade', level, [game(DAY, false)]),
+      racer('mira', level, [game(DAY)]),
+      racer('eliott', level, [game(DAY, false)]),
+    ])
+    expect(rows.map((row) => [row.id, row.place])).toEqual([
+      ['tilt', 1],
+      ['hardstuck', 2],
+      ['vide', null],
+    ])
+  })
+
+  test('dit quelle équipe a gagné une place depuis la veille', () => {
+    const rows = rank({ rankBy: 'progress' }, [
+      racer('leo', [read(1, 0), read(now - HOUR, 60)]),
+      racer('mira', [read(1, 0), read(DAY, 40)]),
+    ])
+    expect(rows.map((row) => [row.id, row.move])).toEqual([
+      ['hardstuck', 1],
+      ['tilt', -1],
+      ['vide', 0],
     ])
   })
 })
