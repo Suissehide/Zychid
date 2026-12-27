@@ -13,7 +13,7 @@ import {
   type RiotAccount,
 } from '@zychid/ui/site/api'
 import { LinkPage } from '@zychid/ui/site/link'
-import { LoginPage } from '@zychid/ui/site/login'
+import { LoginPage, SignUpPage } from '@zychid/ui/site/login'
 import { PasswordPage } from '@zychid/ui/site/password'
 import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
 import {
@@ -25,6 +25,7 @@ import {
 import { NoticesPage } from '@zychid/ui/site/text-page'
 
 import type { GameId } from './api'
+import { InvitationSettings } from './components/invitation-settings'
 import type { ProfileSearch } from './components/profile-head'
 import {
   OUTCOMES,
@@ -38,7 +39,7 @@ import { CreatePage } from './pages/create'
 import { CreatedPage } from './pages/created'
 import { EditPage } from './pages/edit'
 import { HomePage } from './pages/home'
-import { InvitePage } from './pages/invite'
+import { InvitationPage, InvitePage } from './pages/invite'
 import { ManagePage } from './pages/manage'
 import { ProfilePage } from './pages/profile'
 import { PrivacyPage, TermsPage } from './pages/texts'
@@ -73,6 +74,14 @@ const login = createRoute({
   validateSearch: loginSearch,
   component: function Login() {
     return <LoginPage {...login.useSearch()} />
+  },
+})
+const signUp = createRoute({
+  getParentRoute: () => root,
+  path: '/inscription',
+  validateSearch: loginSearch,
+  component: function SignUp() {
+    return <SignUpPage {...signUp.useSearch()} />
   },
 })
 const password = createRoute({
@@ -153,6 +162,13 @@ const challenges = createRoute({
     return <ChallengesPage {...challenges.useSearch()} />
   },
 })
+const invitation = createRoute({
+  getParentRoute: () => members,
+  path: '/invitations/$challengeId',
+  component: function OneInvitation() {
+    return <InvitationPage id={invitation.useParams().challengeId} />
+  },
+})
 const create = createRoute({
   getParentRoute: () => members,
   path: '/creer',
@@ -210,6 +226,7 @@ const account = createRoute({
   component: function Account() {
     return (
       <AccountPage link={(one) => <EngagedChallenge account={one} />}>
+        <InvitationSettings />
         <TwitchChannel {...account.useSearch()} />
       </AccountPage>
     )
@@ -228,6 +245,7 @@ export const router = createRouter({
   routeTree: root.addChildren([
     home,
     login,
+    signUp,
     password,
     terms,
     privacy,
@@ -237,6 +255,7 @@ export const router = createRouter({
     profile,
     members.addChildren([
       challenges,
+      invitation,
       create,
       created,
       manage,

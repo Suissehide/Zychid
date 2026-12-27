@@ -114,26 +114,38 @@ export async function createChallenge(
   return { id }
 }
 
+/** Un lien, ou l'invitation reçue par son pseudo. */
+export type InvitedBy = { inviteCode: string } | { id: string }
+
 export async function joinChallenge(
   prisma: PrismaClient,
   clients: RiotClients | undefined,
   userId: string,
-  inviteCode: string,
+  invitedBy: InvitedBy,
   accountIds: string[],
   teamId?: string,
 ) {
   const accounts = await checkAccounts(prisma, userId, accountIds)
   const { id, game, isNew } = await prisma.$transaction(async (tx) => {
     // Verrou : deux arrivées simultanées ne dépassent pas la taille du défi.
-    await tx.$queryRaw`SELECT 1 FROM "Challenge" WHERE "inviteCode" = ${inviteCode} FOR UPDATE`
+    const known = await tx.challenge.findUnique({ where: invitedBy })
+    await lockChallenge(tx, known?.id ?? '')
     const challenge = await tx.challenge.findUnique({
-      where: { inviteCode },
-      include: { participants: { select: { userId: true } } },
+      where: invitedBy,
+      include: {
+        participants: { select: { userId: true } },
+        invitations: { where: { userId, status: 'pending' } },
+      },
     })
     if (challenge && challenge.endsAt <= new Date()) {
       throw new Refusal(410, 'defi-fini')
     }
-    if (!challenge || challenge.inviteExpiresAt < new Date()) {
+    const isInvited =
+      challenge &&
+      ('id' in invitedBy
+        ? challenge.invitations.length > 0
+        : challenge.inviteExpiresAt >= new Date())
+    if (!isInvited) {
       throw new Refusal(410, 'invitation')
     }
     const { id: found, game, participants } = challenge
@@ -241,6 +253,10 @@ export async function removePlayer(
   // Le retrait change aussi le lien, sinon l'exclu revient avec.
   await renewInvite(prisma, id, userId)
   await leaveChallenge(prisma, id, targetId)
+  await prisma.invitation.updateMany({
+    where: { challengeId: id, senderId: targetId, status: 'pending' },
+    data: { status: 'cancelled' },
+  })
 }
 
 /** Au départ de l'organisateur, un autre joueur prend sa place. */

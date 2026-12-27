@@ -45,6 +45,14 @@ export function Avatar({
   )
 }
 
+/** Ce qui attend une réponse : le chiffre se voit, la phrase se lit. */
+export const Badge = ({ count, label }: { count: number; label: string }) => (
+  <span className="num grid h-[22px] min-w-[22px] place-items-center bg-ink px-1 text-[18px] text-ground leading-none">
+    <span aria-hidden>{count}</span>
+    <span className="sr-only">{label}</span>
+  </span>
+)
+
 const TAGS = {
   upcoming: { icon: Calendar, className: 'border border-muted text-ink' },
   active: { icon: Timer, className: 'bg-ink text-ground' },

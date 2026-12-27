@@ -17,6 +17,10 @@ const PRIVACY = {
       'Dans un défi privé, seulement les inscrits. Dans un défi public, toute personne qui a le lien voit ton pseudo, tes comptes engagés, ton rang et tes parties. Si tu as relié ta chaîne Twitch, les mêmes personnes voient quand tu es en live. Tu peux le couper depuis Mon compte. Ton profil se voit par lien, avec le rang et les parties de tes comptes Riot, sauf ceux que tu caches depuis cette page.',
     ],
     [
+      'Les invitations',
+      'Un joueur connecté peut chercher ton pseudo pour t’inviter à un défi. Nous gardons les invitations que tu envoies et reçois, et la liste des joueurs que tu bloques, visible de toi seul. Depuis Mon compte, tu choisis qui peut t’inviter.',
+    ],
+    [
       'Ce qui est lu ailleurs',
       'Tes parties et ton rang viennent de Riot Games. Les images des champions et des objets sont chargées depuis les serveurs de Riot, qui voient donc ton adresse IP. Les lives viennent de Twitch : quand tu ouvres la fiche d’un joueur en live, la miniature est chargée depuis ses serveurs, qui voient aussi ton adresse IP.',
     ],
@@ -45,6 +49,10 @@ const PRIVACY = {
     [
       'Who sees your results',
       'In a private challenge, only its players. In a public one, anyone with the link sees your nickname, the accounts you play with, your rank and your games. If you linked your Twitch channel, the same people see when you’re live. You can turn it off from My account. Your profile can be seen by link, with the rank and games of your Riot accounts, except those you hide from that page.',
+    ],
+    [
+      'Invitations',
+      'A signed-in player can search for your nickname to invite you to a challenge. We keep the invitations you send and receive, and the list of players you block, which only you can see. From My account, you choose who can invite you.',
     ],
     [
       'What comes from elsewhere',

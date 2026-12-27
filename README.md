@@ -30,6 +30,7 @@ Les règles complètes sont sur la page « Règles » du site.
 
 - **Profil** : chaque compte Riot a ses stats de LoL et de TFT, avec sa courbe, ses champions et ses parties.
 - **Inscription** : l'organisateur fixe les dates et envoie un lien, chacun vient avec son compte Riot.
+- **Invitations** : par lien, ou par pseudo si le joueur a déjà un compte. Il accepte et choisit son compte Riot, ou refuse.
 - **Victoire** : au meilleur rang final, ou à la plus grande progression. L'organisateur choisit à la création.
 - **Équité** : un nombre maximum de parties par compte. En cas d'égalité, le taux de victoires tranche.
 - **Suivi** : classement, courbes et statistiques, mis à jour au fil des parties.

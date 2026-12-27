@@ -833,3 +833,210 @@ describe('Twitch', () => {
     ).toEqual([true, false])
   })
 })
+
+describe('inviter par pseudo', () => {
+  type Row = { displayName: string; state: string; shared: number }
+  const search = async (who: Player, id: string, pseudo = '') =>
+    (
+      await who.call(
+        'GET',
+        `/challenges/${id}/players?pseudo=${encodeURIComponent(pseudo)}`,
+      )
+    ).body as Row[]
+  const invite = (who: Player, id: string, to: Player) =>
+    who.call('PUT', `/challenges/${id}/invitations/${to.id}`)
+  const sentBy = async (who: Player, id: string) =>
+    (await who.call('GET', `/challenges/${id}/invitations`)).body
+  const received = async (who: Player) =>
+    (await who.call('GET', '/invitations')).body
+  const accept = (who: Player, id: string, teamId?: string) =>
+    who.call('POST', `/invitations/${id}/join`, {
+      accountIds: [who.accountId],
+      teamId,
+    })
+
+  test('reçue, vue, acceptée : le joueur n’entre qu’en acceptant', async () => {
+    const mira = await player('Mira')
+    const hugo = await player('Hugo')
+    // Le lien a expiré : l'invitation par pseudo ne dépend pas de lui.
+    const { id } = await newChallenge(mira, { isPublic: false })
+    await prisma.challenge.update({
+      where: { id },
+      data: { inviteExpiresAt: new Date(0) },
+    })
+    expect(await invite(mira, id, hugo)).toMatchObject({ status: 204 })
+    expect(await received(hugo)).toMatchObject([
+      { challengeId: id, sender: { displayName: 'Mira' }, players: 1 },
+    ])
+    expect((await hugo.call('GET', `/challenges/${id}`)).status).toBe(403)
+    expect((await hugo.call('GET', `/invitations/${id}`)).body).toMatchObject({
+      name: 'Course de janvier',
+      isExpired: false,
+      challengeId: null,
+      personal: { status: 'pending', sender: { displayName: 'Mira' } },
+    })
+    expect(await sentBy(mira, id)).toMatchObject([
+      { displayName: 'Hugo', status: 'pending' },
+    ])
+    expect(await accept(hugo, id)).toMatchObject({ status: 200, body: { id } })
+    expect(await received(hugo)).toEqual([])
+    expect(await sentBy(mira, id)).toMatchObject([{ status: 'joined' }])
+    expect((await invite(mira, id, hugo)).body.error).toBe('deja-inscrit')
+
+    // Parti, son ancienne invitation ne le fait pas revenir.
+    await hugo.call('DELETE', `/challenges/${id}/participants/${hugo.id}`)
+    expect((await accept(hugo, id)).status).toBe(410)
+    expect(await sentBy(mira, id)).toEqual([])
+  })
+
+  test('refuser, changer d’avis, être réinvité', async () => {
+    const mira = await player('Mira')
+    const hugo = await player('Hugo')
+    const { id } = await newChallenge(mira)
+    await invite(mira, id, hugo)
+    const refusal = `/invitations/${id}/refusal`
+    expect((await hugo.call('PUT', refusal)).status).toBe(204)
+    expect(await received(hugo)).toEqual([])
+    expect((await accept(hugo, id)).status).toBe(410)
+    expect(await sentBy(mira, id)).toMatchObject([{ status: 'declined' }])
+    expect((await hugo.call('DELETE', refusal)).status).toBe(204)
+    expect(await received(hugo)).toHaveLength(1)
+    await hugo.call('PUT', refusal)
+    expect(await search(mira, id, 'hug')).toMatchObject([{ state: 'declined' }])
+    await invite(mira, id, hugo)
+    expect(await received(hugo)).toHaveLength(1)
+  })
+
+  test('annulée, elle ne se rouvre pas par un refus annulé', async () => {
+    const mira = await player('Mira')
+    const hugo = await player('Hugo')
+    const { id } = await newChallenge(mira)
+    await invite(mira, id, hugo)
+    await mira.call('DELETE', `/challenges/${id}/invitations/${hugo.id}`)
+    expect(await received(hugo)).toEqual([])
+    expect(await sentBy(mira, id)).toEqual([])
+    expect((await hugo.call('GET', `/invitations/${id}`)).body).toMatchObject({
+      isExpired: true,
+      players: [],
+      personal: { status: 'cancelled' },
+    })
+    expect((await accept(hugo, id)).status).toBe(410)
+    expect(
+      (await hugo.call('DELETE', `/invitations/${id}/refusal`)).status,
+    ).toBe(410)
+  })
+
+  test('la recherche : trois lettres, jokers pris au mot, amis d’abord', async () => {
+    const mira = await player('Mira')
+    const hugo = await player('Hugo')
+    const bo = await player('Bo')
+    await player('Hugolin')
+    const { id, code } = await newChallenge(mira)
+    await join(hugo, code)
+    const next = (await newChallenge(mira)).id
+    const names = async (pseudo: string) =>
+      (await search(mira, next, pseudo)).map(({ displayName }) => displayName)
+    expect(await search(mira, next)).toMatchObject([
+      { displayName: 'Hugo', shared: 1, state: 'free' },
+    ])
+    expect(await search(mira, id)).toEqual([])
+    expect(await search(mira, id, 'HUG')).toMatchObject([
+      { displayName: 'Hugo', state: 'in' },
+      { displayName: 'Hugolin', state: 'free', shared: 0 },
+    ])
+    expect(await names('hu')).toEqual([])
+    expect(await names('bo')).toEqual(['Bo'])
+    expect(await names('%%%')).toEqual([])
+    expect(await names('H_g')).toEqual([])
+    expect(await names('mira')).toEqual([])
+    // Un inconnu du défi ne peut ni chercher ni inviter.
+    expect((await invite(bo, next, hugo)).status).toBe(403)
+    expect((await bo.call('GET', `/challenges/${next}/players`)).status).toBe(
+      403,
+    )
+  })
+
+  test('réglages : personne, mes potes, et un joueur bloqué', async () => {
+    const mira = await player('Mira')
+    const hugo = await player('Hugo')
+    const { id, code } = await newChallenge(mira)
+    const next = (await newChallenge(mira)).id
+    const allow = (from: string) =>
+      hugo.call('PATCH', '/invitation-settings', { from })
+    const code409 = { status: 409, body: { error: 'pas-d-invitations' } }
+
+    await allow('nobody')
+    expect(await invite(mira, next, hugo)).toMatchObject(code409)
+    expect(await search(mira, next, 'hugo')).toMatchObject([
+      { state: 'closed' },
+    ])
+    await allow('friends')
+    expect(await invite(mira, next, hugo)).toMatchObject(code409)
+    await join(hugo, code)
+    expect((await invite(mira, next, hugo)).status).toBe(204)
+
+    await hugo.call('PUT', `/invitations/${next}/block`)
+    expect(await received(hugo)).toEqual([])
+    const third = (await newChallenge(mira)).id
+    expect(await invite(mira, third, hugo)).toMatchObject(code409)
+    expect((await hugo.call('GET', '/invitation-settings')).body).toMatchObject(
+      {
+        from: 'friends',
+        blocked: [{ displayName: 'Mira' }],
+      },
+    )
+    await hugo.call('DELETE', `/invitation-settings/blocked/${mira.id}`)
+    expect((await invite(mira, third, hugo)).status).toBe(204)
+    expect(id).not.toBe(third)
+  })
+
+  test('un inscrit invite aussi, et ne touche pas aux invitations des autres', async () => {
+    const mira = await player('Mira')
+    const hugo = await player('Hugo')
+    const nora = await player('Nora')
+    const paul = await player('Paul')
+    const { id, code } = await newChallenge(mira)
+    await join(hugo, code)
+    await invite(mira, id, nora)
+    await invite(hugo, id, paul)
+    expect(await sentBy(mira, id)).toHaveLength(2)
+    expect(await sentBy(hugo, id)).toMatchObject([{ displayName: 'Paul' }])
+    await hugo.call('DELETE', `/challenges/${id}/invitations/${nora.id}`)
+    expect(await received(nora)).toHaveLength(1)
+    // Retiré du défi, ses invitations tombent avec lui.
+    await mira.call('DELETE', `/challenges/${id}/participants/${hugo.id}`)
+    expect(await received(paul)).toEqual([])
+    expect(await received(nora)).toHaveLength(1)
+  })
+
+  test('en équipes : complet, l’invitation attend une place', async () => {
+    const mira = await player('Mira')
+    const hugo = await player('Hugo')
+    const nora = await player('Nora')
+    const { id, code } = await newChallenge(mira, {
+      startsAt: date(DAY),
+      teams: { ...TEAMS, size: 1 },
+    })
+    const [, second] = await teamsOf(id)
+    await invite(mira, id, nora)
+    await joinTeam(hugo, code, second?.id)
+    expect(await accept(nora, id, second?.id)).toMatchObject({
+      status: 409,
+      body: { error: 'equipe-pleine' },
+    })
+    expect(await received(nora)).toHaveLength(1)
+    await hugo.call('DELETE', `/challenges/${id}/participants/${hugo.id}`)
+    expect((await accept(nora, id, second?.id)).status).toBe(200)
+  })
+
+  test('un défi fini ne montre plus ses invitations', async () => {
+    const mira = await player('Mira')
+    const hugo = await player('Hugo')
+    const { id } = await newChallenge(mira)
+    await invite(mira, id, hugo)
+    await age(id, 31 * DAY)
+    expect(await received(hugo)).toEqual([])
+    expect((await accept(hugo, id)).body.error).toBe('defi-fini')
+    expect((await invite(mira, id, hugo)).body.error).toBe('defi-fini')
+  })
+})

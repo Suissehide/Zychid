@@ -95,6 +95,7 @@ export function Dialog({
   title,
   danger,
   close,
+  isDrawer,
   children,
 }: {
   open: boolean
@@ -103,6 +104,8 @@ export function Dialog({
   danger?: boolean
   /** Nom de la croix, à donner quand la fenêtre n'a pas de bouton « Annuler ». */
   close?: string
+  /** Panneau venu de la droite, pour un contenu long. */
+  isDrawer?: boolean
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -125,7 +128,10 @@ export function Dialog({
     <dialog
       aria-label={title}
       className={cn(
-        'm-auto w-[min(420px,calc(100vw-40px))] border-2 bg-surface p-0 text-ink backdrop:bg-ground/80',
+        'bg-surface p-0 text-ink backdrop:bg-ground/80',
+        isDrawer
+          ? 'drawer my-0 mr-0 ml-auto h-dvh max-h-none w-full max-w-[552px] border-0'
+          : 'm-auto w-[min(420px,calc(100vw-40px))] border-2',
         danger ? 'border-alert' : 'border-line',
       )}
       onClick={(event) => {
@@ -137,10 +143,17 @@ export function Dialog({
       ref={ref}
     >
       {isShown && (
-        <div className="relative flex flex-col gap-3.5 p-[22px]">
+        <div
+          className={cn(
+            'relative flex flex-col gap-3.5',
+            isDrawer ? 'px-5 py-6 lg:px-10 lg:py-6' : 'p-[22px]',
+          )}
+        >
           <h2
             className={cn(
               'display wrap-anywhere m-0 text-[36px] leading-9',
+              isDrawer &&
+                'text-[44px] leading-[44px] lg:text-[54px] lg:leading-[52px]',
               close && 'pr-10',
             )}
           >

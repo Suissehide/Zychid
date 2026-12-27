@@ -38,9 +38,14 @@ test('aucune page ne déborde en largeur, même avec un pseudo très large', asy
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(page.getByText('Profil enregistré')).toBeVisible()
   const checks = [
-    ...['/', '/connexion', '/mot-de-passe', '/cgu', '/mentions'].map(
-      (path) => [guest, path] as const,
-    ),
+    ...[
+      '/',
+      '/connexion',
+      '/inscription',
+      '/mot-de-passe',
+      '/cgu',
+      '/mentions',
+    ].map((path) => [guest, path] as const),
     ...['/', '/compte', '/lier'].map((path) => [page, path] as const),
   ]
   for (const [one, path] of checks) {

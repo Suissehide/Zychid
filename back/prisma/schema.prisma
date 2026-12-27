@@ -19,6 +19,14 @@ enum Locale {
   en
 }
 
+/// Qui a le droit d'inviter ce joueur par son pseudo ; un lien marche toujours.
+enum InvitesFrom {
+  everyone
+  /// Ceux avec qui il partage au moins un défi.
+  friends
+  nobody
+}
+
 model User {
   id              String        @id @default(uuid())
   displayName     String
@@ -37,6 +45,11 @@ model User {
   departures      Departure[]
   favourites      Favourite[]
   twitch          TwitchChannel?
+  invitesFrom     InvitesFrom   @default(everyone)
+  invitations     Invitation[]  @relation("received")
+  sentInvitations Invitation[]  @relation("sent")
+  blocks          Block[]       @relation("blocks")
+  blockedBy       Block[]       @relation("blocked")
 }
 
 /// Chaîne prouvée par une connexion à Twitch. Aucun jeton n'est gardé : un live est public.
@@ -366,9 +379,44 @@ model Challenge {
   teams           Team[]
   participants    Participant[]
   favourites      Favourite[]
+  invitations     Invitation[]
 
   @@index([ownerId])
   @@index([closedAt])
+}
+
+enum InvitationStatus {
+  pending
+  declined
+  /// Gardée pour expliquer à l'invité pourquoi elle ne marche plus.
+  cancelled
+}
+
+/// Invitation d'un joueur par son pseudo. Acceptée quand il est inscrit au défi.
+model Invitation {
+  challengeId String
+  userId      String
+  senderId    String
+  status      InvitationStatus @default(pending)
+  sentAt      DateTime         @default(now())
+  challenge   Challenge        @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user        User             @relation("received", fields: [userId], references: [id], onDelete: Cascade)
+  sender      User             @relation("sent", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@id([challengeId, userId])
+  @@index([userId])
+  @@index([senderId])
+}
+
+/// Un joueur ne veut plus d'invitations d'un autre.
+model Block {
+  userId    String
+  blockedId String
+  user      User   @relation("blocks", fields: [userId], references: [id], onDelete: Cascade)
+  blocked   User   @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([userId, blockedId])
+  @@index([blockedId])
 }
 
 /// Forme blanche de l'équipe : jamais deux fois la même dans un défi.

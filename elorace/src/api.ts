@@ -198,6 +198,35 @@ export interface Invite {
   teamSize: number | null
   teams: InviteTeam[]
 }
+/** Une invitation envoyée à mon pseudo, pas par lien. */
+export interface PersonalInvite extends Invite {
+  personal: { sender: Player; status: 'pending' | 'declined' | 'cancelled' }
+}
+export interface ReceivedInvite
+  extends Pick<Rules, 'name' | 'game' | 'startsAt' | 'endsAt'> {
+  challengeId: string
+  players: number
+  sender: Player
+  sentAt: string
+}
+export interface SentInvite extends Player {
+  sentAt: string
+  status: 'pending' | 'declined' | 'joined'
+}
+/** Un joueur trouvé, ou avec qui j'ai déjà joué. */
+export interface Found extends Player {
+  /** Le nombre de défis avec moi. */
+  shared: number
+  /** Seulement si deux joueurs trouvés ont le même pseudo. */
+  riotId: string | null
+  /** « closed » : ce joueur n'accepte pas mes invitations. */
+  state: 'free' | 'in' | 'invited' | 'declined' | 'closed'
+}
+export type InvitesFrom = 'everyone' | 'friends' | 'nobody'
+export interface InviteSettings {
+  from: InvitesFrom
+  blocked: Player[]
+}
 export interface InviteTeam extends TeamBase {
   /** Le dernier arrivé à la fin. */
   members: (Player & { rank: Rank | null })[]
@@ -308,4 +337,12 @@ export const queries = {
   tftAccounts: read<TftAccount[]>('/tft/accounts', 5 * 60_000),
   twitch: read<TwitchLinkState>('/twitch'),
   invite: (code: string) => read<Invite>(`/challenge-invites/${code}`),
+  invitation: (id: string) => read<PersonalInvite>(`/invitations/${id}`),
+  received: { ...read<ReceivedInvite[]>('/invitations'), ...LIVE },
+  sent: (id: string) => read<SentInvite[]>(`/challenges/${id}/invitations`),
+  found: (id: string, pseudo: string) =>
+    read<Found[]>(
+      `/challenges/${id}/players?pseudo=${encodeURIComponent(pseudo)}`,
+    ),
+  inviteSettings: read<InviteSettings>('/invitation-settings'),
 }

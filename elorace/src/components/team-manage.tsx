@@ -18,7 +18,7 @@ import type { Challenge, Racer, Row, Team } from '../api'
 import { statusOf } from '../challenge'
 import { useLanguage } from '../i18n'
 import { averageRank, balance, fullRank, gapOf, inputOf } from '../teams'
-import { InviteButton } from './invite-link'
+import { InvitePlayersButton } from './invite-players'
 import { useLists } from './lists'
 import { EmblemTile } from './team'
 import { useDates } from './time'
@@ -109,12 +109,7 @@ export function TeamBoard({
                 <Scale aria-hidden />
                 {t.teams.balance}
               </Button>
-              {challenge.invite && (
-                <InviteButton
-                  code={challenge.invite.code}
-                  name={challenge.name}
-                />
-              )}
+              <InvitePlayersButton challenge={challenge} variant="secondary" />
             </div>
           </div>
           <Warnings alone={alone} challenge={challenge} gap={gap} />
