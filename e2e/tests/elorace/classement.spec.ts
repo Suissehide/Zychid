@@ -33,8 +33,9 @@ test('les parties font bouger le classement au rang final', async ({
 
   await world.play(friend.riotId, { championId: AHRI, win: true })
   await world.rank(friend.riotId, gold(70))
-  // Une lecture par minute au plus : on oublie celle du départ.
+  // Le délai entre deux lectures : on oublie celle du départ.
   await world.ageChallenge(id, 0)
+  await page.reload()
   await page.getByRole('button', { name: 'Actualiser' }).click()
   await expect(rows.first()).toContainText(friend.name)
   await expect(rows.first()).toContainText('+60')

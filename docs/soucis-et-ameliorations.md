@@ -14,6 +14,7 @@
 | L'icône prouve l'accès au compte à un instant donné | Un compte prêté peut être lié | Accepté entre amis, réglé par la connexion Riot |
 | Les identifiants de joueur changent selon la clé d'API | Un compte lié sur Nuzlol doit être relu avec la clé d'Elorace | Un identifiant enregistré par produit |
 | Clé personnelle limitée à 100 requêtes par 2 minutes | Suffisant pour un groupe, pas pour un site public | File d'attente des appels, puis clé de production |
+| Le compteur de requêtes envoyées à Riot est dans la mémoire de l'API | Avec plusieurs exemplaires de l'API, chacun compterait de son côté et la limite serait dépassée | Un seul exemplaire pour l'instant ; un Redis partagé le jour où il en faut plusieurs |
 | Riot demande de ne pas réduire la diversité des champions joués | Nuzlol pourrait être refusé en production | Poser la question à Riot tôt, avec la conception |
 | La clé personnelle interdit un usage public | Un lien partagé largement poserait problème | Inscription sur invitation, aucune liste publique, moteurs de recherche exclus |
 | `qwetle.fr` héberge d'autres projets | Un cookie posé sur tout le domaine leur serait envoyé | Une session par sous-domaine |

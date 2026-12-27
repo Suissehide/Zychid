@@ -65,6 +65,8 @@ export interface Run extends RunCard {
   captureOn: 'kills' | 'assists'
   readAt: string | null
   readFailed: boolean
+  /** Quand on pourra redemander une lecture ; vide si c'est déjà possible. */
+  nextReadAt: string | null
   groupRank: number | null
   history: Game[]
   /** Runs finis du même joueur, du plus récent au plus ancien. */

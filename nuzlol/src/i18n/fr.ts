@@ -352,12 +352,10 @@ export const fr = {
   },
   run: {
     upToDate: (ago: string) => `À jour, ${ago.toLowerCase()}`,
-    reading: 'Lecture en cours',
     never: 'Pas encore lu',
     down: (time: string) =>
       `Riot ne répond pas, dernière lecture à ${time}. Panique pas, tes parties sont gardées.`,
     downNever: 'Riot ne répond pas',
-    refresh: 'Actualiser',
     share: 'Partager',
     shared: 'Lien copié',
     lastGame: 'Dernière partie',

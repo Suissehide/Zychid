@@ -22,6 +22,7 @@ import {
 import { useLanguage } from './language'
 import { PROVIDERS, providerUrl } from './login'
 import { Page } from './page'
+import { RefreshButton } from './refresh'
 import { AccountRow } from './riot-account'
 import { LanguageOptions } from './shell'
 import { useTitle } from './title'
@@ -120,6 +121,14 @@ function RiotAccounts({ link }: { link: (account: RiotAccount) => ReactNode }) {
     onSuccess: () => refresh('riot', 'accounts'),
     onError: (error) => toast(errorText(error), 'error'),
   })
+  const reread = useMutation({
+    mutationFn: () => api('/riot/accounts/refresh', 'POST'),
+    onError: (error) => toast(errorText(error), 'error'),
+    // Même en panne : les autres comptes ont pu être lus.
+    onSettled: () => refresh('riot', 'accounts'),
+  })
+  // Le bouton relit tous les comptes : il attend le premier qui peut l'être.
+  const waits = data?.map(({ nextReadAt }) => nextReadAt ?? '').sort() ?? []
   const close = () => setChosen(undefined)
   const [engaged] = chosen
     ? [...chosen.activeRuns, ...chosen.activeChallenges]
@@ -152,12 +161,19 @@ function RiotAccounts({ link }: { link: (account: RiotAccount) => ReactNode }) {
         </AccountRow>
       ))}
       {data && data.length > 0 && (
-        <Button asChild className="self-start" variant="secondary">
-          <Link search={{ retour: '/compte' }} to="/lier">
-            <Plus aria-hidden />
-            {t.account.add}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button asChild size="sm" variant="secondary">
+            <Link search={{ retour: '/compte' }} to="/lier">
+              <Plus aria-hidden />
+              {t.account.add}
+            </Link>
+          </Button>
+          <RefreshButton
+            isReading={reread.isPending}
+            nextReadAt={waits[0] || null}
+            onClick={() => reread.mutate()}
+          />
+        </div>
       )}
       <Dialog
         close={t.close}

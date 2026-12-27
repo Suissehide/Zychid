@@ -74,6 +74,18 @@ test('un compte déjà lié revient à celui qui prouve qu’il est à lui', asy
   await expect(before.page.getByText('Aucun compte lié')).toBeVisible()
 })
 
+test('actualiser le rang de ses comptes', async ({ player }) => {
+  const { page, riotId } = await player('Rang')
+  await page.goto('/compte')
+  await expect(page.getByText('Non classé')).toBeVisible()
+  await world.rank(riotId, { tier: 'GOLD', division: 'I', leaguePoints: 12 })
+  await page.getByRole('button', { name: 'Actualiser' }).click()
+  await expect(page.getByText('Or I')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: /^Actualiser dans [12]:\d\d$/ }),
+  ).toBeDisabled()
+})
+
 test('changer de pseudo et de langue', async ({ player }) => {
   const { page } = await player('Profil')
   const name = unique('Neuf')

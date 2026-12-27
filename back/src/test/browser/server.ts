@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { loadConfig } from '../../main/application/config'
 import { createLive } from '../../main/domain/elorace/live'
-import { refreshChallenge } from '../../main/domain/elorace/sync'
+import { syncChallenge } from '../../main/domain/elorace/sync'
 import { stateOf, syncRun } from '../../main/domain/nuzlol/runs'
 import { openSession } from '../../main/domain/sessions'
 import type {
@@ -277,7 +277,7 @@ const testRoutes: FastifyPluginAsyncZod = (app) => {
 
   app.post('/challenges/:id/read', byId, async ({ params }) => {
     const { id } = params
-    await refreshChallenge(prisma, riot.elorace, { id, triedAt: null }, warn)
+    await syncChallenge(prisma, riot.elorace, id, warn)
     return {}
   })
 

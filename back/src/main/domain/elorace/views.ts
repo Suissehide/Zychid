@@ -1,5 +1,6 @@
 import type { Prisma } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
+import { nextReadAt } from '../riot/cooldown'
 import type { Live } from './live'
 import {
   loadLolRacers,
@@ -235,6 +236,7 @@ export async function toChallengePage(
     ...head,
     readAt: challenge.readAt?.toISOString() ?? null,
     readFailed: challenge.readFailed,
+    nextReadAt: nextReadAt(challenge.triedAt),
     invite:
       (head.isIn || head.isOwner) && challenge.endsAt > new Date()
         ? {

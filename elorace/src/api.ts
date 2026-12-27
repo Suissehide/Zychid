@@ -159,6 +159,8 @@ export interface Card extends Head {
 interface Page extends Head {
   readAt: string | null
   readFailed: boolean
+  /** Quand on pourra redemander une lecture ; vide si c'est déjà possible. */
+  nextReadAt: string | null
   invite: { code: string; expiresAt: string } | null
 }
 export interface LolChallenge extends Page {

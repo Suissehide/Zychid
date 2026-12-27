@@ -72,6 +72,8 @@ test('au classement, les lignes glissent vers leur nouvelle place', async ({
   await world.play(second.riotId, { championId: GAREN, win: true })
   await world.rank(second.riotId, gold(90))
   await world.ageChallenge(id, 0)
+  await page.reload()
+  await expect(rows.first()).toContainText(first.name)
   // Les animations sont retenues dès leur départ, pour les compter sans course.
   await page.evaluate(() => {
     const animate = Element.prototype.animate

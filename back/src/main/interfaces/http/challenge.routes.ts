@@ -264,7 +264,7 @@ export const challengeRoutes =
         if (!clients) {
           throw new Refusal(503, 'riot')
         }
-        await refreshChallenge(prisma, clients, challenge, (error) =>
+        await refreshChallenge(prisma, clients, id, (error) =>
           request.log.warn(error),
         )
         return toChallengePage(

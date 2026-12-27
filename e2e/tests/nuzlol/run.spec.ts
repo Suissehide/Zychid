@@ -50,6 +50,9 @@ test('une victoire, une défaite et un remake', async ({ player }) => {
   await page.getByRole('button', { name: 'Actualiser' }).click()
   await expect(page.getByText('Pas de roulette')).toBeVisible()
   await expect(page.getByText('Victoire, partie 1')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: /^Actualiser dans 1:\d\d$/ }),
+  ).toBeDisabled()
   const after = await teamOf(page, id)
   expect(after.map(({ loyalty, energy }) => [loyalty, energy])).toEqual([
     [10, 4],

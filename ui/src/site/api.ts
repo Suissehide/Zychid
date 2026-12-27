@@ -68,6 +68,8 @@ export interface RiotAccount {
   tier: string | null
   division: string | null
   leaguePoints: number | null
+  /** Quand on pourra redemander le rang ; vide si c'est déjà possible. */
+  nextReadAt: string | null
   activeRuns: { id: string; name: string }[]
   activeChallenges: { id: string; name: string }[]
 }
