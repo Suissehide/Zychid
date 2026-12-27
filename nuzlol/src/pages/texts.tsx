@@ -6,11 +6,11 @@ const PRIVACY = {
   fr: [
     [
       'Ce que nous gardons',
-      'Ton pseudo, ton image, ta langue, l’identifiant de ton compte Discord ou Google, tes comptes Riot vérifiés avec leur rang et les parties jouées pendant tes runs.',
+      'Ton pseudo, ton image, ta langue, l’identifiant de ton compte Discord ou Google, ton adresse e-mail si tu te connectes avec, tes comptes Riot vérifiés avec leur rang et les parties jouées pendant tes runs.',
     ],
     [
       'Ce que nous ne gardons pas',
-      'Aucun mot de passe et aucune adresse e-mail. La connexion passe par Discord ou Google, qui nous confirment seulement que c’est toi.',
+      'Ton mot de passe : nous n’en gardons qu’une empreinte, qui ne permet pas de le relire. Avec Discord ou Google, nous ne recevons ni mot de passe ni adresse e-mail. Et nous ne demandons jamais ton mot de passe Riot.',
     ],
     [
       'Ce qui est lu ailleurs',
@@ -32,11 +32,11 @@ const PRIVACY = {
   en: [
     [
       'What we keep',
-      'Your nickname, your picture, your language, the identifier of your Discord or Google account, your verified Riot accounts with their rank and the games played during your runs.',
+      'Your nickname, your picture, your language, the identifier of your Discord or Google account, your email address if you sign in with it, your verified Riot accounts with their rank and the games played during your runs.',
     ],
     [
       'What we don’t keep',
-      'No password and no email address. You sign in through Discord or Google, who only confirm that it’s you.',
+      'Your password: we only keep a fingerprint of it, which cannot be read back. With Discord or Google, we receive no password and no email address. And we never ask for your Riot password.',
     ],
     [
       'What comes from elsewhere',
@@ -62,7 +62,7 @@ const TERMS = {
     ],
     [
       'Ton compte',
-      'Une connexion Discord ou Google, puis un compte Riot dont tu prouves qu’il est à toi. Ne lie jamais le compte d’un autre.',
+      'Une connexion Discord, Google ou par e-mail, puis un compte Riot dont tu prouves qu’il est à toi. Ne lie jamais le compte d’un autre.',
     ],
     [
       'Le comportement',
@@ -84,7 +84,7 @@ const TERMS = {
     ],
     [
       'Your account',
-      'A Discord or Google sign-in, then a Riot account you prove is yours. Never link someone else’s account.',
+      'A Discord, Google or email sign-in, then a Riot account you prove is yours. Never link someone else’s account.',
     ],
     [
       'Behaviour',

@@ -17,6 +17,8 @@ const envSchema = z.object({
     .pipe(z.array(z.url()).min(1)),
   OPEN_SIGNUP: z.stringbool().default(false),
   DEV_LOGIN: z.stringbool().default(false),
+  SMTP_URL: z.string().default(''),
+  MAIL_FROM: z.string().default(''),
   RIOT_KEY_NUZLOL: z.string().default(''),
   RIOT_KEY_ELORACE: z.string().default(''),
   RIOT_KEY_TFT: z.string().default(''),
@@ -35,6 +37,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     siteOrigins: parsed.SITE_ORIGINS.map((origin) => new URL(origin).origin),
     openSignup: parsed.OPEN_SIGNUP,
     devLogin: parsed.DEV_LOGIN,
+    mail:
+      parsed.SMTP_URL && parsed.MAIL_FROM
+        ? { smtpUrl: parsed.SMTP_URL, from: parsed.MAIL_FROM }
+        : undefined,
     riotKey: parsed.RIOT_KEY_NUZLOL,
     riotKeyElorace: parsed.RIOT_KEY_ELORACE,
     riotKeyTft: parsed.RIOT_KEY_TFT,

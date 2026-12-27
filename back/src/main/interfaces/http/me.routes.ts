@@ -1,12 +1,13 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
-import { Locale } from '../../../generated/client'
+import { Locale, Provider } from '../../../generated/client'
 import { handOver } from '../../domain/elorace/challenges'
 import { Refusal } from '../../domain/errors'
 import { leaveGroup } from '../../domain/groups/groups'
-import { PROVIDERS } from '../../infra/oauth/providers'
-import { dropCookie, SESSION } from './cookies'
+import { addPassword, changePassword } from '../../domain/passwords'
+import { dropCookie, readCookie, SESSION } from './cookies'
+import { costly, credentials, password } from './password.routes'
 import type { Deps } from './server'
 import type { SessionUser } from './session'
 
@@ -15,12 +16,16 @@ const meSchema = z.object({
   displayName: z.string(),
   avatarUrl: z.string().nullable(),
   locale: z.enum(Locale),
-  providers: z.array(z.enum(PROVIDERS)),
+  providers: z.array(z.enum(Provider)),
+  /** Adresse de la connexion par e-mail. */
+  email: z.string().nullable(),
 })
 
 const toMe = ({ identities, ...user }: SessionUser) => ({
   ...user,
   providers: identities.map((identity) => identity.provider),
+  email:
+    identities.find(({ provider }) => provider === 'email')?.subject ?? null,
 })
 
 export const meRoutes =
@@ -57,7 +62,7 @@ export const meRoutes =
       '/me/providers/:provider',
       {
         schema: {
-          params: z.object({ provider: z.enum(PROVIDERS) }),
+          params: z.object({ provider: z.enum(Provider) }),
           response: { 200: meSchema },
         },
       },
@@ -77,6 +82,29 @@ export const meRoutes =
             include: { identities: true },
           }),
         )
+      },
+    )
+
+    app.post(
+      '/me/password',
+      { schema: { body: credentials }, config: costly },
+      async (request, reply) => {
+        await addPassword(prisma, request.user.id, request.body)
+        return reply.code(204).send()
+      },
+    )
+
+    /** Les autres appareils sont déconnectés. */
+    app.patch(
+      '/me/password',
+      {
+        schema: { body: z.object({ current: z.string().max(200), password }) },
+        config: costly,
+      },
+      async (request, reply) => {
+        const token = readCookie(request, request.siteOrigin, SESSION)
+        await changePassword(prisma, request.user.id, request.body, token)
+        return reply.code(204).send()
       },
     )
 
