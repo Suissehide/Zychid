@@ -3,6 +3,7 @@ import { Button } from '@zychid/ui/button'
 import { ChampionImage } from '@zychid/ui/champion'
 import { cn } from '@zychid/ui/cn'
 import { Avatar, KeyFigure, Note, RankCrest } from '@zychid/ui/data'
+import { useReorder } from '@zychid/ui/motion'
 import { useChampions } from '@zychid/ui/site/champions'
 import { useRankName } from '@zychid/ui/site/riot-account'
 import {
@@ -123,6 +124,7 @@ interface Props {
 
 export function Ranking(props: Props) {
   const { t } = useLanguage()
+  const list = useReorder<HTMLUListElement>()
   const isCrowded = props.rows.length > CROWDED
   const isFresh = props.rows.every(({ played }) => played === 0)
   const mine = mineOf(props.rows, props.meId)?.teamId
@@ -139,7 +141,7 @@ export function Ranking(props: Props) {
           {t.tft.place}
         </span>
       )}
-      <ul className="-mx-5 m-0 list-none p-0 lg:hidden">
+      <ul className="-mx-5 m-0 list-none p-0 lg:hidden" ref={list}>
         {props.rows.map((row) => (
           <MobileRow {...shared} key={row.id} row={row} />
         ))}
@@ -218,6 +220,7 @@ function Mains({ ids, size }: { ids: number[]; size: string }) {
 function Table(props: Shared) {
   const { t } = useLanguage()
   const { maxGames, isFresh, game, rows, teams } = props
+  const body = useReorder<HTMLTableSectionElement>()
   const isTft = game === 'tft'
   const withTraits = rows.some(({ traits }) => traits.length > 0)
   const columns = [
@@ -258,7 +261,7 @@ function Table(props: Shared) {
           ))}
         </tr>
       </thead>
-      <tbody>
+      <tbody ref={body}>
         {props.rows.map((row) => (
           <TableRow {...props} key={row.id} row={row} />
         ))}
@@ -672,7 +675,7 @@ function MobileRow(props: Shared & { row: Line }) {
           )}
           <ChevronDown
             aria-hidden
-            className="group-open:rotate-180"
+            className="transition-transform duration-200 group-open:rotate-180"
             size={18}
           />
         </summary>

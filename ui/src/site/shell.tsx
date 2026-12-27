@@ -78,15 +78,19 @@ function AccountMenu({ me, links }: { me: Me; links: SiteLink[] }) {
   const signOut = useSignOut()
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger className="flex min-h-11 items-center gap-2.5 border-0 bg-transparent font-bold text-ink text-nav">
+      <DropdownMenu.Trigger className="group flex min-h-11 items-center gap-2.5 border-0 bg-transparent font-bold text-ink text-nav">
         <Avatar name={me.displayName} size={36} url={me.avatarUrl} />
         {me.displayName}
-        <ChevronDown aria-hidden size={18} />
+        <ChevronDown
+          aria-hidden
+          className="transition-transform group-data-[state=open]:rotate-180"
+          size={18}
+        />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           align="end"
-          className="z-40 w-[260px] border-2 border-line border-t-0 bg-surface"
+          className="unroll z-40 w-[260px] border-2 border-line border-t-0 bg-surface"
           sideOffset={8}
         >
           <DropdownMenu.Item asChild>
@@ -112,7 +116,7 @@ function AccountMenu({ me, links }: { me: Me; links: SiteLink[] }) {
               </span>
             </DropdownMenu.SubTrigger>
             <DropdownMenu.Portal>
-              <DropdownMenu.SubContent className="z-40 w-[200px] border-2 border-line border-t-0 bg-surface">
+              <DropdownMenu.SubContent className="unroll z-40 w-[200px] border-2 border-line border-t-0 bg-surface">
                 <DropdownMenu.RadioGroup
                   onValueChange={(value) => setLocale(value as Locale)}
                   value={locale}

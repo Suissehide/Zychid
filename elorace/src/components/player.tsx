@@ -4,6 +4,7 @@ import { ChampionImage } from '@zychid/ui/champion'
 import { KeyFigure, RankCrest } from '@zychid/ui/data'
 import { Banner, EmptyBox } from '@zychid/ui/feedback'
 import { SectionTitle } from '@zychid/ui/layout'
+import { afterExit } from '@zychid/ui/motion'
 import { useMe } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
 import { AccountRow, useRankName } from '@zychid/ui/site/riot-account'
@@ -50,9 +51,28 @@ export function PlayerPanel({
 }) {
   const { t, decimal, percent } = useLanguage()
   const ref = useRef<HTMLDialogElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  const shown = useRef(player.id)
   useEffect(() => {
     ref.current?.showModal()
-  }, [])
+    // D'un compte à l'autre, le panneau reste ouvert et reprend du haut.
+    if (shown.current !== player.id) {
+      shown.current = player.id
+      ref.current?.scrollTo(0, 0)
+      closeButton.current?.focus()
+    }
+  }, [player.id])
+  const leave = () => {
+    const dialog = ref.current
+    if (dialog) {
+      afterExit(dialog, () => {
+        // Entre-temps, une autre fiche ou une autre page a pu s'ouvrir.
+        if (dialog.isConnected && !dialog.open) {
+          onClose()
+        }
+      })
+    }
+  }
   const { rank, start, best, gain, average } = player
   const games: Played[] = player.games
   const isTft = challenge.game === 'tft'
@@ -72,16 +92,19 @@ export function PlayerPanel({
     // biome-ignore lint/a11y/useKeyWithClickEvents: Échap ferme déjà la fenêtre.
     <dialog
       aria-label={nameOf(player)}
-      className="panel overflow-y-auto border-0 bg-surface p-0 text-ink backdrop:bg-ground/80"
+      className="panel drawer overflow-y-auto border-0 bg-surface p-0 text-ink backdrop:bg-ground/80"
       onClick={(event) => {
         if (event.target === ref.current) {
           ref.current?.close()
         }
       }}
-      onClose={onClose}
+      onClose={leave}
       ref={ref}
     >
-      <div className="flex flex-col gap-8 px-5 py-6 lg:px-10 lg:py-7">
+      <div
+        className="flex flex-col gap-8 px-5 py-6 lg:px-10 lg:py-7"
+        key={player.id}
+      >
         <header className="flex items-center gap-4">
           <Portrait row={player} size={64} />
           <div className="flex min-w-0 flex-1 flex-col">
@@ -98,6 +121,7 @@ export function PlayerPanel({
             aria-label={t.player.close}
             className="-mr-2.5 grid size-11 shrink-0 place-items-center self-start border-0 bg-transparent text-ink hover:bg-raised"
             onClick={() => ref.current?.close()}
+            ref={closeButton}
             type="button"
           >
             <X aria-hidden size={24} />

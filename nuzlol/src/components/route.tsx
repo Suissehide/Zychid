@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Button } from '@zychid/ui/button'
 import { ChampionImage } from '@zychid/ui/champion'
 import { cn } from '@zychid/ui/cn'
+import { isCalm } from '@zychid/ui/motion'
 import { queries } from '@zychid/ui/site/api'
 import { HEROES, useChampions } from '@zychid/ui/site/champions'
 import { ArrowLeft, ArrowRight, Flag, Play, Skull } from 'lucide-react'
@@ -13,7 +14,6 @@ import { routeOf, type Step } from '../route'
 import { loadScene } from '../scene'
 import type { RouteScene } from '../vendor/nuzroute.js'
 import { Effects, Result, Score } from './games'
-import { isCalm } from './reel'
 
 const STEP_MS = 1900
 

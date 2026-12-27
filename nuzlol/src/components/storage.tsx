@@ -3,6 +3,7 @@ import { Button } from '@zychid/ui/button'
 import { ChampionImage } from '@zychid/ui/champion'
 import { Gauge, Note } from '@zychid/ui/data'
 import { toast } from '@zychid/ui/feedback'
+import { isCalm } from '@zychid/ui/motion'
 import { api, queryClient, refresh } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Heart, Pause, Plus, Zap } from 'lucide-react'
@@ -15,7 +16,6 @@ import {
 
 import { type Member, queries, type Run } from '../api'
 import { useLanguage } from '../i18n'
-import { isCalm } from './reel'
 import {
   isLeaving,
   isLocking,

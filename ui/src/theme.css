@@ -25,6 +25,8 @@
 
   --font-sans: "Barlow", Arial, sans-serif;
 
+  --ease-glide: cubic-bezier(0.2, 0.8, 0.2, 1);
+
   --text-xs: 14px;
   --text-xs--line-height: 18px;
   --text-sm: 15px;
@@ -62,8 +64,71 @@
     overflow: hidden;
   }
 
+  /*
+   * Une fenêtre entre et sort en mouvement. La place est fixée ici, car le
+   * navigateur oublie la sienne dès la fermeture, avant la fin de la sortie.
+   */
   dialog {
+    position: fixed;
+    inset-block: 0;
+    z-index: 50;
+    height: fit-content;
+    max-height: calc(100% - 40px);
+    overflow: auto;
     overscroll-behavior: contain;
+    opacity: 0;
+    translate: 0 20px;
+    transition-property: opacity, translate, clip-path, display, overlay;
+    transition-duration: 180ms;
+    transition-timing-function: ease-in;
+    transition-behavior: allow-discrete;
+  }
+
+  dialog::backdrop {
+    opacity: 0;
+    transition-property: opacity, display, overlay;
+    transition-duration: 180ms;
+    transition-behavior: allow-discrete;
+  }
+
+  dialog[open],
+  dialog[open]::backdrop {
+    opacity: 1;
+    translate: 0;
+    transition-duration: 260ms;
+    transition-timing-function: var(--ease-glide);
+  }
+
+  dialog:not([open]) {
+    pointer-events: none;
+  }
+
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      translate: 0 20px;
+    }
+
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* Une ligne dépliable s'ouvre à sa hauteur ; ailleurs, elle s'ouvre d'un coup. */
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 260ms var(--ease-glide),
+      content-visibility 260ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    height: auto;
   }
 
   body {
@@ -125,6 +190,109 @@
     /* Sans cela, une animation sans fin clignoterait mille fois par seconde. */
     animation-iteration-count: 1;
     transition-duration: 1ms;
+  }
+
+  /* À part : un navigateur qui ne connaît pas l'un d'eux ignore toute la règle. */
+  dialog::backdrop {
+    transition-duration: 1ms;
+  }
+
+  details::details-content {
+    transition-duration: 1ms;
+  }
+}
+
+@layer components {
+  /*
+   * Panneau venu de la droite. En route, son bord penche de 12 degrés comme
+   * toutes les diagonales des sites ; il se redresse en arrivant.
+   */
+  .drawer {
+    --lean: 21.3dvh;
+    opacity: 1;
+    translate: 100% 0;
+    clip-path: polygon(var(--lean) 0, 100% 0, 100% 100%, 0 100%);
+    transition-duration: 240ms;
+  }
+
+  .drawer::backdrop {
+    transition-duration: 240ms;
+  }
+
+  .drawer[open] {
+    translate: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    transition-duration: 420ms;
+  }
+
+  .drawer[open]::backdrop {
+    transition-duration: 420ms;
+  }
+
+  /* Message bref : il monte du bas de l'écran et y retourne. */
+  .toast {
+    translate: -50% calc(100% + 24px);
+    transition-property: translate, display, overlay;
+    transition-duration: 200ms;
+    transition-timing-function: ease-in;
+    transition-behavior: allow-discrete;
+  }
+
+  .toast:popover-open {
+    display: inline-flex;
+    translate: -50% 0;
+    transition-duration: 320ms;
+    transition-timing-function: var(--ease-glide);
+  }
+
+  .unfold {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 220ms var(--ease-glide),
+      margin 220ms var(--ease-glide),
+      opacity 160ms;
+  }
+
+  .unfold[data-open] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  /* Menu qui se déroule depuis son bouton. */
+  .unroll[data-state="open"] {
+    animation: unroll 200ms var(--ease-glide);
+  }
+
+  .unroll[data-state="closed"] {
+    animation: unroll 130ms ease-in reverse forwards;
+  }
+
+  @starting-style {
+    .drawer[open] {
+      opacity: 1;
+      translate: 100% 0;
+      clip-path: polygon(var(--lean) 0, 100% 0, 100% 100%, 0 100%);
+    }
+
+    .toast:popover-open {
+      translate: -50% calc(100% + 24px);
+    }
+
+    .unfold[data-open] {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+}
+
+@keyframes unroll {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
   }
 }
 

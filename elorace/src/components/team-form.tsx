@@ -1,5 +1,6 @@
 import { cn } from '@zychid/ui/cn'
 import { Stepper } from '@zychid/ui/field'
+import { Unfold } from '@zychid/ui/motion'
 import { Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 
@@ -153,12 +154,12 @@ export function TeamsField({
                   <Trash2 aria-hidden size={24} />
                 </button>
               </span>
-              {open === index && (
+              <Unfold className="not-data-open:-mt-2" open={open === index}>
                 <EmblemChoice
                   onPick={(emblem) => pick(index, emblem)}
                   value={team.emblem}
                 />
-              )}
+              </Unfold>
             </li>
           ))}
         </ul>

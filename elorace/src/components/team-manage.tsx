@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Button } from '@zychid/ui/button'
 import { cn } from '@zychid/ui/cn'
 import { Banner, Dialog, toast } from '@zychid/ui/feedback'
+import { Unfold } from '@zychid/ui/motion'
 import { api, refresh, useMe } from '@zychid/ui/site/api'
 import { useRankName } from '@zychid/ui/site/riot-account'
 import { ArrowLeftRight, GripVertical, Scale, UserMinus } from 'lucide-react'
@@ -371,7 +372,7 @@ function PlayerCard({
           {isLocked ? t.teams.lockedMove : t.teams.move}
         </Button>
       </div>
-      {isOpen && (
+      <Unfold className="not-data-open:-mt-1.5" open={isOpen}>
         <Destinations
           onClose={close}
           onPick={(teamId) => {
@@ -381,7 +382,7 @@ function PlayerCard({
           player={player}
           teams={teams}
         />
-      )}
+      </Unfold>
     </div>
   )
 }

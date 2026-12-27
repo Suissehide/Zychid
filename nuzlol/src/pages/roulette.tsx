@@ -5,6 +5,7 @@ import { ChampionImage } from '@zychid/ui/champion'
 import { Note } from '@zychid/ui/data'
 import { toast } from '@zychid/ui/feedback'
 import { PageTitle } from '@zychid/ui/layout'
+import { isCalm } from '@zychid/ui/motion'
 import { api, queryClient, refresh } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
@@ -21,7 +22,7 @@ import {
 import { type ReactNode, useRef, useState } from 'react'
 
 import { type Game, queries, type Run } from '../api'
-import { isCalm, Reel, type ReelHandle } from '../components/reel'
+import { Reel, type ReelHandle } from '../components/reel'
 import { useLanguage } from '../i18n'
 
 type Spun = Game & { roulette: NonNullable<Game['roulette']> }

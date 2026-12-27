@@ -1,4 +1,5 @@
 import { ChampionImage } from '@zychid/ui/champion'
+import { isCalm } from '@zychid/ui/motion'
 import { useChampions } from '@zychid/ui/site/champions'
 import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 
@@ -6,9 +7,6 @@ const START = 7
 const STOP = 35
 const CARDS = 50
 const OUT = 'cubic-bezier(.1,.7,.16,1)'
-
-export const isCalm = () =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Quatre façons d'arriver sur le même champion, déjà tiré par le serveur. */
 function frames(stop: number, card: number, gap: number): [number, Keyframe[]] {

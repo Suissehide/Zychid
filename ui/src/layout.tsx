@@ -12,10 +12,10 @@ export const menuLink =
 /** Onglet : un lien, pour que chaque vue ait son adresse. */
 export const tabLink = (isCurrent: boolean) =>
   cn(
-    'flex min-h-12 items-center gap-2 whitespace-nowrap border-b-4 px-0.5 font-bold text-nav no-underline',
+    'relative flex min-h-12 items-center gap-2 whitespace-nowrap px-0.5 pb-1 font-bold text-nav no-underline',
     isCurrent
-      ? 'border-primary text-ink'
-      : 'border-transparent text-muted hover:text-ink',
+      ? 'text-ink after:absolute after:bottom-0 after:left-0 after:h-1 after:w-full after:bg-primary'
+      : 'text-muted hover:text-ink',
   )
 
 export function SiteHeader({
@@ -67,7 +67,7 @@ export function SiteHeader({
       </div>
       <dialog
         aria-label={labels.nav}
-        className="m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-ground p-0 text-ink"
+        className="drawer m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-ground p-0 text-ink backdrop:bg-ground/80"
         ref={dialog}
       >
         <div className="flex h-[60px] items-center justify-between px-5">

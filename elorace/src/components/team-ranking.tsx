@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { cn } from '@zychid/ui/cn'
 import { RankCrest } from '@zychid/ui/data'
+import { useReorder } from '@zychid/ui/motion'
 import { useRankName } from '@zychid/ui/site/riot-account'
 import { ChevronDown } from 'lucide-react'
 
@@ -37,6 +38,7 @@ interface Props {
 export function TeamRanking(props: Props) {
   const { t } = useLanguage()
   const { squads, rankBy, openId } = props
+  const list = useReorder<HTMLOListElement>()
   const labels = [
     t.table.place,
     t.teams.team,
@@ -58,7 +60,7 @@ export function TeamRanking(props: Props) {
           <span key={label}>{label}</span>
         ))}
       </div>
-      <ol className="m-0 list-none p-0">
+      <ol className="m-0 list-none p-0" ref={list}>
         {squads.map((squad) => (
           <TeamRow
             {...props}
@@ -174,7 +176,7 @@ function TeamRow({
           </span>
           <ChevronDown
             aria-hidden
-            className="shrink-0 group-open:rotate-180"
+            className="shrink-0 transition-transform duration-200 group-open:rotate-180"
             size={18}
           />
         </summary>

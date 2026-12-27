@@ -6,6 +6,7 @@ import { cn } from '@zychid/ui/cn'
 import { Note, RankCrest } from '@zychid/ui/data'
 import { Banner, Confirm, EmptyBox, toast } from '@zychid/ui/feedback'
 import { PageTitle, SectionTitle, tabLink } from '@zychid/ui/layout'
+import { TabList } from '@zychid/ui/motion'
 import { api, queryClient, refresh, useMe } from '@zychid/ui/site/api'
 import { HEROES, useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
@@ -183,7 +184,6 @@ export function ChallengePage({
         <PlayerPanel
           challenge={data}
           isMe={player.userId === me?.id}
-          key={player.id}
           onClose={() =>
             navigate({
               to: '/defis/$challengeId',
@@ -337,9 +337,10 @@ function Tabs({ id, tab }: { id: string; tab?: ChallengeTab }) {
     [t.challenge.versus, 'duel'],
   ] as const
   return (
-    <nav
-      aria-label={t.challenge.tabsLabel}
-      className="flex gap-6 border-line border-b-2"
+    <TabList
+      className="gap-6"
+      current={tabs.findIndex(([, value]) => value === tab)}
+      label={t.challenge.tabsLabel}
     >
       {tabs.map(([label, value]) => (
         <Link
@@ -355,7 +356,7 @@ function Tabs({ id, tab }: { id: string; tab?: ChallengeTab }) {
           {label}
         </Link>
       ))}
-    </nav>
+    </TabList>
   )
 }
 

@@ -9,6 +9,7 @@ import {
 
 import { Button } from './button'
 import { cn } from './cn'
+import { useExit } from './motion'
 
 const TONES = {
   info: { icon: Info, border: 'border-line', text: 'text-ink' },
@@ -112,6 +113,13 @@ export function Dialog({
       ref.current?.close()
     }
   }, [open])
+  const isShown = useExit(ref, open)
+  // Pendant la sortie, la fenêtre garde ce qu'elle disait.
+  const last = useRef({ title, children })
+  if (open) {
+    last.current = { title, children }
+  }
+  const said = last.current
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: Échap ferme déjà la fenêtre.
     <dialog
@@ -128,7 +136,7 @@ export function Dialog({
       onClose={onClose}
       ref={ref}
     >
-      {open && (
+      {isShown && (
         <div className="relative flex flex-col gap-3.5 p-[22px]">
           <h2
             className={cn(
@@ -136,9 +144,9 @@ export function Dialog({
               close && 'pr-10',
             )}
           >
-            {title}
+            {said.title}
           </h2>
-          {children}
+          {said.children}
           {/* En dernier : à l'ouverture, le curseur va au contenu, pas à la croix. */}
           {close && (
             <button
@@ -200,11 +208,12 @@ export function Confirm({
 interface Toast {
   text: string
   tone: 'ok' | 'error'
+  isOpen: boolean
 }
 let current: Toast | null = null
 let timer: ReturnType<typeof setTimeout>
 const listeners = new Set<() => void>()
-const show = (toast: Toast | null) => {
+const show = (toast: Toast) => {
   current = toast
   for (const listener of listeners) {
     listener()
@@ -213,8 +222,8 @@ const show = (toast: Toast | null) => {
 
 export function toast(text: string, tone: Toast['tone'] = 'ok') {
   clearTimeout(timer)
-  show({ text, tone })
-  timer = setTimeout(() => show(null), 4000)
+  show({ text, tone, isOpen: true })
+  timer = setTimeout(() => show({ text, tone, isOpen: false }), 4000)
 }
 
 export function Toaster() {
@@ -228,16 +237,19 @@ export function Toaster() {
   const ref = useRef<HTMLDivElement>(null)
   // Au premier plan du navigateur : une fenêtre ouverte ne cache pas le message.
   useEffect(() => {
-    if (shown) {
+    if (shown?.isOpen) {
       ref.current?.showPopover()
+    } else {
+      ref.current?.hidePopover()
     }
   }, [shown])
+  const isShown = useExit(ref, Boolean(shown?.isOpen))
   return (
     <div aria-live="polite">
-      {shown && (
+      {shown && isShown && (
         <div
           className={cn(
-            'pointer-events-none fixed inset-auto bottom-6 left-1/2 m-0 inline-flex min-h-[52px] w-max max-w-[calc(100vw-40px)] -translate-x-1/2 items-center gap-3 border-0 px-[18px] py-2 font-bold text-ground text-nav',
+            'toast pointer-events-none fixed inset-auto bottom-6 left-1/2 m-0 min-h-[52px] w-max max-w-[calc(100vw-40px)] items-center gap-3 border-0 px-[18px] py-2 font-bold text-ground text-nav',
             shown.tone === 'ok' ? 'bg-ok' : 'bg-loss',
           )}
           key={shown.text}

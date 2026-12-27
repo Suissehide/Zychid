@@ -5,6 +5,7 @@ import { ChampionImage, ChampionPortrait, Versus } from '@zychid/ui/champion'
 import { KeyFigure, Note } from '@zychid/ui/data'
 import { EmptyBox, toast } from '@zychid/ui/feedback'
 import { PageTitle, SectionTitle, tabLink } from '@zychid/ui/layout'
+import { TabList } from '@zychid/ui/motion'
 import { api, queryClient, useMe } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
@@ -178,9 +179,10 @@ function Tabs({ run, tab }: { run: Run; tab?: RunTab }) {
     ...(run.endedAt ? [] : [[t.tabs.storage, 'stockage'] as [string, RunTab]]),
   ]
   return (
-    <nav
-      aria-label={t.tabs.label}
-      className="flex gap-3 overflow-x-auto border-line border-b-2 max-lg:justify-between sm:gap-6"
+    <TabList
+      className="gap-3 overflow-x-auto max-lg:justify-between sm:gap-6"
+      current={tabs.findIndex(([, value]) => value === tab)}
+      label={t.tabs.label}
     >
       {tabs.map(([label, value]) => (
         <Link
@@ -197,7 +199,7 @@ function Tabs({ run, tab }: { run: Run; tab?: RunTab }) {
           {label}
         </Link>
       ))}
-    </nav>
+    </TabList>
   )
 }
 

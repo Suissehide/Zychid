@@ -4,6 +4,7 @@ import { Button } from '@zychid/ui/button'
 import { Dialog, EmptyState } from '@zychid/ui/feedback'
 import { TextField } from '@zychid/ui/field'
 import { PageTitle, tabLink } from '@zychid/ui/layout'
+import { TabList } from '@zychid/ui/motion'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
 import { useTitle } from '@zychid/ui/site/title'
@@ -108,9 +109,10 @@ export function ChallengesPage({
         <PageTitle>{t.list.title}</PageTitle>
         {data.length > 0 && <CreateButton label={t.nav.create} />}
       </div>
-      <nav
-        aria-label={t.list.title}
-        className="-mx-5 flex gap-6 overflow-x-auto border-line border-b-2 px-5 lg:mx-0 lg:px-0"
+      <TabList
+        className="-mx-5 gap-6 overflow-x-auto px-5 lg:mx-0 lg:px-0"
+        current={TABS.findIndex(([, key]) => key === current)}
+        label={t.list.title}
       >
         {TABS.map(([value, key]) => {
           const count = data.filter(inTab(key, now)).length
@@ -129,7 +131,7 @@ export function ChallengesPage({
             </Link>
           )
         })}
-      </nav>
+      </TabList>
       {games.length > 1 && (
         <GameFilter games={games} onglet={onglet} value={filter} />
       )}
