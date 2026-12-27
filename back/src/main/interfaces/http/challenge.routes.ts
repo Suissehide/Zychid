@@ -20,7 +20,7 @@ import {
   challengeInclude,
   toChallengeCard,
   toChallengePage,
-  toInviteTeams,
+  toInvite,
 } from '../../domain/elorace/views'
 import { Refusal } from '../../domain/errors'
 import type { PrismaClient } from '../../infra/orm/prisma'
@@ -30,6 +30,7 @@ import { currentUser } from './session'
 const params = z.object({ id: z.uuid() })
 const code = z.object({ code: z.string().max(64) })
 const accountIds = z.array(z.uuid()).min(1).max(10)
+export const joinBody = z.object({ accountIds, teamId: z.uuid().optional() })
 const date = z.iso.datetime({ offset: true }).transform((day) => new Date(day))
 const isDistinct = (values: string[]) => new Set(values).size === values.length
 const teams = z
@@ -115,27 +116,12 @@ export const publicChallengeRoutes =
           throw new Refusal(404, 'introuvable')
         }
         const now = new Date()
-        const isExpired =
-          challenge.inviteExpiresAt < now || challenge.endsAt <= now
-        const isIn = challenge.participants.some(
-          ({ userId }) => userId === viewer?.id,
+        return toInvite(
+          prisma,
+          challenge,
+          viewer?.id,
+          challenge.inviteExpiresAt < now || challenge.endsAt <= now,
         )
-        return {
-          name: challenge.name,
-          game: challenge.game,
-          owner: challenge.owner,
-          startsAt: challenge.startsAt.toISOString(),
-          endsAt: challenge.endsAt.toISOString(),
-          maxGames: challenge.maxGames,
-          rankBy: challenge.rankBy,
-          isExpired,
-          challengeId: isIn ? challenge.id : null,
-          players: isExpired
-            ? []
-            : challenge.participants.map(({ user }) => user),
-          teamSize: challenge.teamSize,
-          teams: isExpired ? [] : await toInviteTeams(prisma, challenge),
-        }
       },
     )
     return Promise.resolve()
@@ -306,7 +292,7 @@ export const challengeRoutes =
       {
         schema: {
           params: code,
-          body: z.object({ accountIds, teamId: z.uuid().optional() }),
+          body: joinBody,
         },
       },
       (request) =>
@@ -314,7 +300,7 @@ export const challengeRoutes =
           prisma,
           clients,
           request.user.id,
-          request.params.code,
+          { inviteCode: request.params.code },
           request.body.accountIds,
           request.body.teamId,
         ),

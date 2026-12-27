@@ -25,6 +25,7 @@ import {
 import { NoticesPage } from '@zychid/ui/site/text-page'
 
 import type { GameId } from './api'
+import { InvitationSettings } from './components/invitation-settings'
 import {
   OUTCOMES,
   TwitchChannel,
@@ -37,7 +38,7 @@ import { CreatePage } from './pages/create'
 import { CreatedPage } from './pages/created'
 import { EditPage } from './pages/edit'
 import { HomePage } from './pages/home'
-import { InvitePage } from './pages/invite'
+import { InvitationPage, InvitePage } from './pages/invite'
 import { ManagePage } from './pages/manage'
 import { PrivacyPage, TermsPage } from './pages/texts'
 import { Shell } from './shell'
@@ -144,6 +145,13 @@ const challenges = createRoute({
     return <ChallengesPage {...challenges.useSearch()} />
   },
 })
+const invitation = createRoute({
+  getParentRoute: () => members,
+  path: '/invitations/$challengeId',
+  component: function OneInvitation() {
+    return <InvitationPage id={invitation.useParams().challengeId} />
+  },
+})
 const create = createRoute({
   getParentRoute: () => members,
   path: '/creer',
@@ -201,6 +209,7 @@ const account = createRoute({
   component: function Account() {
     return (
       <AccountPage link={(one) => <EngagedChallenge account={one} />}>
+        <InvitationSettings />
         <TwitchChannel {...account.useSearch()} />
       </AccountPage>
     )
@@ -228,6 +237,7 @@ export const router = createRouter({
     challenge,
     members.addChildren([
       challenges,
+      invitation,
       create,
       created,
       manage,

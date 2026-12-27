@@ -189,6 +189,8 @@ export const leaveChallenge = (
     await tx.participant.delete({
       where: { challengeId_userId: { challengeId, userId } },
     })
+    // Son ancienne invitation ne le fait pas revenir.
+    await tx.invitation.deleteMany({ where: { challengeId, userId } })
     if (gone.teamId && gone.challenge.startsAt <= new Date()) {
       await tx.departure.create({ data: { teamId: gone.teamId, userId } })
     }

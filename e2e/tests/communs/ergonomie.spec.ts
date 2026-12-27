@@ -12,7 +12,7 @@ test('chaque page donne son titre à l’onglet', async ({ player }) => {
 test('un champ refusé dit pourquoi et prend le curseur', async ({ player }) => {
   const { page } = await player('Vide')
   await page.goto('/compte')
-  const name = page.getByLabel('Pseudo')
+  const name = page.getByRole('textbox', { name: 'Pseudo' })
   await name.fill(' ')
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(page.getByText('Il te faut un pseudo')).toBeVisible()

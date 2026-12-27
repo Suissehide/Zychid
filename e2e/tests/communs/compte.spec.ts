@@ -90,14 +90,16 @@ test('changer de pseudo et de langue', async ({ player }) => {
   const { page } = await player('Profil')
   const name = unique('Neuf')
   await page.goto('/compte')
-  await page.getByLabel('Pseudo').fill(name)
+  await page.getByRole('textbox', { name: 'Pseudo' }).fill(name)
   await page.getByRole('main').getByLabel('Langue').selectOption('en')
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(
     page.getByRole('heading', { name: 'My account', exact: true }),
   ).toBeVisible()
   await page.reload()
-  await expect(page.getByLabel('Nickname')).toHaveValue(name)
+  await expect(page.getByRole('textbox', { name: 'Nickname' })).toHaveValue(
+    name,
+  )
 })
 
 test('ajouter Google, puis se connecter avec', async ({ player, visitor }) => {
@@ -114,7 +116,7 @@ test('ajouter Google, puis se connecter avec', async ({ player, visitor }) => {
   await other.goto('/connexion?retour=/compte')
   await other.getByRole('link', { name: 'Continuer avec Google' }).click()
   await authorize(other, google)
-  await expect(other.getByLabel('Pseudo')).toHaveValue(name)
+  await expect(other.getByRole('textbox', { name: 'Pseudo' })).toHaveValue(name)
   await other.getByRole('button', { name: 'Délier' }).first().click()
   await expect(other.getByText('Seule connexion')).toBeVisible()
 })

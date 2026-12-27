@@ -16,12 +16,13 @@ import { HEROES, useChampions } from '@zychid/ui/site/champions'
 import { Loading, Problem } from '@zychid/ui/site/problems'
 import { useTitle } from '@zychid/ui/site/title'
 import { ArrowRight, Link2, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
-import { type Invite, queries } from '../api'
+import { type Invite, type PersonalInvite, queries } from '../api'
 import { statusOf } from '../challenge'
 import { AccountChoice } from '../components/form'
 import { GameTag } from '../components/game-tag'
+import { Refused, useRefusal } from '../components/invitations'
 import {
   AllFull,
   placesIn,
@@ -37,11 +38,47 @@ const NAMED = 3
 const SHOWN = 8
 const DAY = 24 * 60 * 60 * 1000
 
+/** Où répondre, et comment y revenir après un détour par la connexion. */
+interface Source {
+  api: string
+  here: string
+  /** Seulement par lien : il vaut invitation à s'inscrire sur le site. */
+  code?: string
+  /** Seulement par pseudo : le défi. */
+  id?: string
+}
+
 export function InvitePage({ code }: { code: string }) {
+  return (
+    <Shown
+      query={useQuery(queries.invite(code))}
+      source={{ api: `/challenge-invites/${code}`, here: `/i/${code}`, code }}
+    />
+  )
+}
+
+export function InvitationPage({ id }: { id: string }) {
+  const path = `/invitations/${id}`
+  return (
+    <Shown
+      query={useQuery(queries.invitation(id))}
+      source={{ api: path, here: path, id }}
+    />
+  )
+}
+
+type AnyInvite = Invite & Partial<PersonalInvite>
+
+function Shown({
+  query: { data, error },
+  source,
+}: {
+  query: { data?: AnyInvite; error: Error | null }
+  source: Source
+}) {
   const { t } = useLanguage()
   const { art } = useChampions()
   const { range } = useDates()
-  const { data, error } = useQuery(queries.invite(code))
   useTitle(data?.name)
   if (error) {
     return <Problem error={error} />
@@ -63,7 +100,7 @@ export function InvitePage({ code }: { code: string }) {
           <span className="mb-2 flex flex-wrap items-center gap-x-3.5 gap-y-2 font-semibold text-lead">
             <GameTag game={data.game} size="lg" />
             {(data.teamSize === null ? t.invite : t.teams).invites(
-              data.owner.displayName,
+              (data.personal?.sender ?? data.owner).displayName,
             )}
           </span>
           <h1 className="display m-0 break-words text-[60px] leading-[58px] lg:text-[92px] lg:leading-[88px]">
@@ -71,8 +108,8 @@ export function InvitePage({ code }: { code: string }) {
           </h1>
         </div>
         <span className="font-semibold text-muted text-nav">{range(data)}</span>
-        <Terms invite={data} />
-        <Answer code={code} invite={data} />
+        {data.personal?.status !== 'cancelled' && <Terms invite={data} />}
+        <Answer invite={data} source={source} />
       </div>
     </Versus>
   )
@@ -145,11 +182,11 @@ function Entered({ players }: Pick<Invite, 'players'>) {
   )
 }
 
-function Answer({ code, invite }: { code: string; invite: Invite }) {
+function Answer({ source, invite }: { source: Source; invite: AnyInvite }) {
   const { t } = useLanguage()
   const me = useMe()
-  const accounts = useQuery({ ...common.accounts, enabled: Boolean(me) })
-  const here = `/i/${code}`
+  const { here, code, id = '' } = source
+  const { personal } = invite
   const status = statusOf(invite)
   const isTeamed = invite.teamSize !== null
   if (invite.challengeId && invite.players.some(({ id }) => id === me?.id)) {
@@ -181,6 +218,9 @@ function Answer({ code, invite }: { code: string; invite: Invite }) {
       </>
     )
   }
+  if (personal && personal.status !== 'pending') {
+    return <Closed id={id} invite={invite} personal={personal} />
+  }
   if (invite.isExpired) {
     return (
       <>
@@ -194,7 +234,7 @@ function Answer({ code, invite }: { code: string; invite: Invite }) {
     )
   }
   if (isTeamed && invite.teams.every((team) => placesIn(team, invite) === 0)) {
-    return <AllFull invite={invite} />
+    return personal ? <NoPlace /> : <AllFull invite={invite} />
   }
   if (!me) {
     return (
@@ -210,49 +250,131 @@ function Answer({ code, invite }: { code: string; invite: Invite }) {
       </>
     )
   }
+  return <WithAccount invite={invite} source={source} />
+}
+
+/** Connecté : il ne manque plus que le compte Riot à engager. */
+function WithAccount({
+  source,
+  invite,
+}: {
+  source: Source
+  invite: AnyInvite
+}) {
+  const { t } = useLanguage()
+  const accounts = useQuery(common.accounts)
   if (accounts.data?.length === 0) {
     return (
       <>
-        {isTeamed && <TeamList invite={invite} />}
+        {invite.teamSize !== null && <TeamList invite={invite} />}
         <Banner title={t.invite.need}>{t.invite.needText}</Banner>
         <Button asChild>
-          <Link search={{ retour: here }} to="/lier">
+          <Link search={{ retour: source.here }} to="/lier">
             <Link2 aria-hidden />
             {t.account.link}
           </Link>
         </Button>
+        {invite.personal && <Refuse source={source} />}
       </>
     )
   }
   return (
     accounts.data && (
-      <Join accounts={accounts.data} code={code} invite={invite} />
+      <Join accounts={accounts.data} invite={invite} source={source} />
     )
   )
 }
 
+const BackToMine = () => {
+  const { t } = useLanguage()
+  return (
+    <Button asChild variant="secondary">
+      <Link to="/defis">{t.invitations.back}</Link>
+    </Button>
+  )
+}
+
+/** Refusée ou annulée : plus rien à choisir. */
+function Closed({
+  id,
+  invite,
+  personal: { sender, status },
+}: {
+  id: string
+  invite: Invite
+  personal: PersonalInvite['personal']
+}) {
+  const { t } = useLanguage()
+  const navigate = useNavigate()
+  const name = sender.displayName
+  return status === 'declined' ? (
+    <Refused
+      challenge={{ id, name: invite.name }}
+      onBlocked={() => navigate({ to: '/defis' })}
+      sender={name}
+    />
+  ) : (
+    <>
+      <Banner title={t.invitations.cancelled}>
+        {t.invitations.cancelledText(name)}
+      </Banner>
+      <BackToMine />
+    </>
+  )
+}
+
+function NoPlace() {
+  const { t } = useLanguage()
+  return (
+    <>
+      <Banner title={t.invitations.full} tone="error">
+        {t.invitations.fullText}
+      </Banner>
+      <BackToMine />
+    </>
+  )
+}
+
+function Refuse({ source }: { source: Source }) {
+  const { t } = useLanguage()
+  const { refuse } = useRefusal(source.id ?? '')
+  return (
+    <Button
+      onClick={() => refuse.mutate()}
+      pending={refuse.isPending && t.sending}
+      variant="secondary"
+    >
+      {t.invitations.refuse}
+    </Button>
+  )
+}
+
 function Join({
-  code,
+  source,
   invite,
   accounts,
 }: {
-  code: string
-  invite: Invite
+  source: Source
+  invite: AnyInvite
   accounts: RiotAccount[]
 }) {
   const { t, errorText } = useLanguage()
   const navigate = useNavigate()
   const join = useMutation({
     mutationFn: (choice: { accountIds: string[]; teamId?: string }) =>
-      api<{ id: string }>(`/challenge-invites/${code}/join`, 'POST', choice),
+      api<{ id: string }>(`${source.api}/join`, 'POST', choice),
     onSuccess: ({ id }) => {
       refresh('challenges')
       refresh('challenge-invites')
+      refresh('invitations')
       refresh('riot')
       toast(t.invite.joined)
       navigate({ to: '/defis/$challengeId', params: { challengeId: id } })
     },
-    onError: () => refresh('challenge-invites'),
+    onError: () => {
+      refresh('challenge-invites')
+      refresh('invitations')
+    },
   })
   const isTaken =
     join.error instanceof ApiError && join.error.code === 'equipe-pleine'
@@ -261,6 +383,7 @@ function Join({
     accounts,
     isPending: join.isPending,
     onJoin: join.mutate,
+    refuse: invite.personal && <Refuse source={source} />,
   }
   return (
     <>
@@ -284,12 +407,14 @@ interface JoinProps {
   accounts: RiotAccount[]
   isPending: boolean
   onJoin: (choice: { accountIds: string[]; teamId?: string }) => void
+  /** Le bouton pour dire non, sur une invitation par pseudo. */
+  refuse?: ReactNode
 }
 
 const firstOf = (accounts: RiotAccount[]) =>
   accounts.slice(0, 1).map(({ id }) => id)
 
-function JoinSolo({ invite, accounts, isPending, onJoin }: JoinProps) {
+function JoinSolo({ invite, accounts, isPending, onJoin, refuse }: JoinProps) {
   const { t } = useLanguage()
   const [accountIds, setAccountIds] = useState(firstOf(accounts))
   return (
@@ -304,20 +429,23 @@ function JoinSolo({ invite, accounts, isPending, onJoin }: JoinProps) {
         onChange={setAccountIds}
         value={accountIds}
       />
-      <Button
-        block
-        disabled={accountIds.length === 0}
-        onClick={() => onJoin({ accountIds })}
-        pending={isPending && t.sending}
-      >
-        {t.invite.join}
-        <ArrowRight aria-hidden />
-      </Button>
+      <div className="flex flex-col gap-3 lg:flex-row">
+        <Button
+          block
+          disabled={accountIds.length === 0}
+          onClick={() => onJoin({ accountIds })}
+          pending={isPending && t.sending}
+        >
+          {t.invite.join}
+          <ArrowRight aria-hidden />
+        </Button>
+        {refuse}
+      </div>
     </>
   )
 }
 
-function JoinTeam({ invite, accounts, isPending, onJoin }: JoinProps) {
+function JoinTeam({ invite, accounts, isPending, onJoin, refuse }: JoinProps) {
   const { t } = useLanguage()
   const { day } = useDates()
   const isLate = statusOf(invite) === 'active'
@@ -344,15 +472,18 @@ function JoinTeam({ invite, accounts, isPending, onJoin }: JoinProps) {
       />
       {team && <Uneven invite={invite} teamId={team.id} />}
       {isLate && <span className="text-muted text-sm">{t.teams.locked}</span>}
-      <Button
-        block
-        disabled={!team}
-        onClick={() => onJoin({ accountIds, teamId: team?.id })}
-        pending={isPending && t.sending}
-      >
-        {team ? t.teams.join(team.name) : t.teams.pickOne}
-        {team && <ArrowRight aria-hidden />}
-      </Button>
+      <div className="flex flex-col gap-3 lg:flex-row">
+        <Button
+          block
+          disabled={!team}
+          onClick={() => onJoin({ accountIds, teamId: team?.id })}
+          pending={isPending && t.sending}
+        >
+          {team ? t.teams.join(team.name) : t.teams.pickOne}
+          {team && <ArrowRight aria-hidden />}
+        </Button>
+        {refuse}
+      </div>
     </>
   )
 }

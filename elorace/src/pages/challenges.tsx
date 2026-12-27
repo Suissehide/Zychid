@@ -15,6 +15,7 @@ import { type Card, type GameId, queries } from '../api'
 import { type Status, statusOf } from '../challenge'
 import { CardGrid } from '../components/cards'
 import { GAMES, GameTag } from '../components/game-tag'
+import { Invitations } from '../components/invitations'
 import { useNow } from '../components/time'
 import { useLanguage } from '../i18n'
 
@@ -105,6 +106,7 @@ export function ChallengesPage({
   const [title, text, action] = t.list.empty[current]
   return (
     <Page>
+      <Invitations />
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <PageTitle>{t.list.title}</PageTitle>
         {data.length > 0 && <CreateButton label={t.nav.create} />}

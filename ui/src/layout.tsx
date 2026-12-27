@@ -4,10 +4,10 @@ import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react'
 import { cn } from './cn'
 
 export const navLink =
-  'inline-flex min-h-11 items-center border-b-3 border-transparent font-semibold text-muted text-nav no-underline hover:text-ink aria-[current=page]:border-primary aria-[current=page]:text-ink'
+  'inline-flex min-h-11 items-center gap-2 border-b-3 border-transparent font-semibold text-muted text-nav no-underline hover:text-ink aria-[current=page]:border-primary aria-[current=page]:text-ink'
 
 export const menuLink =
-  'display flex min-h-[60px] items-center border-line border-t-2 text-[36px] text-ink leading-9 no-underline aria-[current=page]:text-primary'
+  'display flex min-h-[60px] items-center gap-3 border-line border-t-2 text-[36px] text-ink leading-9 no-underline aria-[current=page]:text-primary'
 
 /** Onglet : un lien, pour que chaque vue ait son adresse. */
 export const tabLink = (isCurrent: boolean) =>
