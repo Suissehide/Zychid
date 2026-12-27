@@ -55,6 +55,9 @@ const live = createLive(prisma, {
   streams: (ids) => Promise.resolve(ids.flatMap((id) => streams.get(id) ?? [])),
 })
 
+/** Le dernier e-mail reçu à chaque adresse. */
+const mails = new Map<string, string>()
+
 const quote = (value: string) =>
   value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
 
@@ -134,6 +137,13 @@ const testRoutes: FastifyPluginAsyncZod = (app) => {
         token: await openSession(prisma, user.id),
       }
     },
+  )
+
+  /** Ouvre la boîte aux lettres d'une adresse. */
+  app.post(
+    '/mail',
+    { schema: { body: z.object({ to: z.string() }) } },
+    ({ body }) => ({ text: mails.get(body.to) ?? '' }),
   )
 
   app.post('/invites', async () => {
@@ -310,6 +320,10 @@ const app = await buildServer(
     config,
     prisma,
     oauth: { discord: fakeOAuth('discord'), google: fakeOAuth('google') },
+    sendMail: ({ to, text }) => {
+      mails.set(to, text)
+      return Promise.resolve()
+    },
     champions: () => Promise.resolve(CHAMPIONS),
     tft: () => Promise.resolve(TFT_SET),
     riot: riot.nuzlol,

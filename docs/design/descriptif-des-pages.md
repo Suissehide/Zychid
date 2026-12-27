@@ -24,8 +24,8 @@ Base de travail pour les maquettes. Les règles sont celles validées le 24 déc
 ## Pages communes
 
 ### C1. Connexion
-- **But** : entrer sans mot de passe.
-- **Contenu** : boutons Discord et Google. Emplacement pour « Continuer avec Riot », absent avant l'approbation de Riot. Champ code d'invitation pour une première inscription.
+- **But** : entrer avec Discord, Google ou son e-mail.
+- **Contenu** : boutons Discord et Google. Formulaire e-mail et mot de passe, pour se connecter ou s'inscrire, avec « Mot de passe oublié ? ». Emplacement pour « Continuer avec Riot », absent avant l'approbation de Riot. Champ code d'invitation pour une première inscription.
 - **États** : code invalide, connexion refusée ou annulée.
 
 ### C2. Lier un compte Riot
@@ -36,7 +36,7 @@ Base de travail pour les maquettes. Les règles sont celles validées le 24 déc
 - **États** : compte introuvable, icône pas encore changée, délai dépassé, compte déjà lié à quelqu'un d'autre, Riot indisponible.
 
 ### C3. Mon compte
-- **Contenu** : pseudo et avatar, connexions Discord et Google, liste des comptes Riot (rang, région, retirer), langue, supprimer mon compte.
+- **Contenu** : pseudo et avatar, connexions Discord, Google et e-mail, liste des comptes Riot (rang, région, retirer), langue, supprimer mon compte.
 - **États** : aucun compte Riot, compte Riot engagé dans un run ou un défi en cours (retrait bloqué, avec l'explication).
 
 ### C4. Rejoindre par invitation

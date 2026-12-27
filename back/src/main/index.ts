@@ -6,6 +6,7 @@ import { loadConfig } from './application/config'
 import { createLive } from './domain/elorace/live'
 import { syncOpenChallenges } from './domain/elorace/sync'
 import { syncActiveRuns } from './domain/nuzlol/runs'
+import { createMailer } from './infra/mail/mailer'
 import { createOAuthClients } from './infra/oauth/providers'
 import { createPrisma } from './infra/orm/prisma'
 import { createTwitch } from './infra/twitch/client'
@@ -34,6 +35,7 @@ const app = await buildServer(
     config,
     prisma,
     oauth: createOAuthClients(config.providers),
+    sendMail: config.mail && createMailer(config.mail),
     champions: createChampions(),
     tft: createTftSet(),
     riot,
