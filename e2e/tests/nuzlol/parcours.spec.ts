@@ -74,3 +74,15 @@ test('un run fini s’arrête à sa dernière partie', async ({
     guest.getByRole('button', { name: 'Partie d’après' }),
   ).toBeDisabled()
 })
+
+test('le décor 3D apparaît une fois dessiné', async ({ player, isMobile }) => {
+  test.skip(isMobile, 'Le même décor, long à dessiner sans carte graphique.')
+  test.slow()
+  const { page } = await player('Décor')
+  const id = await startRun(page, 'En trois dimensions')
+  await page.goto(`/runs/${id}?onglet=parcours`)
+  await expect(page.getByRole('heading', { name: 'Partie 1' })).toBeVisible()
+  await expect(page.locator('canvas')).toHaveCSS('opacity', '1', {
+    timeout: 90_000,
+  })
+})

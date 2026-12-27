@@ -9,6 +9,8 @@ export interface RouteScene {
 }
 
 declare const NuzRoute: {
+  /** Calcule les formes, sans bloquer la page. À attendre avant `mount` ; ne coûte qu'une fois. */
+  prepare: () => Promise<void>
   mount: (
     canvas: HTMLCanvasElement,
     options: {
@@ -20,6 +22,8 @@ declare const NuzRoute: {
       start: number
       onstep: (index: number) => void
       ongrab: () => void
+      /** La première image est dessinée. */
+      onready?: () => void
       shift?: number
       lift?: number
       yaw?: number
