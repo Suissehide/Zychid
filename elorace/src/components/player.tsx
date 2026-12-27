@@ -28,7 +28,14 @@ import { RankCurve } from './curve'
 import { GameRow } from './games'
 import { useLists } from './lists'
 import { LiveCard } from './live'
-import { Alias, MeTag, Portrait, placementsLeft, ProfileButton, signed } from './ranking'
+import {
+  Alias,
+  MeTag,
+  Portrait,
+  ProfileButton,
+  placementsLeft,
+  signed,
+} from './ranking'
 import { EmblemTile, Shares, spanOf } from './team'
 import { PlaceTile, Spread, TftGameRow, UsedList } from './tft'
 import { useDates } from './time'

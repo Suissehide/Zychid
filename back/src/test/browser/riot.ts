@@ -201,6 +201,22 @@ export function createFakeRiot() {
     } = game
     const victims = [...new Set([...kills, ...assists])]
     const idOf = (championId: number) => ENEMIES + victims.indexOf(championId)
+    const mine = {
+      win: game.win,
+      kills: kills.length,
+      deaths,
+      assists: assists.length,
+      teamId: 100,
+      totalDamageDealtToChampions: 21_300,
+    }
+    const theirs = {
+      win: !game.win,
+      kills: deaths,
+      deaths: kills.length,
+      assists: 0,
+      teamId: 200,
+      totalDamageDealtToChampions: 14_200,
+    }
     const player = (
       participantId: number,
       puuid: string,
@@ -210,21 +226,15 @@ export function createFakeRiot() {
       participantId,
       puuid,
       championId,
-      win: isMine === game.win,
-      kills: isMine ? kills.length : deaths,
-      deaths: isMine ? deaths : kills.length,
-      assists: isMine ? assists.length : 0,
+      ...(isMine ? mine : theirs),
       totalMinionsKilled: 180,
       neutralMinionsKilled: 12,
       visionScore: 20,
-      teamId: isMine ? 100 : 200,
       gameEndedInEarlySurrender: Boolean(game.remake),
       riotIdGameName: isMine
         ? puuid.split('#')[0]
         : `Adversaire ${participantId}`,
-      teamPosition:
-        ROLES[isMine ? participantId - ME : participantId - ENEMIES],
-      totalDamageDealtToChampions: isMine ? 21_300 : 14_200,
+      teamPosition: ROLES[participantId - (isMine ? ME : ENEMIES)],
       goldEarned: 11_400,
       item0: 3078,
       item1: 3047,

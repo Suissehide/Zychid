@@ -1,8 +1,8 @@
+import { cn } from '@zychid/ui/cn'
+import { RankCrest } from '@zychid/ui/data'
 import { Banner, EmptyState, Skeleton } from '@zychid/ui/feedback'
 import { Bar } from '@zychid/ui/figures'
 import { SectionTitle } from '@zychid/ui/layout'
-import { cn } from '@zychid/ui/cn'
-import { RankCrest } from '@zychid/ui/data'
 import { useRankName } from '@zychid/ui/site/riot-account'
 import { RefreshCw, TrendingUp } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -138,9 +138,7 @@ export function LeagueCard({
         ))}
       {best && (
         <span className="text-muted text-sm">
-          {t.profile.best(
-            `${rankName(best)}, ${t.lp(best.leaguePoints ?? 0)}`,
-          )}
+          {t.profile.best(`${rankName(best)}, ${t.lp(best.leaguePoints ?? 0)}`)}
         </span>
       )}
     </div>
@@ -209,15 +207,17 @@ export function ProfileCurve({
 }
 
 /** Où en est la lecture chez Riot, au-dessus des stats. */
-export function ReadingState({ profile }: { profile: LolProfile | TftProfile }) {
+export function ReadingState({
+  profile,
+}: {
+  profile: LolProfile | TftProfile
+}) {
   const { t, dateTime } = useLanguage()
   const { readAt, readFailed, reading } = profile
   if (readFailed) {
     return (
       <Banner title={t.challenge.down} tone="error">
-        {readAt
-          ? t.profile.downText(dateTime(readAt))
-          : t.challenge.downNever}
+        {readAt ? t.profile.downText(dateTime(readAt)) : t.challenge.downNever}
       </Banner>
     )
   }

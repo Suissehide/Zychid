@@ -113,7 +113,13 @@ function useCover(accountId: string, game: ProfileGameId) {
   return art(champion?.key ?? HEROES.garen)
 }
 
-function Standing({ account, game }: { account: ProfileAccount; game: GameId }) {
+function Standing({
+  account,
+  game,
+}: {
+  account: ProfileAccount
+  game: GameId
+}) {
   const { t, ago, errorText } = useLanguage()
   const me = useMe()
   const { data } = useProfile(account.id, game)
@@ -218,7 +224,7 @@ export function ProfileChoices({
       >
         {([undefined, 'tft', 'valorant'] as const).map((jeu) => (
           <Link
-            aria-current={jeu === search.jeu ? 'true' : undefined}
+            activeOptions={{ explicitUndefined: true }}
             className="grid min-h-11 place-items-center bg-surface px-4 font-bold text-ink text-nav no-underline hover:bg-raised aria-[current]:bg-ink aria-[current]:text-ground"
             key={jeu ?? 'lol'}
             params={{ playerId: player.id }}
@@ -247,18 +253,17 @@ export function ProfileChoices({
             />
           ))}
           {isMe && (
-            <Button asChild className="self-start lg:self-center" size="sm" variant="ghost">
-              <Link
-                search={{ retour: `/joueurs/${player.id}` }}
-                to="/lier"
-              >
-                <Plus aria-hidden />
-                {t.profile.addAccount}
-              </Link>
-            </Button>
+            <div className="flex flex-col items-start justify-center">
+              <Button asChild size="sm" variant="ghost">
+                <Link search={{ retour: `/joueurs/${player.id}` }} to="/lier">
+                  <Plus aria-hidden />
+                  {t.profile.addAccount}
+                </Link>
+              </Button>
+              <HideButton account={account} playerId={player.id} />
+            </div>
           )}
         </nav>
-        {isMe && <HideButton account={account} playerId={player.id} />}
         {hidden > 0 && <HiddenNote page={page} />}
       </div>
     </div>
@@ -350,7 +355,7 @@ function HideButton({
   const Icon = isHidden ? Eye : EyeOff
   return (
     <button
-      className="flex min-h-11 items-center gap-2 self-start border-0 bg-transparent px-0 font-semibold text-muted text-sm hover:text-ink"
+      className="flex min-h-11 items-center gap-2 border-0 bg-transparent px-4 font-semibold text-muted text-sm hover:text-ink lg:min-h-7"
       disabled={toggle.isPending}
       onClick={() => toggle.mutate()}
       type="button"

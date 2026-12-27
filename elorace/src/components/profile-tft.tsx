@@ -9,8 +9,8 @@ import type { TftGame, TftProfile } from '../api'
 import { sum } from '../challenge'
 import { useLanguage } from '../i18n'
 import { spread, traitsOf, unitsOf } from '../tft'
-import { LeagueCard, Block, Bones, ProfileCurve } from './profile-parts'
 import { RankText } from './profile-head'
+import { Block, Bones, LeagueCard, ProfileCurve } from './profile-parts'
 import { PlaceTile, Spread, TftGameRow, UsedList } from './tft'
 
 const USED = 3
@@ -82,9 +82,7 @@ function TftLeague({ profile }: { profile: TftProfile }) {
       </span>
       {best && (
         <span className="text-muted text-sm">
-          {t.profile.best(
-            `${rankName(best)}, ${t.lp(best.leaguePoints ?? 0)}`,
-          )}
+          {t.profile.best(`${rankName(best)}, ${t.lp(best.leaguePoints ?? 0)}`)}
         </span>
       )}
       {games.length > 0 && (
@@ -94,7 +92,11 @@ function TftLeague({ profile }: { profile: TftProfile }) {
             size="sm"
             value={games.filter(({ win }) => win).length}
           />
-          <KeyFigure label={t.profile.firsts(firsts)} size="sm" value={firsts} />
+          <KeyFigure
+            label={t.profile.firsts(firsts)}
+            size="sm"
+            value={firsts}
+          />
           <KeyFigure
             label={t.tft.averageOf}
             size="sm"

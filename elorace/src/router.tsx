@@ -25,12 +25,12 @@ import {
 import { NoticesPage } from '@zychid/ui/site/text-page'
 
 import type { GameId } from './api'
+import type { ProfileSearch } from './components/profile-head'
 import {
   OUTCOMES,
   TwitchChannel,
   type TwitchReturn,
 } from './components/twitch-channel'
-import type { ProfileSearch } from './components/profile-head'
 import { useLanguage } from './i18n'
 import { ChallengePage, type ChallengeTab } from './pages/challenge'
 import { ChallengesPage, type ListTab } from './pages/challenges'

@@ -47,7 +47,9 @@ test('les parties font bouger le classement au rang final', async ({
   }
   await rows
     .first()
-    .getByRole('link', { name: isMobile ? 'Voir le joueur' : friend.name })
+    .getByRole('link', {
+      name: isMobile ? 'Voir ses parties du défi' : friend.name,
+    })
     .click()
   const panel = page.getByRole('dialog')
   await expect(panel).toContainText('1re sur 2')

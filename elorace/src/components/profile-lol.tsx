@@ -319,18 +319,20 @@ export function LolChampions({ profile }: { profile: LolProfile }) {
             </option>
           ))}
         </SelectField>
-        <SelectField
-          label={t.profile.roleOf}
-          onChange={({ target }) => setRole(target.value as Role | '')}
-          value={role}
-        >
-          <option value="">{t.profile.allRoles}</option>
-          {ROLES.map((one) => (
-            <option key={one} value={one}>
-              {t.profile.role[one]}
-            </option>
-          ))}
-        </SelectField>
+        <div className="max-lg:hidden">
+          <SelectField
+            label={t.profile.roleOf}
+            onChange={({ target }) => setRole(target.value as Role | '')}
+            value={role}
+          >
+            <option value="">{t.profile.allRoles}</option>
+            {ROLES.map((one) => (
+              <option key={one} value={one}>
+                {t.profile.role[one]}
+              </option>
+            ))}
+          </SelectField>
+        </div>
         <SelectField
           label={t.profile.sortBy}
           onChange={({ target }) =>
@@ -403,7 +405,7 @@ function ChampionRow({ row }: { row: ChampionLine }) {
   const averages = useAverages(row)
   const losses = row.games - row.wins
   return (
-    <tr className="grid grid-cols-4 items-center gap-x-2 gap-y-3 bg-surface p-3.5 lg:table-row lg:h-[78px] lg:border-line lg:border-t-2 lg:bg-transparent">
+    <tr className="grid grid-cols-[1fr_1fr_1.3fr_auto] items-center gap-x-2 gap-y-3 bg-surface p-3.5 lg:table-row lg:h-[78px] lg:border-line lg:border-t-2 lg:bg-transparent">
       <th className="col-span-4 pr-16 lg:pr-4" scope="row">
         <span className="flex items-center gap-3.5">
           <ChampionImage

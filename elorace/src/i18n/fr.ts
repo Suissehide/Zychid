@@ -537,7 +537,8 @@ export const fr = {
     foesNote: 'Champions croisés à son poste, au moins trois fois.',
 
     topsOf: (games: number) => `top 4 sur ${games}`,
-    firsts: (n: number) => (n > 1 ? 'premières places' : 'première place'),
+    firsts: (n: number): string =>
+      n > 1 ? 'premières places' : 'première place',
     see: 'Voir tout son profil',
     seeGames: 'Voir ses parties du défi',
   },

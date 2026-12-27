@@ -19,6 +19,17 @@ export function Shell() {
               { to: '/', hash: 'questions', label: t.nav.questions },
             ]
       }
+      menuOnly={
+        me
+          ? [
+              {
+                to: '/joueurs/$playerId',
+                params: { playerId: me.id },
+                label: t.profile.mine,
+              },
+            ]
+          : undefined
+      }
       site="elorace"
       start={{ label: t.nav.create, retour: '/creer' }}
     />

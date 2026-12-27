@@ -295,7 +295,7 @@ function Curves({
                 index > 0 && index < all.length - 1 && '-translate-x-1/2',
                 index > 0 &&
                   index < all.length - 1 &&
-                  index !== Math.floor(all.length / 2) &&
+                  index !== Math.floor((all.length - 1) / 2) &&
                   'max-lg:hidden',
               )}
               key={at}

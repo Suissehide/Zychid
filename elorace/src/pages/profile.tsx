@@ -19,11 +19,7 @@ import {
   type ProfileSearch,
   riotIdOf,
 } from '../components/profile-head'
-import {
-  LolChampions,
-  LolGames,
-  LolSummary,
-} from '../components/profile-lol'
+import { LolChampions, LolGames, LolSummary } from '../components/profile-lol'
 import { Bones, ReadingState } from '../components/profile-parts'
 import { TftGames, TftSummary, TftUsed } from '../components/profile-tft'
 import { useLanguage } from '../i18n'
@@ -73,7 +69,7 @@ export function ProfilePage({
             >
               {TABS.map((onglet) => (
                 <Link
-                  aria-current={onglet === search.onglet ? 'page' : undefined}
+                  activeOptions={{ explicitUndefined: true }}
                   className={tabLink(onglet === search.onglet)}
                   key={onglet ?? 'resume'}
                   params={{ playerId: id }}

@@ -122,7 +122,6 @@ export const en: Dictionary = {
     streakOf: 'current streak',
     streak: (n) =>
       n >= 0 ? `${n} win${s(n)}` : `${-n} loss${n < -1 ? 'es' : ''}`,
-    see: 'See the player',
   },
 
   landing: {

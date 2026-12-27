@@ -101,6 +101,7 @@ function gamesOf(
       draw,
     )
     const isNew = endedAt >= resetAt
+    const isOld = Number.isFinite(resetAt) && !isNew
     // Une composition préférée, parfois une autre.
     const comp = offset * 3 + (draw() < 0.55 ? 0 : 1 + Math.floor(draw() * 2))
     return {
@@ -110,7 +111,7 @@ function gamesOf(
       placement,
       remake: false,
       level: placement <= 2 ? 9 : 8,
-      set: isNew ? SET + 1 : SET,
+      set: isOld ? SET - 1 : SET,
       duration: (minutes + (placement <= TOP ? 4 : -2)) * 60,
       traits: [
         { id: pick(traits, comp).id, units: 5 + (index % 4), style: 3 },

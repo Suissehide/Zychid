@@ -68,23 +68,23 @@ export function Matches({
     <section className="flex min-w-0 flex-col gap-3.5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <SectionTitle>{t.profile.list}</SectionTitle>
-      <fieldset className="m-0 flex border-0 p-0">
-        <legend className="sr-only">{t.profile.queue}</legend>
-        {FILTERS.map((one) => (
-          <button
-            aria-pressed={one === filter}
-            className="min-h-11 border-0 bg-transparent px-3.5 font-bold text-muted text-sm hover:text-ink aria-pressed:bg-ink aria-pressed:text-ground"
-            key={one}
-            onClick={() => {
-              setFilter(one)
-              setCount(first)
-            }}
-            type="button"
-          >
-            {t.profile.filters[one]}
-          </button>
-        ))}
-      </fieldset>
+        <fieldset className="m-0 flex border-0 p-0">
+          <legend className="sr-only">{t.profile.queue}</legend>
+          {FILTERS.map((one) => (
+            <button
+              aria-pressed={one === filter}
+              className="min-h-11 border-0 bg-transparent px-3.5 font-bold text-muted text-sm hover:text-ink aria-pressed:bg-ink aria-pressed:text-ground"
+              key={one}
+              onClick={() => {
+                setFilter(one)
+                setCount(first)
+              }}
+              type="button"
+            >
+              {t.profile.filters[one]}
+            </button>
+          ))}
+        </fieldset>
       </div>
       {list.length === 0 && (
         <EmptyState
@@ -180,7 +180,7 @@ function MatchRow({
         <button
           aria-expanded={isOpen}
           aria-label={t.profile.details(champion)}
-          className="col-start-3 row-start-1 -mr-2 grid size-11 place-items-center border-0 bg-transparent text-ink after:absolute after:inset-0 hover:bg-raised @min-[640px]:col-start-7"
+          className="col-start-3 row-start-1 -mr-2 grid size-8 place-items-center border-0 bg-transparent text-ink after:absolute after:inset-0 hover:bg-raised @min-[640px]:col-start-7 @min-[640px]:size-11"
           onClick={() => setIsOpen(!isOpen)}
           type="button"
         >
@@ -202,9 +202,11 @@ function Score({ game }: { game: ProfileGame }) {
   const { t } = useLanguage()
   const { ratio } = useNumbers()
   return (
-    <div className="order-1 flex w-full flex-wrap items-baseline gap-x-2.5 @min-[640px]:order-none @min-[640px]:col-start-3 @min-[640px]:row-start-1 @min-[640px]:w-auto @min-[640px]:flex-col">
-      <span className="num text-[30px] leading-9">{scoreOf(game)}</span>
-      <span className="whitespace-nowrap font-semibold text-muted text-sm">
+    <div className="order-1 flex w-full flex-wrap items-baseline gap-x-2 @min-[640px]:order-none @min-[640px]:col-start-3 @min-[640px]:row-start-1 @min-[640px]:w-auto @min-[640px]:flex-col">
+      <span className="num text-[28px] leading-9 @min-[640px]:text-[30px]">
+        {scoreOf(game)}
+      </span>
+      <span className="whitespace-nowrap font-semibold text-muted text-xs @min-[640px]:text-sm">
         {t.profile.ratio(ratio(ratioOf(game)))}
       </span>
       {game.lp !== null && (
@@ -409,7 +411,7 @@ function Side({
               )}
               key={one.seat}
             >
-              <th className="pl-1.5" scope="row">
+              <th className="pr-2 pl-1.5" scope="row">
                 <span className="flex items-center gap-2">
                   <ChampionImage
                     className="size-8 shrink-0"
