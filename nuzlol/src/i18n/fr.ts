@@ -268,6 +268,18 @@ export const fr = {
     leaveAsk: 'Quitter le groupe ?',
     leaveText: 'Ton run continue, mais il ne sera plus dans le classement.',
     leaveAction: 'Quitter',
+    delete: 'Supprimer le groupe',
+    deleteText: (n: number) =>
+      n > 1
+        ? `Le classement disparaît pour les ${n} joueurs. Leurs runs continuent.`
+        : 'Le classement disparaît. Les runs continuent.',
+    deleteAsk: 'Supprimer le groupe ?',
+    deleteWarning: (name: string, n: number) =>
+      n > 1
+        ? `${name} sera supprimé définitivement pour les ${n} joueurs. Leurs runs continuent, sans classement.`
+        : `${name} sera supprimé définitivement. Les runs continuent, sans classement.`,
+    deleteAction: 'Supprimer',
+    deleted: 'Groupe supprimé',
     act: {
       captured: (who: string, name: string) => `${who} a capturé ${name}`,
       died: (who: string, name: string) => `${who} a perdu ${name}`,

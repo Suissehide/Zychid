@@ -435,6 +435,22 @@ describe('groupe', () => {
     )
   })
 
+  test('seul l’organisateur le supprime, les runs restent', async () => {
+    const { leo, id, code } = await withGroup()
+    const max = await player('max')
+    const run = await newRun(max, { isPublic: false })
+    await max.call('POST', `/invites/${code}/join`, { runId: run.body.id })
+    expect((await max.call('DELETE', `/groups/${id}`)).status).toBe(403)
+    expect((await leo.call('DELETE', `/groups/${id}`)).status).toBe(204)
+    expect((await leo.call('GET', '/groups')).body).toHaveLength(0)
+    expect((await visitor(`/invites/${code}`)).status).toBe(404)
+    expect(
+      (await max.call('GET', `/runs/${run.body.id}`)).body.group,
+    ).toBeNull()
+    // Sans groupe commun, le run privé redevient illisible.
+    expect((await leo.call('GET', `/runs/${run.body.id}`)).status).toBe(403)
+  })
+
   test('survit au départ de l’organisateur', async () => {
     const { leo, id, code } = await withGroup()
     const max = await player('max')

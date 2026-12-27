@@ -17,7 +17,7 @@ import { useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
 import { useTitle } from '@zychid/ui/site/title'
-import { DoorOpen, RefreshCw, Trophy, X } from 'lucide-react'
+import { DoorOpen, RefreshCw, Trash2, Trophy, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
 import { type Group, queries, type RunCard } from '../api'
@@ -65,6 +65,7 @@ export function GroupPage({ id }: { id: string }) {
           <Leave group={group} userId={me.id} />
         )}
       </div>
+      {group.isOwner && <Delete group={group} />}
     </Page>
   )
 }
@@ -348,6 +349,47 @@ function Leave({ group, userId }: { group: Group; userId: string }) {
         open={isOpen}
         text={t.groups.leaveText}
         title={t.groups.leaveAsk}
+      />
+    </section>
+  )
+}
+
+function Delete({ group }: { group: Group }) {
+  const { t, errorText } = useLanguage()
+  const navigate = useNavigate()
+  const [isOpen, setIsOpen] = useState(false)
+  const count = group.members.length
+  const remove = useMutation({
+    mutationFn: () => api(`/groups/${group.id}`, 'DELETE'),
+    onSuccess: async () => {
+      await navigate({ to: '/groupes' })
+      refresh('groups')
+      refresh('runs')
+      toast(t.groups.deleted)
+    },
+    onError: (error) => toast(errorText(error), 'error'),
+  })
+  return (
+    <section className="flex flex-col items-start gap-3 border-line border-t-2 pt-7">
+      <h2 className="display m-0 text-[28px] leading-7">{t.groups.delete}</h2>
+      <p className="m-0 text-muted text-nav">{t.groups.deleteText(count)}</p>
+      <Button
+        onClick={() => setIsOpen(true)}
+        pending={remove.isPending && t.sending}
+        variant="outline"
+      >
+        <Trash2 aria-hidden />
+        {t.groups.delete}
+      </Button>
+      <Confirm
+        cancel={t.cancel}
+        confirm={t.groups.deleteAction}
+        danger
+        onClose={() => setIsOpen(false)}
+        onConfirm={() => remove.mutate()}
+        open={isOpen}
+        text={t.groups.deleteWarning(group.name, count)}
+        title={t.groups.deleteAsk}
       />
     </section>
   )
