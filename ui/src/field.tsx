@@ -59,19 +59,32 @@ export function TextField({
   label,
   hint,
   error,
+  icon,
   className,
   ...props
-}: FieldProps & ComponentProps<'input'>) {
+}: FieldProps & { icon?: ReactNode } & ComponentProps<'input'>) {
   const id = useId()
   return (
     <Field error={error} hint={hint} id={id} label={label}>
-      <input
-        aria-describedby={hint || error ? `${id}-aide` : undefined}
-        aria-invalid={Boolean(error)}
-        className={cn(box, error && 'border-2 border-loss', className)}
-        id={id}
-        {...props}
-      />
+      <span className="relative block">
+        <input
+          aria-describedby={hint || error ? `${id}-aide` : undefined}
+          aria-invalid={Boolean(error)}
+          className={cn(
+            box,
+            icon && 'pr-12',
+            error && 'border-2 border-loss',
+            className,
+          )}
+          id={id}
+          {...props}
+        />
+        {icon && (
+          <span className="pointer-events-none absolute top-[15px] right-3.5">
+            {icon}
+          </span>
+        )}
+      </span>
     </Field>
   )
 }

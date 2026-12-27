@@ -321,7 +321,7 @@ export async function addChallenges(
     dayAt(28, 23),
     { favourite: true },
   )
-  await add(
+  const bronzes = await add(
     'Les bronzes debout',
     'bronzes-debout',
     ['Pikalune', 'Oxalys', 'Wardeur Fou', 'MidOuAfk', 'Brumeval'],
@@ -339,7 +339,7 @@ export async function addChallenges(
   )
 
   // À venir.
-  await add(
+  const revenge = await add(
     'La revanche',
     'revanche',
     ['Zelkyn', 'Nyxelle', 'Kaelvyr'],
@@ -410,4 +410,54 @@ export async function addChallenges(
     new Date(past.to + HOUR),
     { game: 'tft', maxGames: 60 },
   )
+
+  // Des invitations par pseudo, reçues puis envoyées par Zelkyn.
+  const spring = await add(
+    'Reset de printemps',
+    'printemps',
+    ['Nyxelle', 'Torvak', 'Soraline', 'Oxalys', 'Brumeval'],
+    dayAt(12, 18),
+    dayAt(42),
+  )
+  const thursday = await add(
+    'TFT du jeudi',
+    'tft-du-jeudi',
+    ['Tanukiro', 'Drakhen', 'MidOuAfk'],
+    dayAt(5, 20),
+    dayAt(29),
+    { game: 'tft', maxGames: 50, isPublic: false },
+  )
+  const invite = (
+    { id }: { id: string },
+    from: string,
+    to: string,
+    hoursAgo: number,
+    status: 'pending' | 'declined' = 'pending',
+  ) =>
+    prisma.invitation.create({
+      data: {
+        challengeId: id,
+        senderId: userOf(from).id,
+        userId: userOf(to).id,
+        sentAt: new Date(now - hoursAgo * HOUR),
+        status,
+      },
+    })
+  await invite(spring, 'Nyxelle', 'Zelkyn', 2)
+  await invite(thursday, 'Tanukiro', 'Zelkyn', 26)
+  // Un défi déjà commencé.
+  await invite(bronzes, 'Pikalune', 'Zelkyn', 74)
+  await invite(revenge, 'Zelkyn', 'Torvak', 2)
+  await invite(revenge, 'Zelkyn', 'Kaelvyr', 28)
+  await invite(revenge, 'Zelkyn', 'Oxalys', 30, 'declined')
+  await prisma.user.update({
+    where: { id: userOf('Wardeur Fou').id },
+    data: { invitesFrom: 'nobody' },
+  })
+  await prisma.block.create({
+    data: {
+      userId: userOf('Zelkyn').id,
+      blockedId: userOf('JungleDiff42').id,
+    },
+  })
 }

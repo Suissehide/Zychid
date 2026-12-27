@@ -17,6 +17,7 @@ import { playersOf, statusOf } from '../challenge'
 import { StatusTag } from '../components/cards'
 import { GameTag } from '../components/game-tag'
 import { InviteLink } from '../components/invite-link'
+import { InvitePlayersButton } from '../components/invite-players'
 import { Portrait } from '../components/ranking'
 import { TeamBoard } from '../components/team-manage'
 import { useDates, useNow } from '../components/time'
@@ -209,7 +210,8 @@ function Players({
   )
 }
 
-function Invitation({ challenge: { id, invite } }: { challenge: Challenge }) {
+function Invitation({ challenge }: { challenge: Challenge }) {
+  const { id, invite } = challenge
   const { t, errorText } = useLanguage()
   const renew = useMutation({
     mutationFn: () => api(`/challenges/${id}/invite`, 'POST'),
@@ -222,6 +224,9 @@ function Invitation({ challenge: { id, invite } }: { challenge: Challenge }) {
   return (
     <section className="flex flex-col gap-3.5">
       <SectionTitle>{t.manage.invite}</SectionTitle>
+      <InvitePlayersButton challenge={challenge} className="self-start">
+        {t.invitations.invite}
+      </InvitePlayersButton>
       {invite && <InviteLink invite={invite} />}
       <div className="flex flex-col items-start gap-1">
         <Button

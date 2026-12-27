@@ -46,7 +46,8 @@ import { AnyDuel } from '../components/duel'
 import { useFaces } from '../components/faces'
 import { GameTag } from '../components/game-tag'
 import { GameRow } from '../components/games'
-import { InviteButton, InviteLink } from '../components/invite-link'
+import { InviteLink } from '../components/invite-link'
+import { InvitePlayersButton } from '../components/invite-players'
 import { LiveBlock } from '../components/live'
 import { PlayerPanel, useSetCut } from '../components/player'
 import {
@@ -217,7 +218,7 @@ function Head({
     `/defis/${challenge.id}`,
     t.challenge.shared,
   )
-  const { startsAt, endsAt, invite } = challenge
+  const { startsAt, endsAt } = challenge
   const when = {
     upcoming: () => t.time.starts(day(startsAt), time(startsAt)),
     active: () => t.time.still(left(endsAt, now)),
@@ -234,21 +235,19 @@ function Head({
             </span>
           )}
         </div>
-        <div className="flex shrink-0 gap-3 max-lg:*:flex-1 max-lg:order-last">
-          {challenge.isPublic ? (
+        <div className="flex shrink-0 gap-3 max-lg:order-last max-lg:flex-wrap max-lg:*:flex-1">
+          {challenge.isPublic && (
             <Button onClick={share} size="sm" variant="secondary">
               <Share2 aria-hidden />
               {t.challenge.share}
             </Button>
-          ) : (
-            invite &&
-            status === 'active' && (
-              <InviteButton
-                code={invite.code}
-                name={challenge.name}
-                size="sm"
-              />
-            )
+          )}
+          {status === 'active' && (
+            <InvitePlayersButton
+              challenge={challenge}
+              size="sm"
+              variant="secondary"
+            />
           )}
           {challenge.isOwner && (
             <Button asChild size="sm" variant="secondary">
@@ -746,6 +745,12 @@ function Upcoming({ challenge, now }: { challenge: Challenge; now: number }) {
                 {count < 2 ? t.challenge.alone : t.challenge.inviteSomeone}
               </h2>
               <p className="m-0">{text()}</p>
+              <InvitePlayersButton
+                challenge={challenge}
+                className="lg:self-start"
+              >
+                {t.invitations.invite}
+              </InvitePlayersButton>
               <InviteLink invite={invite} />
             </>
           )}

@@ -15,7 +15,9 @@ import {
   withMoves,
 } from './ranking'
 
-const player = { select: { id: true, displayName: true, avatarUrl: true } }
+export const player = {
+  select: { id: true, displayName: true, avatarUrl: true },
+}
 
 export const challengeInclude = (viewerId = '') =>
   ({
@@ -247,10 +249,7 @@ export async function toChallengePage(
 }
 
 /** Ce que montre l'invitation d'un défi en équipes : qui est où, et son rang. */
-export async function toInviteTeams(
-  prisma: PrismaClient,
-  challenge: FullChallenge,
-) {
+async function toInviteTeams(prisma: PrismaClient, challenge: FullChallenge) {
   if (challenge.teamSize === null) {
     return []
   }
@@ -267,6 +266,30 @@ export async function toInviteTeams(
         rank: players.find(({ userId }) => userId === user.id)?.rank ?? null,
       })),
   }))
+}
+
+/** Ce qu'un invité voit du défi avant de répondre. */
+export async function toInvite(
+  prisma: PrismaClient,
+  challenge: FullChallenge,
+  viewerId: string | undefined,
+  isExpired: boolean,
+) {
+  const isIn = challenge.participants.some(({ userId }) => userId === viewerId)
+  return {
+    name: challenge.name,
+    game: challenge.game,
+    owner: challenge.owner,
+    startsAt: challenge.startsAt.toISOString(),
+    endsAt: challenge.endsAt.toISOString(),
+    maxGames: challenge.maxGames,
+    rankBy: challenge.rankBy,
+    isExpired,
+    challengeId: isIn ? challenge.id : null,
+    players: isExpired ? [] : challenge.participants.map(({ user }) => user),
+    teamSize: challenge.teamSize,
+    teams: isExpired ? [] : await toInviteTeams(prisma, challenge),
+  }
 }
 
 export const canSee = (challenge: FullChallenge, viewerId?: string) =>

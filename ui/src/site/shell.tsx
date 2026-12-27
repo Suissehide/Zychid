@@ -13,11 +13,11 @@ import {
   Globe,
 } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
-import { useRef } from 'react'
+import { type ComponentProps, useRef } from 'react'
 
 import { Button } from '../button'
 import { cn } from '../cn'
-import { Avatar } from '../data'
+import { Avatar, Badge } from '../data'
 import { Toaster } from '../feedback'
 import { menuLink, navLink, SiteHeader } from '../layout'
 import { EloraceLogo, NuzlolLogo } from '../logos'
@@ -28,6 +28,8 @@ export interface SiteLink {
   to: LinkProps['to']
   hash?: string
   label: string
+  /** Ce qui attend le joueur derrière ce lien. */
+  badge?: ComponentProps<typeof Badge>
 }
 
 const useSignOut = () =>
@@ -98,7 +100,7 @@ function AccountMenu({ me, links }: { me: Me; links: SiteLink[] }) {
               {t.nav.account}
             </Link>
           </DropdownMenu.Item>
-          {links.map(({ label, ...link }) => (
+          {links.map(({ label, badge: _, ...link }) => (
             <DropdownMenu.Item asChild key={label}>
               <Link className={row} {...link}>
                 {label}
@@ -153,7 +155,7 @@ function MobileMenu({ me, links }: { me: Me | null; links: SiteLink[] }) {
   return (
     <div className="flex flex-col gap-7 px-5 pt-3 pb-8">
       <nav className="flex flex-col border-line border-b-2">
-        {links.map(({ label, ...link }) => (
+        {links.map(({ label, badge, ...link }) => (
           <Link
             activeOptions={{ exact: link.to === '/', includeHash: true }}
             className={menuLink}
@@ -161,6 +163,7 @@ function MobileMenu({ me, links }: { me: Me | null; links: SiteLink[] }) {
             {...link}
           >
             {label}
+            {badge && <Badge {...badge} />}
           </Link>
         ))}
       </nav>
@@ -262,6 +265,7 @@ export function SiteShell({
   const Logo = SITES[site]
   // L'accueil : le tableau de bord une fois connecté, sinon la présentation du site.
   const all: SiteLink[] = [{ to: '/', label: t.nav.home }, ...links]
+  const waiting = all.filter(({ badge }) => badge)
   const path = useLocation({ select: (location) => location.pathname })
   const main = useRef<HTMLElement>(null)
   return (
@@ -304,7 +308,17 @@ export function SiteShell({
         }
         menu={<MobileMenu links={[...all, ...menuOnly]} me={me} />}
         mobileAside={
-          !me && (
+          me ? (
+            waiting.map(({ label, badge, to }) => (
+              <Link
+                className="inline-flex min-h-11 min-w-11 items-center justify-center no-underline"
+                key={label}
+                to={to}
+              >
+                {badge && <Badge {...badge} />}
+              </Link>
+            ))
+          ) : (
             <Link
               className="inline-flex min-h-11 items-center font-semibold text-ink text-nav underline"
               to="/connexion"
@@ -313,7 +327,7 @@ export function SiteShell({
             </Link>
           )
         }
-        nav={all.map(({ label, ...link }) => (
+        nav={all.map(({ label, badge, ...link }) => (
           <Link
             activeOptions={{ exact: link.to === '/', includeHash: true }}
             className={navLink}
@@ -321,6 +335,7 @@ export function SiteShell({
             {...link}
           >
             {label}
+            {badge && <Badge {...badge} />}
           </Link>
         ))}
         path={path}

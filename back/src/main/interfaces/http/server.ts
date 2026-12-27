@@ -18,6 +18,7 @@ import type { PrismaClient } from '../../infra/orm/prisma'
 import { authRoutes } from './auth.routes'
 import { challengeRoutes, publicChallengeRoutes } from './challenge.routes'
 import { groupRoutes } from './group.routes'
+import { invitationRoutes } from './invitation.routes'
 import { meRoutes } from './me.routes'
 import { publicRoutes } from './public.routes'
 import { riotRoutes } from './riot.routes'
@@ -109,6 +110,7 @@ export async function buildServer(
         await signedIn.register(runRoutes(deps))
         await signedIn.register(groupRoutes(deps))
         await signedIn.register(challengeRoutes(deps))
+        await signedIn.register(invitationRoutes(deps))
         await signedIn.register(twitchRoutes(deps))
       })
     },
