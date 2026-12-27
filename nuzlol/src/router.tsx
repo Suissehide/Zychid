@@ -8,8 +8,9 @@ import { AccountPage } from '@zychid/ui/site/account'
 import { queries as common, queryClient } from '@zychid/ui/site/api'
 import { LinkPage } from '@zychid/ui/site/link'
 import { LoginPage } from '@zychid/ui/site/login'
+import { PasswordPage } from '@zychid/ui/site/password'
 import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
-import { loginSearch, withReturn } from '@zychid/ui/site/search'
+import { loginSearch, resetSearch, withReturn } from '@zychid/ui/site/search'
 import { NoticesPage } from '@zychid/ui/site/text-page'
 
 import { queries } from './api'
@@ -59,6 +60,14 @@ const rules = createRoute({
   getParentRoute: () => root,
   path: '/regles',
   component: RulesPage,
+})
+const password = createRoute({
+  getParentRoute: () => root,
+  path: '/mot-de-passe',
+  validateSearch: resetSearch,
+  component: function Password() {
+    return <PasswordPage {...password.useSearch()} />
+  },
 })
 const terms = createRoute({
   getParentRoute: () => root,
@@ -160,6 +169,7 @@ export const router = createRouter({
   routeTree: root.addChildren([
     home,
     login,
+    password,
     rules,
     terms,
     privacy,

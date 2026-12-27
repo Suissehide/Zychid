@@ -14,8 +14,14 @@ import {
 } from '@zychid/ui/site/api'
 import { LinkPage } from '@zychid/ui/site/link'
 import { LoginPage } from '@zychid/ui/site/login'
+import { PasswordPage } from '@zychid/ui/site/password'
 import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
-import { loginSearch, text, withReturn } from '@zychid/ui/site/search'
+import {
+  loginSearch,
+  resetSearch,
+  text,
+  withReturn,
+} from '@zychid/ui/site/search'
 import { NoticesPage } from '@zychid/ui/site/text-page'
 
 import type { GameId } from './api'
@@ -66,6 +72,14 @@ const login = createRoute({
   validateSearch: loginSearch,
   component: function Login() {
     return <LoginPage {...login.useSearch()} />
+  },
+})
+const password = createRoute({
+  getParentRoute: () => root,
+  path: '/mot-de-passe',
+  validateSearch: resetSearch,
+  component: function Password() {
+    return <PasswordPage {...password.useSearch()} />
   },
 })
 const terms = createRoute({
@@ -206,6 +220,7 @@ export const router = createRouter({
   routeTree: root.addChildren([
     home,
     login,
+    password,
     terms,
     privacy,
     notices,

@@ -129,7 +129,7 @@ export const fr = {
   landing: {
     title: ['Finis', 'devant'],
     text: 'La course au climb entre potes, sur LoL ou TFT. Tu cales les dates, tu balances le lien, et on voit qui est vraiment hardstuck.',
-    providers: 'Connexion avec Discord ou Google',
+    providers: 'Connexion avec Discord, Google ou ton e-mail',
     example: 'Exemple de défi, en cours',
     stepsTitle: 'Trois clics, c’est parti',
     stepsText: 'Fini le Google Sheet et les screens de op.gg sur le Discord.',

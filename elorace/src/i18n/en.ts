@@ -133,7 +133,7 @@ export const en: Dictionary = {
   landing: {
     title: ['Finish', 'ahead'],
     text: 'The climb race between friends, on LoL or TFT. Set the dates, drop the link, and find out who’s really hardstuck.',
-    providers: 'Sign in with Discord or Google',
+    providers: 'Sign in with Discord, Google or your email',
     example: 'Sample challenge, ongoing',
     stepsTitle: 'Three clicks and you’re off',
     stepsText: 'No more Google Sheets and op.gg screenshots on Discord.',
