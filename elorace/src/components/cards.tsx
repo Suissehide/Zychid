@@ -18,6 +18,7 @@ import {
 import { useLanguage } from '../i18n'
 import { teamDuel } from '../teams'
 import { GameTag } from './game-tag'
+import { LiveLine } from './live'
 import { EmblemTile } from './team'
 import { daysTo, useDates, useNow } from './time'
 
@@ -215,6 +216,7 @@ function ChallengeCard({ card }: { card: Card }) {
         {/* Le nom de l'équipe et de sa rivale prend toute la ligne du dessus. */}
         {isTeamed && <span className="ml-auto">{left}</span>}
       </span>
+      <LiveLine rows={card.players} />
     </li>
   )
 }

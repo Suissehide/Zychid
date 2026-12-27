@@ -62,6 +62,12 @@ export const world = {
     players: { riotId: string; placement: number; trait?: string }[],
     set?: number,
   ) => post<{ matchId: string }>('/tft-games', { players, set }),
+  /** Un live sur ce jeu ; sans jeu, le joueur est hors ligne. */
+  stream: (
+    { id, login }: { id: string; login: string },
+    game: 'lol' | 'tft' | null,
+    more: { title?: string; viewers?: number; thumbnail?: string } = {},
+  ) => post('/twitch', { userId: id, login, game, ...more }),
   readRun: (id: string) => post(`/runs/${id}/read`),
   roulette: (id: string, isOn: boolean) =>
     post(`/runs/${id}/roulette`, { isOn }),
@@ -94,6 +100,9 @@ const newPage = async (browser: Browser, errors: string[]) => {
       headers: { 'access-control-allow-origin': '*' },
       body: PIXEL,
     }),
+  )
+  await context.route('https://www.twitch.tv/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>Twitch</title>' }),
   )
   const page = await context.newPage()
   page.on('pageerror', (error) => errors.push(error.message))

@@ -6,7 +6,7 @@ const PRIVACY = {
   fr: [
     [
       'Ce que nous gardons',
-      'Ton pseudo, ton image, ta langue, l’identifiant de ton compte Discord ou Google, tes comptes Riot vérifiés, leur rang et ses changements, et les parties classées jouées pendant tes défis.',
+      'Ton pseudo, ton image, ta langue, l’identifiant de ton compte Discord ou Google, tes comptes Riot vérifiés, leur rang et ses changements, les parties classées jouées pendant tes défis, et le nom de ta chaîne Twitch si tu la relies.',
     ],
     [
       'Ce que nous ne gardons pas',
@@ -14,11 +14,11 @@ const PRIVACY = {
     ],
     [
       'Qui voit tes résultats',
-      'Dans un défi privé, seulement les inscrits. Dans un défi public, toute personne qui a le lien voit ton pseudo, tes comptes engagés, ton rang et tes parties.',
+      'Dans un défi privé, seulement les inscrits. Dans un défi public, toute personne qui a le lien voit ton pseudo, tes comptes engagés, ton rang et tes parties. Si tu as relié ta chaîne Twitch, les mêmes personnes voient quand tu es en live. Tu peux le couper depuis Mon compte.',
     ],
     [
       'Ce qui est lu ailleurs',
-      'Tes parties et ton rang viennent de Riot Games. Les images des champions sont chargées depuis les serveurs de Riot, qui voient donc ton adresse IP.',
+      'Tes parties et ton rang viennent de Riot Games. Les images des champions sont chargées depuis les serveurs de Riot, qui voient donc ton adresse IP. Les lives viennent de Twitch : quand tu ouvres la fiche d’un joueur en live, la miniature est chargée depuis ses serveurs, qui voient aussi ton adresse IP.',
     ],
     [
       'Combien de temps',
@@ -30,13 +30,13 @@ const PRIVACY = {
     ],
     [
       'Tes droits',
-      'Tu peux corriger ton profil, quitter un défi en cours, retirer un compte Riot ou tout effacer depuis la page Mon compte.',
+      'Tu peux corriger ton profil, quitter un défi en cours, retirer un compte Riot, délier ta chaîne Twitch ou tout effacer depuis la page Mon compte.',
     ],
   ],
   en: [
     [
       'What we keep',
-      'Your nickname, your picture, your language, the identifier of your Discord or Google account, your verified Riot accounts, their rank and how it changes, and the ranked games played during your challenges.',
+      'Your nickname, your picture, your language, the identifier of your Discord or Google account, your verified Riot accounts, their rank and how it changes, the ranked games played during your challenges, and the name of your Twitch channel if you link it.',
     ],
     [
       'What we don’t keep',
@@ -44,11 +44,11 @@ const PRIVACY = {
     ],
     [
       'Who sees your results',
-      'In a private challenge, only its players. In a public one, anyone with the link sees your nickname, the accounts you play with, your rank and your games.',
+      'In a private challenge, only its players. In a public one, anyone with the link sees your nickname, the accounts you play with, your rank and your games. If you linked your Twitch channel, the same people see when you’re live. You can turn it off from My account.',
     ],
     [
       'What comes from elsewhere',
-      'Your games and your rank come from Riot Games. Champion images are loaded from Riot’s servers, which therefore see your IP address.',
+      'Your games and your rank come from Riot Games. Champion images are loaded from Riot’s servers, which therefore see your IP address. Streams come from Twitch: when you open the page of a player who is live, the preview is loaded from its servers, which also see your IP address.',
     ],
     [
       'For how long',
@@ -57,7 +57,7 @@ const PRIVACY = {
     ['Cookies', 'Only one, to keep you signed in. No ads, no tracking.'],
     [
       'Your rights',
-      'You can edit your profile, leave an ongoing challenge, remove a Riot account or erase everything from the My account page.',
+      'You can edit your profile, leave an ongoing challenge, remove a Riot account, unlink your Twitch channel or erase everything from the My account page.',
     ],
   ],
 } as const
@@ -118,8 +118,8 @@ const TERMS = {
 } as const
 
 const DATE = {
-  fr: 'Mis à jour le 26 décembre 2026',
-  en: 'Updated on 26 December 2026',
+  fr: 'Mis à jour le 27 décembre 2026',
+  en: 'Updated on 27 December 2026',
 }
 
 export function PrivacyPage() {

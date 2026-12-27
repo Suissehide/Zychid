@@ -1,12 +1,13 @@
 import { cn } from '@zychid/ui/cn'
 import { useRankName } from '@zychid/ui/site/riot-account'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import type { Card, Emblem, RankBy, Row } from '../api'
 import { duelOf } from '../challenge'
 import { useLanguage } from '../i18n'
 import { fullRank, type Squad, squadsOf, teamDuel } from '../teams'
 import { useFaces } from './faces'
+import { DuelLive, livesOf } from './live'
 import { signed } from './ranking'
 import { EmblemTile } from './team'
 import { MainUnits } from './tft'
@@ -96,6 +97,7 @@ export const Duel = ({
   score,
   text,
   yellow = 'right',
+  children,
 }: {
   left: Side
   right: Side
@@ -103,11 +105,14 @@ export const Duel = ({
   text?: string
   /** Mon côté. */
   yellow?: 'left' | 'right'
+  /** Posé sur l'image de gauche. */
+  children?: ReactNode
 }) => (
   <div className={cn('duel', left.emblem && 'duel-teams')}>
     <div className="duel-frame">
       <Half isYellow={yellow === 'left'} side={left} />
       <Half isRight isYellow={yellow === 'right'} side={right} />
+      {children}
       <div className="duel-score flex flex-col items-center bg-ink text-ground">
         <span className="num text-[48px] leading-[53px] lg:text-[72px] lg:leading-[79px]">
           {score}
@@ -136,10 +141,13 @@ export function ChallengeDuel({
   rows,
   rankBy,
   meId,
+  withLive,
 }: {
   rows: Row[]
   rankBy: RankBy
   meId?: string
+  /** Proposer de regarder le rival en live. */
+  withLive?: boolean
 }) {
   const { t } = useLanguage()
   const textOf = usePlayerText()
@@ -149,6 +157,9 @@ export function ChallengeDuel({
   if (!duel) {
     return null
   }
+  const [live] = withLive
+    ? livesOf([duel.left]).filter(({ userId }) => userId !== meId)
+    : []
   const side = (row: Row) => ({
     name: row.displayName,
     ...art(row),
@@ -161,7 +172,9 @@ export function ChallengeDuel({
         right={side(duel.right)}
         score={duel.gap ? t.lp(duel.gap) : t.duel.tie}
         text={duel.gap ? t.duel[duel.kind] : undefined}
-      />
+      >
+        {live && <DuelLive row={live} />}
+      </Duel>
       {isTft && <MainUnits {...duel} />}
     </>
   )
@@ -239,15 +252,18 @@ export function TeamsDuel({
 export const AnyDuel = ({
   challenge,
   meId,
+  withLive,
 }: {
   challenge: Pick<Card, 'teams' | 'teamSize' | 'rankBy'> & { players: Row[] }
   meId?: string
+  withLive?: boolean
 }) =>
   challenge.teamSize === null ? (
     <ChallengeDuel
       meId={meId}
       rankBy={challenge.rankBy}
       rows={challenge.players}
+      withLive={withLive}
     />
   ) : (
     <TeamsDuel challenge={challenge} meId={meId} />

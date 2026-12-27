@@ -34,6 +34,18 @@ model User {
   participations  Participant[]
   departures      Departure[]
   favourites      Favourite[]
+  twitch          TwitchChannel?
+}
+
+/// Chaîne prouvée par une connexion à Twitch. Aucun jeton n'est gardé : un live est public.
+model TwitchChannel {
+  /// Identifiant chez Twitch ; le nom de la chaîne peut changer.
+  id      String  @id
+  login   String
+  /// Le joueur veut que ses lives se voient dans ses défis.
+  isShown Boolean @default(true)
+  userId  String  @unique
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Identity {

@@ -67,6 +67,7 @@ const racer = (
   average: null,
   champion: null,
   unit: null,
+  live: null,
   games: [],
   curve: [],
   ...over,

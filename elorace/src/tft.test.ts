@@ -57,6 +57,7 @@ const racer = (id: string, games: TftGame[], gain = 0): Racer<TftGame> => {
     isFull: false,
     champion: null,
     unit: null,
+    live: null,
     games,
     curve: [],
   }

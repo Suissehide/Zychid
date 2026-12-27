@@ -4,6 +4,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { loadConfig } from '../../main/application/config'
+import { createLive } from '../../main/domain/elorace/live'
 import { refreshChallenge } from '../../main/domain/elorace/sync'
 import { stateOf, syncRun } from '../../main/domain/nuzlol/runs'
 import { openSession } from '../../main/domain/sessions'
@@ -12,6 +13,7 @@ import type {
   ProviderName,
 } from '../../main/infra/oauth/providers'
 import { createPrisma } from '../../main/infra/orm/prisma'
+import type { Stream } from '../../main/infra/twitch/client'
 import { SESSION } from '../../main/interfaces/http/cookies'
 import { buildServer } from '../../main/interfaces/http/server'
 import { CHAMPIONS } from './champions'
@@ -37,6 +39,20 @@ const fakeOAuth = (provider: ProviderName): OAuthClient => ({
     code === 'panne'
       ? Promise.reject(new Error('Panne demandée par le test'))
       : Promise.resolve({ subject: code, displayName: code, avatarUrl: null }),
+})
+
+/** Les lives en cours, par nom de chaîne ; l'identifiant d'une chaîne est son nom. */
+const streams = new Map<string, Stream>()
+const live = createLive(prisma, {
+  link: {
+    authorizeUrl: ({ redirectUri, state }) =>
+      `${here}/test/oauth?${new URLSearchParams({ provider: 'Twitch', redirectUri, state })}`,
+    fetchChannel: ({ code }) =>
+      code === 'panne'
+        ? Promise.reject(new Error('Panne demandée par le test'))
+        : Promise.resolve({ id: code, login: code }),
+  },
+  streams: (ids) => Promise.resolve(ids.flatMap((id) => streams.get(id) ?? [])),
 })
 
 const quote = (value: string) =>
@@ -167,6 +183,44 @@ const testRoutes: FastifyPluginAsyncZod = (app) => {
     ({ body: { riotId, ...game } }) => ({ matchId: riot.play(riotId, game) }),
   )
 
+  /** Un joueur a relié sa chaîne et commence un live, ou l'arrête. */
+  app.post(
+    '/twitch',
+    {
+      schema: {
+        body: z.object({
+          userId: z.uuid(),
+          login: z.string(),
+          game: z.enum(['lol', 'tft']).nullable(),
+          title: z.string().default('Objectif Platine'),
+          viewers: z.number().default(42),
+          minutes: z.number().default(80),
+          thumbnail: z.string().default(''),
+        }),
+      },
+    },
+    async ({ body: { userId, login, game, minutes, ...rest } }) => {
+      await prisma.twitchChannel.upsert({
+        where: { userId },
+        create: { id: login, login, userId },
+        update: {},
+      })
+      streams.delete(login)
+      if (game) {
+        const startedAt = new Date(Date.now() - minutes * 60_000).toISOString()
+        streams.set(login, {
+          ...rest,
+          channelId: login,
+          login,
+          game,
+          startedAt,
+        })
+      }
+      await live.read()
+      return {}
+    },
+  )
+
   /** Une partie TFT, où peuvent se croiser plusieurs joueurs. */
   app.post(
     '/tft-games',
@@ -260,6 +314,7 @@ const app = await buildServer(
     tft: () => Promise.resolve(TFT_SET),
     riot: riot.nuzlol,
     riotElorace: riot.elorace,
+    live,
   },
   // Chaque test se présente avec sa propre adresse, pour garder les vraies limites de débit.
   { trustProxy: true, logger: { level: 'error' } },

@@ -78,6 +78,21 @@ export interface TeamsInput {
   list: (Omit<TeamBase, 'id'> & { id?: string })[]
 }
 
+/** Le live du joueur sur Twitch. */
+export interface Live {
+  login: string
+  title: string
+  viewers: number
+  startedAt: string
+  /** Vide si Twitch n'en a pas. */
+  thumbnail: string
+}
+export interface TwitchLinkState {
+  /** Faux tant que le site n'est pas déclaré chez Twitch. */
+  canLink: boolean
+  channel: { login: string; isShown: boolean } | null
+}
+
 /** Une ligne du classement, donc un compte, sans ses parties. */
 export interface Row extends Player {
   /** Le joueur : la même valeur sur les lignes de tous ses comptes. */
@@ -105,6 +120,8 @@ export interface Row extends Player {
   /** Le plus joué : un champion sur LoL, une unité sur TFT. */
   champion: number | null
   unit: { id: string; games: number; stars: number } | null
+  /** Seulement pendant le défi, sur son jeu, et sur la ligne la mieux placée. */
+  live: Live | null
 }
 export interface Racer<G extends Played = Played> extends Row {
   games: G[]
@@ -185,5 +202,6 @@ export const queries = {
     ...LIVE,
   }),
   tftAccounts: read<TftAccount[]>('/tft/accounts', 5 * 60_000),
+  twitch: read<TwitchLinkState>('/twitch'),
   invite: (code: string) => read<Invite>(`/challenge-invites/${code}`),
 }

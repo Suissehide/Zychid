@@ -16,6 +16,10 @@
   --color-alert: #ff6cc4;
   --color-alert-hover: #ff9ad6;
   --color-ok: #66e3a4;
+  /* Réservé à Twitch et aux lives. */
+  --color-twitch: #9146ff;
+  --color-twitch-hover: #7d2df0;
+  --color-on-twitch: #fff;
   --color-transparent: transparent;
   --color-current: currentColor;
 

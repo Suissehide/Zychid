@@ -19,6 +19,11 @@ import { loginSearch, text, withReturn } from '@zychid/ui/site/search'
 import { NoticesPage } from '@zychid/ui/site/text-page'
 
 import type { GameId } from './api'
+import {
+  OUTCOMES,
+  TwitchChannel,
+  type TwitchReturn,
+} from './components/twitch-channel'
 import { useLanguage } from './i18n'
 import { ChallengePage, type ChallengeTab } from './pages/challenge'
 import { ChallengesPage, type ListTab } from './pages/challenges'
@@ -167,9 +172,17 @@ function EngagedChallenge({ account }: { account: RiotAccount }) {
 const account = createRoute({
   getParentRoute: () => members,
   path: '/compte',
-  component: () => (
-    <AccountPage link={(one) => <EngagedChallenge account={one} />} />
-  ),
+  validateSearch: (search: Record<string, unknown>): TwitchReturn => ({
+    twitch: oneOf(OUTCOMES, search.twitch),
+    chaine: text(search.chaine)?.match(/^\w{1,25}$/)?.[0],
+  }),
+  component: function Account() {
+    return (
+      <AccountPage link={(one) => <EngagedChallenge account={one} />}>
+        <TwitchChannel {...account.useSearch()} />
+      </AccountPage>
+    )
+  },
 })
 const link = createRoute({
   getParentRoute: () => members,

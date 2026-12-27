@@ -112,6 +112,10 @@ Déclare chez le fournisseur une adresse de retour par site : l'adresse du site,
 
 Google semble refuser les adresses en `.localhost` : pour cette connexion, passe par `localhost:4390` ou `localhost:4391`.
 
+### Lives Twitch sur Elorace
+
+Facultatif : sans identifiants, « Relier ma chaîne » est masqué. Crée une application dans la [console Twitch](https://dev.twitch.tv/console), avec pour adresse de retour celle d'Elorace suivie de `/api/twitch/callback` (en local, `https://elorace.localhost/api/twitch/callback`), puis remplis `TWITCH_CLIENT_ID` et `TWITCH_CLIENT_SECRET`. Le serveur relit les lives toutes les minutes. En développement, sans identifiants, il en invente pour les joueurs de `npm run demo`.
+
 ### Codes d'invitation
 
 L'inscription demande un code, sauf avec `OPEN_SIGNUP=true`. Pour en créer un, ici pour 5 personnes et 30 jours :
@@ -142,7 +146,7 @@ npx playwright install chromium
 npm test
 ```
 
-Playwright construit les deux sites, lance l'API et joue les parcours complets, sur ordinateur et en taille téléphone. Il faut la base locale et les dépendances de `back/`, `nuzlol/` et `elorace/`, mais aucune clé : Riot, Discord et Google sont simulés. La base `zychid_e2e_test` est créée au premier lancement et vidée à chaque fois.
+Playwright construit les deux sites, lance l'API et joue les parcours complets, sur ordinateur et en taille téléphone. Il faut la base locale et les dépendances de `back/`, `nuzlol/` et `elorace/`, mais aucune clé : Riot, Discord, Google et Twitch sont simulés. La base `zychid_e2e_test` est créée au premier lancement et vidée à chaque fois.
 
 | Commande | Effet |
 | --- | --- |

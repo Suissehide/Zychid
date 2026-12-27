@@ -809,6 +809,50 @@ export const en: Dictionary = {
     ofTotal: 'of LP taken',
   },
 
+  live: {
+    tag: 'Live now',
+    short: 'Live',
+    onTwitch: 'Live on Twitch',
+    isLive: (name) => `${name} is live`,
+    areLive: (names) => `${names} are live`,
+    opensTwitch: 'Opens Twitch',
+    opens: 'Opens Twitch in a new tab.',
+    watch: 'Watch on Twitch',
+    watchOf: (name) => `Watch ${name} on Twitch`,
+    more: (n) => (n > 1 ? `See the ${n} others` : 'See the other one'),
+    noTitle: 'Untitled stream',
+    noImage: 'No preview',
+    viewers: (n) => `viewer${s(n)}`,
+    since: (hours, minutes) =>
+      hours
+        ? `Live for ${hours} h ${String(minutes).padStart(2, '0')}`
+        : `Live for ${minutes} min`,
+    channel: (login) => `Channel ${login}`,
+  },
+  twitch: {
+    text: 'Your friends see when you’re streaming and join you in one click.',
+    link: 'Link my channel',
+    linkOther: 'Link another channel',
+    retry: 'Try again',
+    how: 'You go through Twitch’s page, then come back here. It isn’t used to sign you in.',
+    cancelled: 'You cancelled on Twitch',
+    cancelledText: 'Nothing was linked. Try again whenever you want.',
+    taken: (login) => `${login ?? 'This channel'} is already linked`,
+    takenText:
+      'Another player on the site uses it. Unlink it there, or link another one.',
+    down: 'Twitch isn’t answering',
+    downText: 'It’s them, not you. Try again in two minutes.',
+    yours: 'Your channel',
+    linked: 'Linked',
+    show: 'Show when I’m live in my challenges',
+    who: 'Visible to anyone who can see the challenge. So to everyone if it’s public.',
+    unlink: 'Unlink',
+    unlinked: 'Channel unlinked',
+    unlinkAsk: (login) => `Unlink ${login}?`,
+    unlinkText:
+      'Your friends won’t see when you stream anymore. You can link it again later.',
+  },
+
   problems: {
     missing: 'This page ragequit',
     missingText:

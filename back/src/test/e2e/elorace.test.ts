@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { RiotError } from '@zychid/riot/client'
 
 import { loadConfig } from '../../main/application/config'
+import { createLive } from '../../main/domain/elorace/live'
 import { syncOpenChallenges } from '../../main/domain/elorace/sync'
 import { openSession } from '../../main/domain/sessions'
 import { createPrisma } from '../../main/infra/orm/prisma'
@@ -30,6 +31,15 @@ const riot = {
   tftMatch: jest.fn(),
 }
 const clients = { lol: riot, tft: riot }
+const twitch = {
+  link: {
+    authorizeUrl: ({ state }: { state: string }) =>
+      `https://twitch.test/?state=${state}`,
+    fetchChannel: jest.fn(),
+  },
+  streams: jest.fn(),
+}
+const live = createLive(prisma, twitch)
 let app: Awaited<ReturnType<typeof buildServer>>
 
 const player = async (displayName: string) => {
@@ -66,7 +76,7 @@ const player = async (displayName: string) => {
       body: response.body ? response.json() : null,
     }
   }
-  return { id: user.id, accountId: user.accounts[0]?.id ?? '', call }
+  return { id: user.id, accountId: user.accounts[0]?.id ?? '', token, call }
 }
 type Player = Awaited<ReturnType<typeof player>>
 
@@ -179,6 +189,7 @@ beforeAll(async () => {
     prisma,
     oauth: {},
     riotElorace: clients,
+    live,
     champions: () => Promise.reject(new Error('inutile ici')),
     tft: () => Promise.reject(new Error('inutile ici')),
   })
@@ -189,6 +200,8 @@ beforeEach(async () => {
   for (const mock of Object.values(riot)) {
     mock.mockReset()
   }
+  twitch.link.fetchChannel.mockReset()
+  twitch.streams.mockReset().mockResolvedValue([])
   riot.account.mockImplementation((_, gameName: string) =>
     Promise.resolve({ puuid: `e-${gameName}`, gameName, tagLine: 'EUW' }),
   )
@@ -687,5 +700,132 @@ describe('TFT', () => {
     expect(await read()).toMatchObject({ tier: null, hasPlayed: true })
     riot.tftLeagues.mockRejectedValue(new RiotError(503))
     expect(await read()).toMatchObject({ hasPlayed: null })
+  })
+})
+
+describe('Twitch', () => {
+  const cookies = ({ token }: Player) => ({ '__Host-zychid-session': token })
+  const go = (one: Player, url: string, more: Record<string, string> = {}) =>
+    app.inject({
+      url: `/api${url}`,
+      cookies: { ...cookies(one), ...more },
+      headers: { host: 'elorace.test' },
+    })
+  /** Va chez Twitch et revient avec ce code ; sans code, il a refusé. */
+  const link = async (one: Player, code?: string) => {
+    const start = await go(one, '/twitch/start')
+    const state = new URL(start.headers.location ?? '').searchParams.get(
+      'state',
+    )
+    const back = await go(
+      one,
+      `/twitch/callback?${new URLSearchParams({ state: state ?? '', ...(code && { code }) })}`,
+      { '__Host-zychid-twitch': state ?? '' },
+    )
+    return back.headers.location
+  }
+  const stream = (channelId: string, over: object = {}) => ({
+    channelId,
+    login: 'mira_joue',
+    game: 'lol',
+    title: 'Objectif Platine',
+    viewers: 42,
+    startedAt: date(-HOUR),
+    thumbnail: 'https://image.test/mira.jpg',
+    ...over,
+  })
+
+  test('relie une chaîne, une seule fois', async () => {
+    const [leo, mira] = [await player('leo'), await player('mira')]
+    twitch.link.fetchChannel.mockResolvedValue({ id: '1', login: 'leo_tilt' })
+    expect(await link(leo)).toBe('/compte?twitch=annulee')
+    expect(await link(leo, 'abc')).toBe('/compte?twitch=reliee')
+    expect((await leo.call('GET', '/twitch')).body).toEqual({
+      canLink: true,
+      channel: { login: 'leo_tilt', isShown: true },
+    })
+    expect(await link(mira, 'abc')).toBe('/compte?twitch=prise&chaine=leo_tilt')
+    await leo.call('DELETE', '/twitch')
+    expect(await link(mira, 'abc')).toBe('/compte?twitch=reliee')
+
+    twitch.link.fetchChannel.mockRejectedValue(new Error('panne'))
+    expect(await link(leo, 'abc')).toBe('/compte?twitch=panne')
+    expect((await leo.call('GET', '/twitch')).body.channel).toBeNull()
+  })
+
+  test('refuse un retour que le joueur n’a pas demandé', async () => {
+    const leo = await player('leo')
+    const forged = await go(leo, '/twitch/callback?code=abc&state=faux')
+    expect(forged.headers.location).toBe('/compte?twitch=annulee')
+    expect(twitch.link.fetchChannel).not.toHaveBeenCalled()
+  })
+
+  test('montre le live pendant le défi, sur le jeu du défi', async () => {
+    const leo = await player('leo')
+    const { id } = await newChallenge(leo, { startsAt: date(DAY) })
+    await prisma.twitchChannel.create({
+      data: { id: '1', login: 'ancien_nom', userId: leo.id },
+    })
+    const shown = async () => {
+      const page = await leo.call('GET', `/challenges/${id}`)
+      const [card] = (await leo.call('GET', '/challenges')).body
+      expect(card.players[0].live).toEqual(page.body.players[0].live)
+      return page.body.players[0].live
+    }
+    twitch.streams.mockResolvedValue([stream('1')])
+    await live.read()
+    expect(twitch.streams).toHaveBeenLastCalledWith([])
+    expect(await shown()).toBeNull()
+
+    await age(id, DAY + HOUR)
+    await live.read()
+    expect(await shown()).toMatchObject({ login: 'mira_joue', viewers: 42 })
+    // Le nom de la chaîne a changé chez Twitch.
+    expect((await leo.call('GET', '/twitch')).body.channel.login).toBe(
+      'mira_joue',
+    )
+
+    twitch.streams.mockResolvedValue([stream('1', { game: 'tft' })])
+    await live.read()
+    expect(await shown()).toBeNull()
+
+    twitch.streams.mockResolvedValue([stream('1')])
+    await live.read()
+    await leo.call('PATCH', '/twitch', { isShown: false })
+    expect(await shown()).toBeNull()
+    await live.read()
+    expect(twitch.streams).toHaveBeenLastCalledWith([])
+
+    await leo.call('PATCH', '/twitch', { isShown: true })
+    await live.read()
+    expect(await shown()).not.toBeNull()
+    twitch.streams.mockRejectedValue(new Error('panne'))
+    await expect(live.read()).rejects.toThrow('panne')
+    expect(await shown()).toBeNull()
+  })
+
+  test('avec deux comptes, seul le mieux placé est en live', async () => {
+    const leo = await player('leo')
+    const second = await prisma.riotAccount.create({
+      data: {
+        gameName: 'smurf',
+        tagLine: 'EUW',
+        region: 'euw1',
+        puuid: 'p-smurf',
+        userId: leo.id,
+      },
+    })
+    const { id } = await newChallenge(leo, {
+      accountIds: [leo.accountId, second.id],
+    })
+    await prisma.twitchChannel.create({
+      data: { id: '1', login: 'leo_tilt', userId: leo.id },
+    })
+    twitch.streams.mockResolvedValue([stream('1')])
+    await live.read()
+    const { players } = (await leo.call('GET', `/challenges/${id}`)).body
+    expect(
+      players.map((row: { live: object | null }) => Boolean(row.live)),
+    ).toEqual([true, false])
   })
 })

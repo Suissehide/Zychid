@@ -18,6 +18,7 @@ import type { GameId, Row, Team } from '../api'
 import { mineOf, winrate } from '../challenge'
 import { useLanguage } from '../i18n'
 import { useFaces } from './faces'
+import { LiveTag } from './live'
 import { TeamLabel } from './team'
 import { NamedTraits, Traits } from './tft'
 
@@ -77,10 +78,13 @@ export function Move({
   row,
   isMe,
   isDone,
+  isShort,
 }: {
   row: Pick<Row, 'move'>
   isMe: boolean
   isDone: boolean
+  /** L'icône seule : le mot reste lu à voix haute. */
+  isShort?: boolean
 }) {
   const { t } = useLanguage()
   if (isDone) {
@@ -94,10 +98,13 @@ export function Move({
         : ([Minus, t.table.stable, 'text-muted'] as const)
   return (
     <Note
-      className={cn('whitespace-nowrap text-xs lg:text-sm', !isMe && tone)}
+      className={cn(
+        'shrink-0 whitespace-nowrap text-xs lg:text-sm',
+        !isMe && tone,
+      )}
       icon={icon}
     >
-      {text}
+      {isShort ? <span className="sr-only">{text}</span> : text}
     </Note>
   )
 }
@@ -364,6 +371,7 @@ function PlayerCell({
       ) : (
         <MateTag isMate={Boolean(teamOf(row)?.isMine)} />
       )}
+      {row.live && <LiveTag isShort />}
     </span>
   )
 }
@@ -568,22 +576,40 @@ function MobileNote({
 }: Shared & { row: Line; isMe: boolean }) {
   const { t } = useLanguage()
   if (teams) {
-    return <TeamOf isMe={isMe} isTight row={row} teamOf={teamOf} />
+    return (
+      <span className="flex items-center gap-1.5">
+        <TeamOf isMe={isMe} isTight row={row} teamOf={teamOf} />
+        {row.live && <LiveTag className="min-w-0 shrink" isShort />}
+      </span>
+    )
   }
   if (isCrowded) {
     return null
   }
   return isFresh ? (
-    <span className={cn('font-semibold text-xs', !isMe && 'text-muted')}>
-      {t.table.atStart}
+    <span className="flex items-center gap-1.5">
+      <span
+        className={cn(
+          'font-semibold text-xs',
+          !isMe && 'text-muted',
+          row.live && 'sr-only',
+        )}
+      >
+        {t.table.atStart}
+      </span>
+      {row.live && <LiveTag className="min-w-0 shrink" isShort />}
     </span>
   ) : (
-    <Move isDone={isDone} isMe={isMe} row={row} />
+    <span className="flex items-center gap-1.5">
+      <Move isDone={isDone} isMe={isMe} isShort={Boolean(row.live)} row={row} />
+      {row.live && <LiveTag className="min-w-0 shrink" isShort />}
+    </span>
   )
 }
 
 function MobileRow(props: Shared & { row: Line }) {
-  const { game, row, meId, maxGames, isCrowded, isFresh, challengeId } = props
+  const { game, row, meId, maxGames, isCrowded, isFresh, challengeId, teams } =
+    props
   const { t } = useLanguage()
   const rankName = useRankName()
   const isMe = row.userId === meId
@@ -608,14 +634,17 @@ function MobileRow(props: Shared & { row: Line }) {
           </span>
           {!isCrowded && <Portrait row={row} size={44} />}
           <span className="flex min-w-0 flex-1 flex-col">
-            <span
-              className={
-                isCrowded
-                  ? 'truncate font-bold text-nav'
-                  : cn('display truncate', nameSize(row), 'leading-[30px]')
-              }
-            >
-              {row.displayName}
+            <span className="flex items-center gap-2">
+              <span
+                className={
+                  isCrowded
+                    ? 'truncate font-bold text-nav'
+                    : cn('display truncate', nameSize(row), 'leading-[30px]')
+                }
+              >
+                {row.displayName}
+              </span>
+              {isCrowded && !teams && row.live && <LiveTag isShort />}
             </span>
             <Alias className={soft} row={row} />
             <MobileNote {...props} isMe={isMe} />
