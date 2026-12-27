@@ -151,6 +151,7 @@ export async function announceChallenge(
 
   const isJustClosed =
     closedAt &&
+    endsAt <= now &&
     closedAt > channel.linkedAt &&
     now.getTime() - closedAt.getTime() < DAY_MS
   if (isDue('result') && isJustClosed) {

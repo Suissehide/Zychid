@@ -6,7 +6,7 @@ import { Banner, toast } from '@zychid/ui/feedback'
 import { SectionTitle } from '@zychid/ui/layout'
 import { api, refresh } from '@zychid/ui/site/api'
 import { ArrowRight, RefreshCw } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { queries, type ReceivedInvite } from '../api'
 import { statusOf } from '../challenge'
@@ -155,7 +155,14 @@ function InvitationCard({
 }
 
 /** Les invitations reçues, en haut de l'accueil et de « Mes défis ». */
-export function Invitations() {
+export function Invitations({
+  title,
+  children,
+}: {
+  title?: string
+  /** Ce qui suit les invitations, même sans aucune. */
+  children?: ReactNode
+}) {
   const { t } = useLanguage()
   const { data = [] } = useQuery(queries.received)
   // Refusées à l'instant : elles restent en place, le temps de changer d'avis.
@@ -168,13 +175,13 @@ export function Invitations() {
     ...data.filter(({ challengeId }) => !isRefused(challengeId)),
     ...refused,
   ].sort((a, b) => b.sentAt.localeCompare(a.sentAt))
-  if (shown.length === 0) {
+  if (shown.length === 0 && !children) {
     return null
   }
   return (
     <section className="flex flex-col gap-3.5">
-      <SectionTitle>{t.invitations.title(shown.length)}</SectionTitle>
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      <SectionTitle>{title ?? t.invitations.title(shown.length)}</SectionTitle>
+      <ul className="m-0 flex list-none flex-col gap-3 p-0 empty:hidden">
         {shown.map((invitation) => {
           const { challengeId: id, name, sender } = invitation
           return (
@@ -196,6 +203,7 @@ export function Invitations() {
           )
         })}
       </ul>
+      {children}
     </section>
   )
 }

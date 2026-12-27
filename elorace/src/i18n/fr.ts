@@ -188,6 +188,48 @@ export const fr = {
     active: 'Mes défis en cours',
     soon: 'Bientôt',
   },
+  news: {
+    title: 'Pendant que t’étais pas là',
+    passed: (name: string, isTeam: boolean) =>
+      isTeam
+        ? `Ton équipe est passée devant ${name}`
+        : `T’es passé devant ${name}`,
+    passedText: (challenge: string, place: string, isTeam: boolean) =>
+      `${challenge}, ${isTeam ? 'vous voilà' : 'te voilà'} ${place}`,
+    lead: (name: string, isBack: boolean) =>
+      `${name} ${isBack ? 'reprend' : 'prend'} la 1re place`,
+    leadText: (challenge: string, gap: number | null) =>
+      gap ? `${challenge}, ${gap} LP à rattraper` : challenge,
+    accepted: (name: string) => `${name} a accepté ton invitation`,
+    acceptedText: (challenge: string, players: number) =>
+      `${challenge}, vous êtes ${players}`,
+    declined: (name: string) => `${name} a refusé ton invitation`,
+    more: (n: number) => (n > 1 ? `Voir les ${n} autres` : 'Voir la dernière'),
+
+    settings: 'Notifications',
+    mention: 'Me citer avec @ sur Discord',
+    mentionHint: 'Seulement dans les défis où l’orga l’a activé.',
+    mentionOff: 'Relie d’abord ton compte Discord, dans Connexions.',
+    show: 'Montrer « Pendant que t’étais pas là »',
+    showHint: 'Les invitations restent toujours visibles.',
+  },
+  discord: {
+    ...common.discord,
+    text: 'Les moments forts du défi, direct dans votre salon.',
+    goesOn: 'Le défi continue normalement.',
+    sentTo: (channel: string) => `Envoyés dans #${channel}`,
+    byOwner: (name: string) => `C’est ${name}, l’orga, qui règle ça.`,
+    start: 'Le défi commence',
+    lastDay: 'Il finit demain',
+    leader: 'Quelqu’un prend la 1re place',
+    leaderHint: 'Un message par heure, max.',
+    result: 'Résultat final',
+    calm: 'Pour pas saouler',
+    quiet: 'Rien entre minuit et 9 h',
+    quietHint: 'On garde les messages pour le matin.',
+    mentions: 'Citer les joueurs avec @',
+    mentionsHint: 'Chacun peut refuser dans son compte.',
+  },
   first: {
     title: (name: string) => `Bienvenue ${name}`,
     text: 'Faut être deux pour faire la course. Trouve quelqu’un à farmer.',

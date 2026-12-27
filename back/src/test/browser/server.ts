@@ -331,7 +331,7 @@ const testRoutes: FastifyPluginAsyncZod = (app) => {
     },
   )
 
-  /** Le joueur n'est pas revenu depuis longtemps. */
+  /** Des heures passent depuis la dernière visite du joueur, et depuis ce qu'il y a lu. */
   app.post(
     '/absence',
     { schema: { body: z.object({ userId: z.uuid(), hours: z.number() }) } },
@@ -341,6 +341,7 @@ const testRoutes: FastifyPluginAsyncZod = (app) => {
         where: { id: userId },
         data: { homeSeenAt: at },
       })
+      await prisma.news.updateMany({ where: { userId }, data: { at } })
       return {}
     },
   )

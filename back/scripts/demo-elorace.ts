@@ -1,6 +1,7 @@
 import type { TftSet } from '@zychid/riot/tft'
 
 import type { User } from '../src/generated/client'
+import { DEMO_BROKEN, DEMO_WEBHOOK } from '../src/main/infra/discord/demo'
 import type { PrismaClient } from '../src/main/infra/orm/prisma'
 import { addTftGames } from './demo-tft'
 import {
@@ -275,7 +276,7 @@ export async function addChallenges(
   ]
 
   // En cours.
-  await add(
+  const race = await add(
     'La grande course',
     'grande-course',
     everyone,
@@ -287,7 +288,7 @@ export async function addChallenges(
       accounts: { Zelkyn: ['Zelkyn Nexus', 'Zelkyn du soir'], Vesperine: [] },
     },
   )
-  await add(
+  const duel = await add(
     'Duel sans pitié',
     'duel',
     ['Kaelvyr', 'Zelkyn'],
@@ -304,7 +305,7 @@ export async function addChallenges(
     // Riot n'a pas répondu à la dernière lecture.
     { rankBy: 'progress', maxGames: 25, readFailed: true },
   )
-  await add(
+  const newcomers = await add(
     'Le tournoi des petits nouveaux !',
     'arbitre',
     ['Zelkyn', 'Brumeval', 'Wardeur Fou', 'Oxalys'],
@@ -460,4 +461,50 @@ export async function addChallenges(
       blockedId: userOf('JungleDiff42').id,
     },
   })
+
+  // Des salons Discord : relié par Zelkyn, cassé, puis réglé par un autre.
+  for (const [{ id }, name, from, webhook] of [
+    [race, 'ranked', 'Zelkyn', `${DEMO_WEBHOOK}course`],
+    [newcomers, 'petits-nouveaux', 'Zelkyn', DEMO_BROKEN],
+    [duel, 'duel-du-siècle', 'Kaelvyr', `${DEMO_WEBHOOK}duel`],
+  ] as const) {
+    await prisma.discordChannel.create({
+      data: {
+        challengeId: id,
+        webhook,
+        name,
+        origin: 'https://elorace.localhost',
+        timeZone: 'Europe/Paris',
+        linkedById: userOf(from).id,
+        linkedAt: new Date(now - 6 * DAY),
+        failedAt: webhook === DEMO_BROKEN ? new Date(now - HOUR) : null,
+        events: ['start', 'lastDay', 'leader', 'result'],
+      },
+    })
+  }
+
+  // Ce que Zelkyn a raté : assez pour que la fin de la liste soit repliée.
+  const news = (
+    { id }: { id: string },
+    kind: 'passed' | 'lead' | 'accepted' | 'declined',
+    from: string,
+    hoursAgo: number,
+    more: { place?: number; gap?: number; isBack?: boolean } = {},
+  ) =>
+    prisma.news.create({
+      data: {
+        userId: userOf('Zelkyn').id,
+        challengeId: id,
+        kind,
+        aboutId: userOf(from).id,
+        at: new Date(now - hoursAgo * HOUR),
+        ...more,
+      },
+    })
+  await news(race, 'passed', 'Kaelvyr', 2, { place: 2 })
+  await news(race, 'lead', 'Nyxelle', 25, { gap: 84, isBack: true })
+  await news(revenge, 'accepted', 'Nyxelle', 27)
+  await news(revenge, 'declined', 'Oxalys', 30)
+  await news(duel, 'lead', 'Kaelvyr', 50, { gap: 31 })
+  await news(revenge, 'accepted', 'Kaelvyr', 52)
 }

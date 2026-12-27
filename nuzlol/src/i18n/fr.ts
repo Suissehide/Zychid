@@ -626,6 +626,15 @@ export const fr = {
       ],
     ],
   },
+  discord: {
+    ...common.discord,
+    text: 'Les moments forts du run, direct dans votre salon.',
+    goesOn: 'Le run continue normalement.',
+    death: 'Un champion meurt',
+    over: 'Le run est fini',
+    capture: 'Un champion est capturé',
+    quiet: 'Rien entre minuit et 9 h : on garde les messages pour le matin.',
+  },
   problems: {
     missing: 'Cette page est partie',
     missingText:

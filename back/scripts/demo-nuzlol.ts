@@ -1,16 +1,19 @@
 import type { Champion } from '@zychid/riot/champions'
 
 import type { Prisma, User } from '../src/generated/client'
+import { capturedBy } from '../src/main/domain/discord/run-messages'
 import {
   applyGame,
   applyMove,
   type CaptureOn,
+  current,
   type Rng,
   type Roulette,
   type RunEvent,
   type RunState,
   startRun,
 } from '../src/main/domain/nuzlol/engine'
+import { DEMO_WEBHOOK } from '../src/main/infra/discord/demo'
 import type { PrismaClient } from '../src/main/infra/orm/prisma'
 import { createDraw, DAY, HOUR, MINUTE } from './demo-tools'
 
@@ -343,6 +346,8 @@ export async function addRuns(
 ) {
   const now = Date.now()
   const ids = champions.map(({ id }) => id)
+  // Un seul run relié à un salon Discord ; les autres montrent comment faire.
+  let isLinked = false
   for (const [index, plan] of PLANS.entries()) {
     const { state, starters, games } = find(plan, ids)
     // Trois parties par soirée environ, la dernière en premier.
@@ -352,6 +357,9 @@ export async function addRuns(
       back * 1.3 * HOUR -
       Math.floor(back / 3) * 16 * HOUR
     const first = endOf(Math.max(0, games.length - 1))
+    const hasChannel: boolean =
+      !isLinked && plan.player === 'Zelkyn' && state.games > 0 && !isOver(state)
+    isLinked ||= hasChannel
     await prisma.run.create({
       data: {
         name: plan.name,
@@ -377,6 +385,21 @@ export async function addRuns(
             roulette: roulette ? json(roulette) : undefined,
           })),
         },
+        discord: hasChannel
+          ? {
+              create: {
+                webhook: `${DEMO_WEBHOOK}nuzlocke`,
+                name: 'nuzlocke',
+                origin: 'https://nuzlol.localhost',
+                timeZone: 'Europe/Paris',
+                linkedById: userOf(plan.player).id,
+                linkedAt: new Date(now - 6 * DAY),
+                events: ['death', 'over'],
+                lastGame: state.games,
+                captured: capturedBy(starters, current(state)),
+              },
+            }
+          : undefined,
       },
     })
   }

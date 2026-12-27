@@ -77,6 +77,18 @@ export const world = {
   roulette: (id: string, isOn: boolean) =>
     post(`/runs/${id}/roulette`, { isOn }),
   readChallenge: (id: string) => post(`/challenges/${id}/read`),
+  /** Les titres des messages reçus par un salon Discord. */
+  salon: async (webhook: string) =>
+    (
+      await post<{ messages: { title: string }[] }>('/discord', { webhook })
+    ).messages.map(({ title }) => title),
+  deleteSalon: (webhook: string) =>
+    post('/discord', { webhook, isDeleted: true }),
+  /** L'envoi automatique, comme s'il était cette heure-là. */
+  announce: (at: Date) => post('/announce', { at: at.toISOString() }),
+  /** Le joueur n'est pas revenu sur l'accueil depuis tout ce temps. */
+  absence: (userId: string, hours: number) =>
+    post('/absence', { userId, hours }),
   ageChallenge: (id: string, days: number) =>
     post(`/challenges/${id}/age`, { days }),
 }

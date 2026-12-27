@@ -185,6 +185,46 @@ export const en: Dictionary = {
     active: 'My ongoing challenges',
     soon: 'Coming soon',
   },
+  news: {
+    title: 'While you were away',
+    passed: (name, isTeam) =>
+      isTeam ? `Your team passed ${name}` : `You passed ${name}`,
+    passedText: (challenge, place, isTeam) =>
+      `${challenge}, ${isTeam ? 'your team is' : 'you’re'} now ${place}`,
+    lead: (name, isBack) =>
+      `${name} ${isBack ? 'takes back' : 'takes'} 1st place`,
+    leadText: (challenge, gap) =>
+      gap ? `${challenge}, ${gap} LP to catch up` : challenge,
+    accepted: (name) => `${name} accepted your invitation`,
+    acceptedText: (challenge, players) =>
+      `${challenge}, there are ${players} of you`,
+    declined: (name) => `${name} declined your invitation`,
+    more: (n) => (n > 1 ? `See the ${n} others` : 'See the last one'),
+
+    settings: 'Notifications',
+    mention: 'Mention me with @ on Discord',
+    mentionHint: 'Only in challenges where the organiser turned it on.',
+    mentionOff: 'Link your Discord account first, under Sign-in methods.',
+    show: 'Show “While you were away”',
+    showHint: 'Invitations always stay visible.',
+  },
+  discord: {
+    ...common.discord,
+    text: 'The challenge’s big moments, straight into your channel.',
+    goesOn: 'The challenge carries on as usual.',
+    sentTo: (channel) => `Sent to #${channel}`,
+    byOwner: (name) => `${name}, the organiser, handles this.`,
+    start: 'The challenge starts',
+    lastDay: 'It ends tomorrow',
+    leader: 'Someone takes 1st place',
+    leaderHint: 'One message per hour, max.',
+    result: 'Final result',
+    calm: 'To keep it quiet',
+    quiet: 'Nothing between midnight and 9 am',
+    quietHint: 'We keep the messages for the morning.',
+    mentions: 'Mention players with @',
+    mentionsHint: 'Everyone can opt out in their account.',
+  },
   first: {
     title: (name) => `Welcome ${name}`,
     text: 'It takes two to race. Find someone to farm.',

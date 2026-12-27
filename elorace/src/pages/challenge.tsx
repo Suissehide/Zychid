@@ -43,6 +43,7 @@ import {
 } from '../challenge'
 import { StarButton, StatusTag } from '../components/cards'
 import { RankCurve, TeamCurve } from '../components/curve'
+import { DiscordNotice } from '../components/discord-messages'
 import { AnyDuel } from '../components/duel'
 import { useFaces } from '../components/faces'
 import { GameTag } from '../components/game-tag'
@@ -181,7 +182,12 @@ export function ChallengePage({
           )}
         </>
       )}
-      {data.isIn && status !== 'done' && !onglet && <Leave challenge={data} />}
+      {data.isIn && status !== 'done' && !onglet && (
+        <>
+          <DiscordNotice challenge={data} />
+          <Leave challenge={data} />
+        </>
+      )}
       {player && status !== 'upcoming' && (
         <PlayerPanel
           challenge={data}

@@ -152,6 +152,57 @@ export function Checkbox({
   )
 }
 
+/** Un réglage qui s'applique au toucher, sans bouton « Enregistrer ». */
+export function Switch({
+  label,
+  hint,
+  checked,
+  ...props
+}: { label: string; hint?: string; checked: boolean } & Omit<
+  ComponentProps<'button'>,
+  'type' | 'role'
+>) {
+  const id = useId()
+  return (
+    <button
+      aria-checked={checked}
+      aria-describedby={hint ? `${id}-aide` : undefined}
+      aria-labelledby={id}
+      className="group flex min-h-[62px] w-full items-center gap-3 border-0 border-line border-t-2 border-solid bg-transparent px-0 py-2 text-left text-ink disabled:text-muted"
+      role="switch"
+      type="button"
+      {...props}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'flex h-7 w-[52px] shrink-0 items-center border p-[3px]',
+          checked
+            ? 'justify-end border-primary bg-primary group-disabled:border-line group-disabled:bg-line'
+            : 'border-muted',
+        )}
+      >
+        <span
+          className={cn(
+            'size-5 group-disabled:bg-muted',
+            checked ? 'bg-ground' : 'bg-ink',
+          )}
+        />
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="font-semibold text-base" id={id}>
+          {label}
+        </span>
+        {hint && (
+          <span className="text-muted text-xs" id={`${id}-aide`}>
+            {hint}
+          </span>
+        )}
+      </span>
+    </button>
+  )
+}
+
 export function Radio({
   label,
   hint,

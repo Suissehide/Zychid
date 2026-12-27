@@ -26,6 +26,7 @@ import { NoticesPage } from '@zychid/ui/site/text-page'
 
 import type { GameId } from './api'
 import { InvitationSettings } from './components/invitation-settings'
+import { NotificationSettings } from './components/notification-settings'
 import {
   OUTCOMES,
   TwitchChannel,
@@ -210,6 +211,7 @@ const account = createRoute({
     return (
       <AccountPage link={(one) => <EngagedChallenge account={one} />}>
         <InvitationSettings />
+        <NotificationSettings />
         <TwitchChannel {...account.useSearch()} />
       </AccountPage>
     )

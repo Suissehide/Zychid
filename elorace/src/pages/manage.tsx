@@ -15,6 +15,7 @@ import { useState } from 'react'
 import { type Challenge, queries, type Racer, type Row } from '../api'
 import { playersOf, statusOf } from '../challenge'
 import { StatusTag } from '../components/cards'
+import { DiscordMessages } from '../components/discord-messages'
 import { GameTag } from '../components/game-tag'
 import { InviteLink } from '../components/invite-link'
 import { InvitePlayersButton } from '../components/invite-players'
@@ -85,6 +86,7 @@ function Manage({ challenge }: { challenge: Challenge }) {
           ) : (
             <>
               <Invitation challenge={challenge} />
+              <DiscordMessages challenge={challenge} />
               <section className="flex flex-col items-start gap-3.5">
                 <SectionTitle>{t.manage.rules}</SectionTitle>
                 <p className="m-0 text-muted text-nav">

@@ -162,6 +162,8 @@ interface Page extends Head {
   /** Quand on pourra redemander une lecture ; vide si c'est déjà possible. */
   nextReadAt: string | null
   invite: { code: string; expiresAt: string } | null
+  /** Le salon Discord qui reçoit les messages, pour les inscrits. */
+  discord: string | null
 }
 export interface LolChallenge extends Page {
   game: 'lol'
@@ -221,6 +223,28 @@ export interface InviteSettings {
   from: InvitesFrom
   blocked: Player[]
 }
+/** Ce qui a bougé depuis ma dernière visite. */
+export interface News {
+  id: string
+  kind: 'passed' | 'lead' | 'accepted' | 'declined'
+  challengeId: string
+  challenge: string
+  players: number
+  /** Le joueur ou l'équipe dont on parle. */
+  name: string
+  isTeam: boolean
+  /** Ma place, pour un dépassement. */
+  place: number | null
+  /** LP à rattraper, quand la 1re place change. */
+  gap: number | null
+  isBack: boolean
+  at: string
+}
+export interface NotificationSettings {
+  showNews: boolean
+  discordMentions: boolean
+  hasDiscord: boolean
+}
 export interface InviteTeam extends TeamBase {
   /** Le dernier arrivé à la fin. */
   members: (Player & { rank: Rank | null })[]
@@ -242,5 +266,7 @@ export const queries = {
     read<Found[]>(
       `/challenges/${id}/players?pseudo=${encodeURIComponent(pseudo)}`,
     ),
+  news: { ...read<News[]>('/news'), ...LIVE },
+  notificationSettings: read<NotificationSettings>('/notification-settings'),
   inviteSettings: read<InviteSettings>('/invitation-settings'),
 }

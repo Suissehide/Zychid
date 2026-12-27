@@ -32,7 +32,7 @@ import { CardGrid } from '../components/cards'
 import { RankCurve } from '../components/curve'
 import { AnyDuel, Duel } from '../components/duel'
 import { GameTag } from '../components/game-tag'
-import { Invitations } from '../components/invitations'
+import { WhileAway } from '../components/news'
 import { Ranking } from '../components/ranking'
 import { Records } from '../components/stats'
 import { useDates, useNow } from '../components/time'
@@ -260,7 +260,7 @@ function Home() {
   return (
     <>
       <Page className="pb-5 empty:hidden lg:pb-7">
-        <Invitations />
+        <WhileAway />
       </Page>
       {first && <Current card={first} now={now} />}
       <Page className={first ? 'pt-8 lg:pt-9' : undefined}>
@@ -342,7 +342,7 @@ function FirstVisit() {
   return (
     <>
       <Page className="pb-4 empty:hidden lg:pb-4">
-        <Invitations />
+        <WhileAway />
       </Page>
       <Page className="gap-3 pb-6 lg:gap-3 lg:pb-7">
         <PageTitle>{t.first.title(name)}</PageTitle>

@@ -25,6 +25,7 @@ import {
 import type { ReactNode } from 'react'
 
 import { queries, type Run } from '../api'
+import { DiscordMessages } from '../components/discord-messages'
 import { GameCard, History, SpinCard } from '../components/games'
 import { Route } from '../components/route'
 import { Figures, StatusTag } from '../components/runs'
@@ -299,6 +300,7 @@ function TeamTab({ run }: { run: Run }) {
               <EmptyBox text={t.grave.emptyText} title={t.grave.empty} />
             )}
           </section>
+          {run.isMine && !run.endedAt && <DiscordMessages run={run} />}
         </div>
       </div>
 

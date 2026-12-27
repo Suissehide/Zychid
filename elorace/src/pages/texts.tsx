@@ -21,6 +21,10 @@ const PRIVACY = {
       'Un joueur connecté peut chercher ton pseudo pour t’inviter à un défi. Nous gardons les invitations que tu envoies et reçois, et la liste des joueurs que tu bloques, visible de toi seul. Depuis Mon compte, tu choisis qui peut t’inviter.',
     ],
     [
+      'Les messages Discord',
+      'Si tu relies un salon Discord à ton défi, nous gardons son lien, son nom et ton fuseau horaire pour y écrire (début, fin, nouveau 1er et résultat). Le lien n’est montré à personne et il est effacé quand tu délies le salon. Ton pseudo peut y figurer si tu joues dans ce défi. Tu choisis dans Mon compte si on peut t’y citer avec @. Nous gardons aussi pendant un mois ce qui a bougé dans tes défis, pour te le montrer à ton retour.',
+    ],
+    [
       'Ce qui est lu ailleurs',
       'Tes parties et ton rang viennent de Riot Games. Les images des champions sont chargées depuis les serveurs de Riot, qui voient donc ton adresse IP. Les lives viennent de Twitch : quand tu ouvres la fiche d’un joueur en live, la miniature est chargée depuis ses serveurs, qui voient aussi ton adresse IP.',
     ],
@@ -53,6 +57,10 @@ const PRIVACY = {
     [
       'Invitations',
       'A signed-in player can search for your nickname to invite you to a challenge. We keep the invitations you send and receive, and the list of players you block, which only you can see. From My account, you choose who can invite you.',
+    ],
+    [
+      'Discord messages',
+      'If you link a Discord channel to your challenge, we keep its link, its name and your time zone to post there (start, end, new leader and result). The link is shown to no one, and it is erased when you unlink the channel. Your nickname can appear there if you play in that challenge. From My account, you choose whether we can mention you with @. We also keep what changed in your challenges for a month, to show you when you come back.',
     ],
     [
       'What comes from elsewhere',

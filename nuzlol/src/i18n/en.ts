@@ -617,6 +617,16 @@ export const en: Dictionary = {
       ],
     ],
   },
+  discord: {
+    ...common.discord,
+    text: 'The run’s big moments, straight into your channel.',
+    goesOn: 'The run carries on as usual.',
+    death: 'A champion dies',
+    over: 'The run is over',
+    capture: 'A champion is captured',
+    quiet:
+      'Nothing between midnight and 9 am: we keep the messages for the morning.',
+  },
   problems: {
     missing: 'This page has left',
     missingText:

@@ -21,6 +21,7 @@ Les deux sites sont prêts mais pas encore en ligne. Ils existent en français e
 - **Loyauté** : un champion trop longtemps délaissé quitte l'équipe.
 - **Énergie** : un champion joué trop souvent d'affilée doit se reposer.
 - **Fin** : plus personne en vie. Le score est le nombre de victoires, puis de captures.
+- **Messages Discord** : les morts, la fin du run et, au choix, les captures, dans un salon relié par le joueur.
 
 Les règles complètes sont sur la page « Règles » du site.
 
@@ -30,6 +31,8 @@ Les règles complètes sont sur la page « Règles » du site.
 
 - **Inscription** : l'organisateur fixe les dates et envoie un lien, chacun vient avec son compte Riot.
 - **Invitations** : par lien, ou par pseudo si le joueur a déjà un compte. Il accepte et choisit son compte Riot, ou refuse.
+- **Pendant que t'étais pas là** : l'accueil montre les invitations, puis les dépassements, les nouveaux premiers et les réponses depuis la dernière visite.
+- **Messages Discord** : début, veille de la fin, nouveau premier et résultat, dans le salon relié par l'organisateur.
 - **Victoire** : au meilleur rang final, ou à la plus grande progression. L'organisateur choisit à la création.
 - **Équité** : un nombre maximum de parties par compte. En cas d'égalité, le taux de victoires tranche.
 - **Suivi** : classement, courbes et statistiques, mis à jour au fil des parties.
@@ -118,6 +121,10 @@ Google semble refuser les adresses en `.localhost` : pour cette connexion, passe
 ### Lives Twitch sur Elorace
 
 Facultatif : sans identifiants, « Relier ma chaîne » est masqué. Crée une application dans la [console Twitch](https://dev.twitch.tv/console), avec pour adresse de retour celle d'Elorace suivie de `/api/twitch/callback` (en local, `https://elorace.localhost/api/twitch/callback`), puis remplis `TWITCH_CLIENT_ID` et `TWITCH_CLIENT_SECRET`. Le serveur relit les lives toutes les minutes. En développement, sans identifiants, il en invente pour les joueurs de `npm run demo`.
+
+### Messages Discord
+
+Rien à régler. L'organisateur d'un défi, ou le joueur d'un run, colle le lien d'un webhook de son salon depuis le site. Le serveur envoie les messages toutes les minutes, sauf entre minuit et 9 h à l'heure du salon. Ce lien est un secret : l'API ne le renvoie jamais, pas même à celui qui l'a collé, et il n'apparaît dans aucun journal. En développement, les salons de `npm run demo` sont faux, mais un vrai lien envoie de vrais messages.
 
 ### Connexion par e-mail
 
