@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { loadConfig } from '../../main/application/config'
 import { announceAll } from '../../main/domain/discord/tick'
 import { createLive } from '../../main/domain/elorace/live'
+import { createProfiles } from '../../main/domain/elorace/profiles'
 import { syncChallenge } from '../../main/domain/elorace/sync'
 import { stateOf, syncRun } from '../../main/domain/nuzlol/runs'
 import { openSession } from '../../main/domain/sessions'
@@ -180,6 +181,7 @@ const testRoutes: FastifyPluginAsyncZod = (app) => {
           riotId: z.string(),
           icon: z.number().optional(),
           rank: rank.nullish(),
+          flexRank: rank.nullish(),
           tftRank: rank.nullish(),
           isDown: z.boolean().optional(),
         }),
@@ -204,6 +206,7 @@ const testRoutes: FastifyPluginAsyncZod = (app) => {
           kills: ids,
           assists: ids,
           deaths: z.number().optional(),
+          mates: z.array(z.string()).optional(),
         }),
       },
     },
@@ -376,6 +379,11 @@ const testRoutes: FastifyPluginAsyncZod = (app) => {
   return Promise.resolve()
 }
 
+/** Des noms figés : les tests tournent sans Internet. */
+const ITEMS = [
+  { id: 3078, fr: 'Force de la trinité', en: 'Trinity Force' },
+  { id: 3047, fr: 'Coques en acier renforcé', en: 'Plated Steelcaps' },
+]
 const app = await buildServer(
   {
     config,
@@ -388,6 +396,8 @@ const app = await buildServer(
     discord,
     champions,
     tft: () => Promise.resolve(TFT_SET),
+    items: () => Promise.resolve(ITEMS),
+    profiles: createProfiles(prisma, riot.elorace, warn, 0),
     riot: riot.nuzlol,
     riotElorace: riot.elorace,
     live,

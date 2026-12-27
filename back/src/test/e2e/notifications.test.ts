@@ -4,6 +4,7 @@ import type { Prisma } from '../../generated/client'
 import { loadConfig } from '../../main/application/config'
 import { announceAll } from '../../main/domain/discord/tick'
 import { recordNews } from '../../main/domain/elorace/news'
+import { createProfiles } from '../../main/domain/elorace/profiles'
 import type { RunState } from '../../main/domain/nuzlol/engine'
 import { openSession } from '../../main/domain/sessions'
 import { createPrisma } from '../../main/infra/orm/prisma'
@@ -155,6 +156,8 @@ beforeAll(async () => {
     discord,
     champions,
     tft: () => Promise.reject(new Error('inutile ici')),
+    items: () => Promise.reject(new Error('inutile ici')),
+    profiles: createProfiles(prisma, undefined, () => undefined),
   })
 }, 60_000)
 beforeEach(async () => {

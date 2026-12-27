@@ -16,6 +16,14 @@ const person = (participantId: number, championId: number, over = {}) => ({
   visionScore: 18,
   teamId: 100,
   gameEndedInEarlySurrender: false,
+  totalDamageDealtToChampions: 12_000,
+  goldEarned: 9000,
+  item0: 3078,
+  item1: 0,
+  item2: 0,
+  item3: 0,
+  item4: 0,
+  item5: 0,
   ...over,
 })
 

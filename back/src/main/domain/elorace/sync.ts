@@ -1,6 +1,11 @@
 import type { Region } from '@zychid/riot/regions'
 
-import type { Game, Prisma, RiotAccount } from '../../../generated/client'
+import type {
+  Game,
+  Ladder,
+  Prisma,
+  RiotAccount,
+} from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { withFreshPuuid } from '../riot/accounts'
 import { isReadable } from '../riot/cooldown'
@@ -16,10 +21,10 @@ const DAY_MS = 24 * 60 * 60 * 1000
 type OnError = (error: unknown) => void
 
 /** Garde le rang lu dans l'historique ; celui de LoL, sur le compte aussi. */
-const saveRank = async (
+export const saveRank = async (
   prisma: PrismaClient | Prisma.TransactionClient,
   accountId: string,
-  game: Game,
+  game: Ladder,
   rank: Rank,
 ) => {
   await prisma.rankReading.create({

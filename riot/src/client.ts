@@ -23,6 +23,9 @@ const LIMITS = [
 ]
 const LONGEST = 120_000
 
+/** Le plus d'identifiants que Riot donne à la fois. */
+export const PAGE = 100
+
 const ATTEMPTS = 3
 const MAX_WAIT = 10
 // Une clé toute neuve reçoit parfois des 401 passagers.
@@ -101,6 +104,12 @@ export function createRiotClient(key: string, request: typeof fetch = fetch) {
         matchCluster(region),
         `/lol/match/v5/matches/by-puuid/${text(puuid)}/ids?queue=${queue}&startTime=${Math.floor(since.getTime() / 1000)}&count=100`,
       ),
+    /** Toutes les files, de la plus récente à la plus ancienne. */
+    allMatchIds: (region: Region, puuid: string, since: Date, start: number) =>
+      get<string[]>(
+        matchCluster(region),
+        `/lol/match/v5/matches/by-puuid/${text(puuid)}/ids?startTime=${Math.floor(since.getTime() / 1000)}&start=${start}&count=${PAGE}`,
+      ),
     match: (region: Region, id: string) =>
       get<Match>(matchCluster(region), `/lol/match/v5/matches/${text(id)}`),
     timeline: (region: Region, id: string) =>
@@ -111,10 +120,10 @@ export function createRiotClient(key: string, request: typeof fetch = fetch) {
     tftLeagues: (region: Region, puuid: string) =>
       get<LeagueEntry[]>(region, `/tft/league/v1/by-puuid/${text(puuid)}`),
     /** Toutes les files : Riot ne sait pas les trier ici. */
-    tftMatchIds: (region: Region, puuid: string, since?: Date) =>
+    tftMatchIds: (region: Region, puuid: string, since?: Date, start = 0) =>
       get<string[]>(
         matchCluster(region),
-        `/tft/match/v1/matches/by-puuid/${text(puuid)}/ids?${since ? `startTime=${Math.floor(since.getTime() / 1000)}&count=100` : 'count=1'}`,
+        `/tft/match/v1/matches/by-puuid/${text(puuid)}/ids?${since ? `startTime=${Math.floor(since.getTime() / 1000)}&start=${start}&count=${PAGE}` : 'count=1'}`,
       ),
     tftMatch: (region: Region, id: string) =>
       get<TftMatch>(matchCluster(region), `/tft/match/v1/matches/${text(id)}`),

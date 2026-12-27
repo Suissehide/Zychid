@@ -59,7 +59,9 @@ test('un défi TFT : création, invitation, parties et classement', async ({
   await expect(page.getByText('Bas de tableau').first()).toBeVisible()
   await rows
     .first()
-    .getByRole('link', { name: isMobile ? 'Voir le joueur' : friend.name })
+    .getByRole('link', {
+      name: isMobile ? 'Voir ses parties du défi' : friend.name,
+    })
     .click()
   const panel = page.getByRole('dialog')
   await expect(panel).toContainText('Ses places')

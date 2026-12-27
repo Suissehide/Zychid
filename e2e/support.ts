@@ -46,6 +46,8 @@ export const world = {
   },
   setIcon: (riotId: string) => post('/icon', { riotId }),
   rank: (riotId: string, rank: Rank | null) => post('/riot', { riotId, rank }),
+  flexRank: (riotId: string, flexRank: Rank | null) =>
+    post('/riot', { riotId, flexRank }),
   tftRank: (riotId: string, tftRank: Rank | null) =>
     post('/riot', { riotId, tftRank }),
   riotDown: (riotId: string, isDown: boolean) =>
@@ -60,6 +62,8 @@ export const world = {
       kills?: number[]
       assists?: number[]
       deaths?: number
+      /** Ses coéquipiers. */
+      mates?: string[]
     },
   ) => post<{ matchId: string }>('/games', { riotId, ...game }),
   /** Une partie TFT, avec la place de chaque joueur. */

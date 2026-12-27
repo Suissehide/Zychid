@@ -15,6 +15,8 @@ export interface LeagueEntry {
   tier: string
   rank: string
   leaguePoints: number
+  wins: number
+  losses: number
 }
 
 export interface Participant {
@@ -31,6 +33,18 @@ export interface Participant {
   /** 100 ou 200. */
   teamId: number
   gameEndedInEarlySurrender: boolean
+  riotIdGameName?: string
+  /** TOP, JUNGLE, MIDDLE, BOTTOM ou UTILITY ; vide hors de la Faille. */
+  teamPosition?: string
+  totalDamageDealtToChampions: number
+  goldEarned: number
+  /** Zéro pour un emplacement vide ; le septième, la relique, n'est pas gardé. */
+  item0: number
+  item1: number
+  item2: number
+  item3: number
+  item4: number
+  item5: number
 }
 
 export interface Match {

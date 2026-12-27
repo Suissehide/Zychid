@@ -7,6 +7,7 @@
     "./theme.css": "./src/theme.css",
     "./cn": "./src/cn.ts",
     "./site/api": "./src/site/api.ts",
+    "./site/regions": "./src/site/regions.ts",
     "./site/search": "./src/site/search.ts",
     "./site/texts": "./src/site/texts.ts",
     "./site/title": "./src/site/title.ts",

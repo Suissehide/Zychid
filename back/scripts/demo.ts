@@ -7,6 +7,7 @@ import { createPrisma } from '../src/main/infra/orm/prisma'
 import { DEMO_SUBJECT } from '../src/main/interfaces/http/auth.routes'
 import { addChallenges } from './demo-elorace'
 import { addRuns } from './demo-nuzlol'
+import { addProfiles } from './demo-profiles'
 import { addTeamChallenges } from './demo-teams'
 import { DAY } from './demo-tools'
 
@@ -41,6 +42,7 @@ const { version, champions } = await createChampions()()
 await prisma.user.deleteMany({
   where: { identities: { some: { subject: { startsWith: 'demo-' } } } },
 })
+await prisma.lolMatch.deleteMany({ where: { id: { startsWith: 'DEMO_' } } })
 
 const users = new Map<string, User>()
 const accounts = new Map<string, string>()
@@ -138,21 +140,24 @@ await addGroup('Les anciens', 'demo-expire', ['Drakhen', 'MidOuAfk'], {
   isExpired: true,
 })
 
+const championId = (key: string) => {
+  const found = champions.find((champion) => champion.key === key)
+  if (!found) {
+    throw new Error(`Champion inconnu : ${key}`)
+  }
+  return found.id
+}
+
 await addRuns(prisma, userOf, groups, champions)
 await addChallenges(
   prisma,
   userOf,
   (name) => get(accounts, name),
-  (key) => {
-    const found = champions.find((champion) => champion.key === key)
-    if (!found) {
-      throw new Error(`Champion inconnu : ${key}`)
-    }
-    return found.id
-  },
+  championId,
   await createTftSet()(),
 )
 await addTeamChallenges(prisma, userOf, (name) => get(accounts, name))
+await addProfiles(prisma, accounts, championId)
 
 // Sans identifiants Twitch, le serveur invente les lives de ces chaînes ; celle de Zelkyn est hors ligne.
 await prisma.twitchChannel.createMany({

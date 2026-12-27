@@ -38,7 +38,7 @@ interface Source {
 }
 
 const SOLO_QUEUE = 420
-const TFT_QUEUE = 1100
+export const TFT_QUEUE = 1100
 const latest = {
   orderBy: { endedAt: 'desc' },
   select: { endedAt: true },

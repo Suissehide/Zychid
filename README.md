@@ -29,6 +29,7 @@ Les règles complètes sont sur la page « Règles » du site.
 
 ![Le classement d'un défi : rang, progression, bilan et champions les plus joués](docs/images/elorace.jpg)
 
+- **Profil** : chaque compte Riot a ses stats de LoL et de TFT, avec sa courbe, ses champions et ses parties.
 - **Inscription** : l'organisateur fixe les dates et envoie un lien, chacun vient avec son compte Riot.
 - **Invitations** : par lien, ou par pseudo si le joueur a déjà un compte. Il accepte et choisit son compte Riot, ou refuse.
 - **Pendant que t'étais pas là** : l'accueil montre les invitations, puis les dépassements, les nouveaux premiers et les réponses depuis la dernière visite.
@@ -100,7 +101,9 @@ Sans clé, on ne peut ni lier un compte Riot ni lire les parties. Une clé s'obt
 | `RIOT_KEY_ELORACE` | Elorace |
 | `RIOT_KEY_TFT` | Elorace pour TFT, facultative : sans elle, la clé d'Elorace sert aussi |
 
-Le serveur relit les parties toutes les 5 minutes. Le bouton « Actualiser » relit tout de suite, puis attend 2 minutes avant de resservir ; ce délai est gardé en base (`back/src/main/domain/riot/cooldown.ts`).
+Le serveur relit les parties des runs et des défis toutes les 5 minutes, et tous les comptes liés toutes les 20 minutes pour les profils d'Elorace : Riot ne donne pas les anciens rangs, la courbe part du premier relevé. La première lecture d'un compte prend 1,5 seconde par partie de la saison. Le début de chaque saison est écrit dans `riot/src/seasons.ts`, à compléter une fois par an.
+
+Le bouton « Actualiser » relit tout de suite, puis attend 2 minutes avant de resservir ; ce délai est gardé en base (`back/src/main/domain/riot/cooldown.ts`).
 
 En ligne, Riot demande une clé par site. En local, une seule des deux suffit aux deux sites.
 

@@ -6,7 +6,7 @@ const PRIVACY = {
   fr: [
     [
       'Ce que nous gardons',
-      'Ton pseudo, ton image, ta langue, l’identifiant de ton compte Discord ou Google, ton adresse e-mail si tu te connectes avec, tes comptes Riot vérifiés, leur rang et ses changements, les parties classées jouées pendant tes défis, et le nom de ta chaîne Twitch si tu la relies.',
+      'Ton pseudo, ton image, ta langue, l’identifiant de ton compte Discord ou Google, ton adresse e-mail si tu te connectes avec, tes comptes Riot vérifiés, leur rang et ses changements, tes parties de LoL et de TFT de la saison, avec les pseudos de ceux qui y jouaient, et le nom de ta chaîne Twitch si tu la relies.',
     ],
     [
       'Ce que nous ne gardons pas',
@@ -14,7 +14,7 @@ const PRIVACY = {
     ],
     [
       'Qui voit tes résultats',
-      'Dans un défi privé, seulement les inscrits. Dans un défi public, toute personne qui a le lien voit ton pseudo, tes comptes engagés, ton rang et tes parties. Si tu as relié ta chaîne Twitch, les mêmes personnes voient quand tu es en live. Tu peux le couper depuis Mon compte.',
+      'Dans un défi privé, seulement les inscrits. Dans un défi public, toute personne qui a le lien voit ton pseudo, tes comptes engagés, ton rang et tes parties. Si tu as relié ta chaîne Twitch, les mêmes personnes voient quand tu es en live. Tu peux le couper depuis Mon compte. Ton profil se voit par lien, avec le rang et les parties de tes comptes Riot, sauf ceux que tu caches depuis cette page.',
     ],
     [
       'Les invitations',
@@ -26,7 +26,7 @@ const PRIVACY = {
     ],
     [
       'Ce qui est lu ailleurs',
-      'Tes parties et ton rang viennent de Riot Games. Les images des champions sont chargées depuis les serveurs de Riot, qui voient donc ton adresse IP. Les lives viennent de Twitch : quand tu ouvres la fiche d’un joueur en live, la miniature est chargée depuis ses serveurs, qui voient aussi ton adresse IP.',
+      'Tes parties et ton rang viennent de Riot Games. Les images des champions et des objets sont chargées depuis les serveurs de Riot, qui voient donc ton adresse IP. Les lives viennent de Twitch : quand tu ouvres la fiche d’un joueur en live, la miniature est chargée depuis ses serveurs, qui voient aussi ton adresse IP.',
     ],
     [
       'Combien de temps',
@@ -44,7 +44,7 @@ const PRIVACY = {
   en: [
     [
       'What we keep',
-      'Your nickname, your picture, your language, the identifier of your Discord or Google account, your email address if you sign in with it, your verified Riot accounts, their rank and how it changes, the ranked games played during your challenges, and the name of your Twitch channel if you link it.',
+      'Your nickname, your picture, your language, the identifier of your Discord or Google account, your email address if you sign in with it, your verified Riot accounts, their rank and how it changes, your LoL and TFT games of the season with the nicknames of who played in them, and the name of your Twitch channel if you link it.',
     ],
     [
       'What we don’t keep',
@@ -52,7 +52,7 @@ const PRIVACY = {
     ],
     [
       'Who sees your results',
-      'In a private challenge, only its players. In a public one, anyone with the link sees your nickname, the accounts you play with, your rank and your games. If you linked your Twitch channel, the same people see when you’re live. You can turn it off from My account.',
+      'In a private challenge, only its players. In a public one, anyone with the link sees your nickname, the accounts you play with, your rank and your games. If you linked your Twitch channel, the same people see when you’re live. You can turn it off from My account. Your profile can be seen by link, with the rank and games of your Riot accounts, except those you hide from that page.',
     ],
     [
       'Invitations',
@@ -64,7 +64,7 @@ const PRIVACY = {
     ],
     [
       'What comes from elsewhere',
-      'Your games and your rank come from Riot Games. Champion images are loaded from Riot’s servers, which therefore see your IP address. Streams come from Twitch: when you open the page of a player who is live, the preview is loaded from its servers, which also see your IP address.',
+      'Your games and your rank come from Riot Games. Champion and item images are loaded from Riot’s servers, which therefore see your IP address. Streams come from Twitch: when you open the page of a player who is live, the preview is loaded from its servers, which also see your IP address.',
     ],
     [
       'For how long',

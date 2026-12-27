@@ -26,6 +26,7 @@ import { useLanguage } from './language'
 
 export interface SiteLink {
   to: LinkProps['to']
+  params?: LinkProps['params']
   hash?: string
   label: string
   /** Ce qui attend le joueur derrière ce lien. */

@@ -170,6 +170,9 @@ function Curves({
     Math.min(100, Math.max(0, ((at - from) / (to - from)) * 100))
   const y = (points: number) => (1 - (points - min) / (max - min)) * 100
   const names = namesOf(shown, x, y)
+  const dates = axis(from, to)
+  // Sur téléphone, une seule date entre les deux bouts, et loin d'eux.
+  const middle = dates.find(({ part }) => part > 0.3 && part < 0.7)?.at
 
   const follow = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
@@ -288,14 +291,14 @@ function Curves({
           )}
         </div>
         <div className="relative h-5 font-semibold text-muted text-xs">
-          {axis(from, to).map(({ at, part, label }, index, all) => (
+          {dates.map(({ at, part, label }, index, all) => (
             <span
               className={cn(
                 'absolute whitespace-nowrap',
                 index > 0 && index < all.length - 1 && '-translate-x-1/2',
                 index > 0 &&
                   index < all.length - 1 &&
-                  index !== Math.floor(all.length / 2) &&
+                  at !== middle &&
                   'max-lg:hidden',
               )}
               key={at}

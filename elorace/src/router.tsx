@@ -27,6 +27,7 @@ import { NoticesPage } from '@zychid/ui/site/text-page'
 import type { GameId } from './api'
 import { InvitationSettings } from './components/invitation-settings'
 import { NotificationSettings } from './components/notification-settings'
+import type { ProfileSearch } from './components/profile-head'
 import {
   OUTCOMES,
   TwitchChannel,
@@ -41,6 +42,7 @@ import { EditPage } from './pages/edit'
 import { HomePage } from './pages/home'
 import { InvitationPage, InvitePage } from './pages/invite'
 import { ManagePage } from './pages/manage'
+import { ProfilePage } from './pages/profile'
 import { PrivacyPage, TermsPage } from './pages/texts'
 import { Shell } from './shell'
 
@@ -130,6 +132,21 @@ const challenge = createRoute({
         {...challenge.useSearch()}
         id={challengeId}
       />
+    )
+  },
+})
+const profile = createRoute({
+  getParentRoute: () => root,
+  path: '/joueurs/$playerId',
+  validateSearch: (search: Record<string, unknown>): ProfileSearch => ({
+    compte: text(search.compte),
+    jeu: oneOf(['tft', 'valorant'], search.jeu),
+    onglet: oneOf(['champions', 'parties'], search.onglet),
+  }),
+  component: function OneProfile() {
+    const { playerId } = profile.useParams()
+    return (
+      <ProfilePage id={playerId} key={playerId} search={profile.useSearch()} />
     )
   },
 })
@@ -237,6 +254,7 @@ export const router = createRouter({
     notices,
     invite,
     challenge,
+    profile,
     members.addChildren([
       challenges,
       invitation,

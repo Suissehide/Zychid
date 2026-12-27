@@ -1,10 +1,11 @@
-import { createChampions } from '@zychid/riot/champions'
+import { createChampions, createItems } from '@zychid/riot/champions'
 import { createRiotClient } from '@zychid/riot/client'
 import { createTftSet } from '@zychid/riot/tft'
 
 import { loadConfig } from './application/config'
 import { announceAll } from './domain/discord/tick'
 import { createLive } from './domain/elorace/live'
+import { createProfiles } from './domain/elorace/profiles'
 import { syncOpenChallenges } from './domain/elorace/sync'
 import { syncActiveRuns } from './domain/nuzlol/runs'
 import { createDiscord } from './infra/discord/client'
@@ -36,6 +37,9 @@ const live = twitch && createLive(prisma, twitch)
 const realDiscord = createDiscord()
 const discord = config.devLogin ? createDemoDiscord(realDiscord) : realDiscord
 const champions = createChampions()
+const profiles = createProfiles(prisma, riotElorace, (error) =>
+  app.log.warn(error),
+)
 const app = await buildServer(
   {
     config,
@@ -45,6 +49,8 @@ const app = await buildServer(
     discord,
     champions,
     tft: createTftSet(),
+    items: createItems(),
+    profiles,
     riot,
     riotElorace,
     live,
@@ -87,12 +93,25 @@ const announce = async () => {
   isAnnouncing = false
 }
 const announceTimer = setInterval(announce, ANNOUNCE_EVERY_MS)
+// Moins d'une partie : Riot ne donne pas les anciens LP, un relevé manqué est perdu.
+const PROFILES_EVERY_MS = 20 * 60 * 1000
+let isReadingProfiles = false
+const readProfiles = async () => {
+  if (isReadingProfiles) {
+    return
+  }
+  isReadingProfiles = true
+  await profiles.readAll().catch((error) => app.log.error(error))
+  isReadingProfiles = false
+}
+const profilesTimer = setInterval(readProfiles, PROFILES_EVERY_MS)
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, async () => {
     clearInterval(timer)
     clearInterval(liveTimer)
     clearInterval(announceTimer)
+    clearInterval(profilesTimer)
     await app.close()
     await prisma.$disconnect()
     process.exit(0)
@@ -102,3 +121,4 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 await app.listen({ host: config.host, port: config.port })
 readGames()
 readLive()
+readProfiles()

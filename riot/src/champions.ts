@@ -47,3 +47,30 @@ async function load(): Promise<ChampionList> {
 export const createChampions = (read = load) => createCache(read)
 
 export type Champions = ReturnType<typeof createChampions>
+
+export interface Item {
+  id: number
+  fr: string
+  en: string
+}
+
+async function loadItems(): Promise<Item[]> {
+  const [version] = await json<[string]>('/api/versions.json')
+  const names = async (locale: string) =>
+    (
+      await json<{ data: Record<string, { name: string }> }>(
+        `/cdn/${version}/data/${locale}/item.json`,
+      )
+    ).data
+  const [fr, en] = await Promise.all([names('fr_FR'), names('en_US')])
+  return Object.entries(fr).map(([id, { name }]) => ({
+    id: Number(id),
+    fr: name,
+    en: en[id]?.name ?? name,
+  }))
+}
+
+/** Les noms des objets de LoL. */
+export const createItems = (read = loadItems) => createCache(read)
+
+export type Items = ReturnType<typeof createItems>

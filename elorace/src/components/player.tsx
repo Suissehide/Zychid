@@ -28,7 +28,14 @@ import { RankCurve } from './curve'
 import { GameRow } from './games'
 import { useLists } from './lists'
 import { LiveCard } from './live'
-import { Alias, MeTag, Portrait, placementsLeft, signed } from './ranking'
+import {
+  Alias,
+  MeTag,
+  Portrait,
+  ProfileButton,
+  placementsLeft,
+  signed,
+} from './ranking'
 import { EmblemTile, Shares, spanOf } from './team'
 import { PlaceTile, Spread, TftGameRow, UsedList } from './tft'
 import { useDates } from './time'
@@ -133,6 +140,7 @@ export function PlayerPanel({
           <RankBox label={t.player.start} rank={start} />
           <RankBox label={t.player.best} rank={best} />
         </div>
+        <ProfileButton game={challenge.game} row={player} />
         <LiveCard row={player} />
         <div className="flex justify-between gap-4">
           <KeyFigure

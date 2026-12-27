@@ -3,6 +3,7 @@ import { RiotError } from '@zychid/riot/client'
 
 import { loadConfig } from '../../main/application/config'
 import { createLive } from '../../main/domain/elorace/live'
+import { createProfiles } from '../../main/domain/elorace/profiles'
 import { syncOpenChallenges } from '../../main/domain/elorace/sync'
 import { openSession } from '../../main/domain/sessions'
 import { createPrisma } from '../../main/infra/orm/prisma'
@@ -24,6 +25,7 @@ const riot = {
   summoner: jest.fn(),
   leagues: jest.fn(),
   matchIds: jest.fn(),
+  allMatchIds: jest.fn(),
   match: jest.fn(),
   timeline: jest.fn(),
   tftLeagues: jest.fn(),
@@ -197,6 +199,8 @@ beforeAll(async () => {
     discord,
     champions: () => Promise.reject(new Error('inutile ici')),
     tft: () => Promise.reject(new Error('inutile ici')),
+    items: () => Promise.reject(new Error('inutile ici')),
+    profiles: createProfiles(prisma, undefined, () => undefined),
   })
 }, 60_000)
 
