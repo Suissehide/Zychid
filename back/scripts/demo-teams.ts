@@ -101,7 +101,7 @@ export async function addTeamChallenges(
 
   const start = dayAt(-22)
   await add({
-    name: 'Course de Noël, en équipes',
+    name: 'La bagarre des équipes',
     code: 'equipes',
     size: 2,
     startsAt: start,
