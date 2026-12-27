@@ -201,7 +201,7 @@ function Answer({ code, invite }: { code: string; invite: Invite }) {
       <>
         {isTeamed && <TeamList invite={invite} />}
         <Button asChild>
-          <Link search={{ invitation: code, retour: here }} to="/connexion">
+          <Link search={{ invitation: code, retour: here }} to="/inscription">
             {isTeamed ? t.teams.signIn : t.invite.signIn}
             <ArrowRight aria-hidden />
           </Link>

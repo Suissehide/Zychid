@@ -1,5 +1,4 @@
 import { useMutation } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { type ComponentProps, type FormEvent, useState } from 'react'
 
 import { Button } from '../button'
@@ -60,20 +59,22 @@ function useErrors(values: {
 
 /** Se connecter ou s'inscrire avec un e-mail et un mot de passe. */
 export function EmailForm({
+  isNew,
+  title,
   invite,
   retour = '/',
-  canReset,
-  startsNew,
+  canSend,
   onInviteRefused,
 }: {
-  invite: string
+  isNew: boolean
+  title: string
+  invite?: string
   retour?: string
-  canReset: boolean
-  startsNew: boolean
-  onInviteRefused: () => void
+  /** Dernière vérification avant l'envoi, hors du formulaire. */
+  canSend?: () => boolean
+  onInviteRefused?: () => void
 }) {
   const { t, locale, errorText } = useLanguage()
-  const [isNew, setIsNew] = useState(startsNew)
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -93,7 +94,7 @@ export function EmailForm({
     onSuccess: () => location.assign(retour),
     onError: (error) => {
       if (isCode(error, 'invitation')) {
-        onInviteRefused()
+        onInviteRefused?.()
       }
     },
   })
@@ -104,7 +105,7 @@ export function EmailForm({
     setTried(true)
     if (errors.name || errors.email || errors.password) {
       focusError(event.currentTarget)
-    } else if (!enter.isPending) {
+    } else if (!enter.isPending && (canSend?.() ?? true)) {
       enter.mutate()
     }
   }
@@ -114,9 +115,7 @@ export function EmailForm({
       noValidate
       onSubmit={submit}
     >
-      <h2 className="display m-0 text-[28px] leading-7">
-        {isNew ? t.email.signUpTitle : t.email.signInTitle}
-      </h2>
+      <h2 className="display m-0 text-[28px] leading-7">{title}</h2>
       {isNew && (
         <TextField
           autoComplete="nickname"
@@ -154,43 +153,7 @@ export function EmailForm({
       >
         {isNew ? t.email.signUp : t.email.signIn}
       </Button>
-      <OtherWays
-        canReset={canReset}
-        isNew={isNew}
-        onSwitch={() => {
-          setIsNew(!isNew)
-          setTried(false)
-          enter.reset()
-        }}
-      />
     </form>
-  )
-}
-
-const textLink =
-  'inline-flex min-h-11 items-center border-0 bg-transparent p-0 text-left font-semibold text-ink text-sm underline underline-offset-4 hover:text-primary'
-
-function OtherWays({
-  isNew,
-  canReset,
-  onSwitch,
-}: {
-  isNew: boolean
-  canReset: boolean
-  onSwitch: () => void
-}) {
-  const { t } = useLanguage()
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-5">
-      <button className={textLink} onClick={onSwitch} type="button">
-        {isNew ? t.email.isKnown : t.email.isNew}
-      </button>
-      {canReset && !isNew && (
-        <Link className={textLink} to="/mot-de-passe">
-          {t.email.forgot}
-        </Link>
-      )}
-    </div>
   )
 }
 

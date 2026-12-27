@@ -83,10 +83,14 @@ export const fr = (site: string) => ({
     text: 'Un clic et t’es dedans. Sinon, ton e-mail marche aussi.',
     with: (name: string) => `Continuer avec ${name}`,
     code: 'Code d’invitation',
-    codeHint: 'Première fois ici ? Remplis-le avant de continuer.',
+    codeHint: 'Demande-le à la personne qui t’a parlé du site.',
     codeError: 'Code faux ou expiré, demandes-en un autre',
     demo: 'Compte de démonstration',
     problems: {
+      nouveau: [
+        'Tu n’as pas encore de compte ici',
+        'Entre ton code d’invitation, puis reprends la même connexion.',
+      ],
       annulee: ['Connexion annulée', 'Rien n’a été créé. Tu peux réessayer.'],
       expiree: ['Connexion expirée', 'Elle a pris trop de temps. Recommence.'],
       fournisseur: [
@@ -99,9 +103,17 @@ export const fr = (site: string) => ({
       ],
     } as Record<string, [string, string]>,
   },
+  signUp: {
+    title: 'Crée ton compte',
+    text: 'Le site est réservé aux invités pour l’instant.',
+    codeMissing: 'Il te faut un code pour t’inscrire',
+    invited: 'Tu es invité',
+    invitedText: 'Ton lien suffit, pas besoin de code.',
+    choose: 'Puis choisis ta connexion',
+    withEmail: 'Ou avec ton e-mail',
+  },
   email: {
     signInTitle: 'Avec ton e-mail',
-    signUpTitle: 'Crée ton compte',
     signIn: 'Se connecter',
     signUp: 'Créer mon compte',
     isNew: 'Pas encore de compte ? Crée-le',
@@ -293,10 +305,14 @@ export const en = (site: string): Base => ({
     text: 'One click and you’re in. Or use your email, that works too.',
     with: (name) => `Continue with ${name}`,
     code: 'Invitation code',
-    codeHint: 'First time here? Fill it in before you go on.',
+    codeHint: 'Ask the person who told you about the site.',
     codeError: 'Wrong or expired code, ask for another one',
     demo: 'Demo account',
     problems: {
+      nouveau: [
+        'You don’t have an account here yet',
+        'Enter your invitation code, then pick the same sign-in again.',
+      ],
       annulee: ['Sign-in cancelled', 'Nothing was created. You can try again.'],
       expiree: ['Sign-in expired', 'It took too long. Try again.'],
       fournisseur: [
@@ -309,9 +325,17 @@ export const en = (site: string): Base => ({
       ],
     },
   },
+  signUp: {
+    title: 'Create your account',
+    text: 'The site is invite-only for now.',
+    codeMissing: 'You need a code to sign up',
+    invited: 'You’re invited',
+    invitedText: 'Your link is enough, no code needed.',
+    choose: 'Then pick your sign-in',
+    withEmail: 'Or with your email',
+  },
   email: {
     signInTitle: 'With your email',
-    signUpTitle: 'Create your account',
     signIn: 'Sign in',
     signUp: 'Create my account',
     isNew: 'No account yet? Create one',

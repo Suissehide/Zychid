@@ -140,7 +140,9 @@ test('supprimer son compte demande de l’écrire', async ({
   await again.goto('/connexion')
   await again.getByRole('link', { name: 'Continuer avec Discord' }).click()
   await authorize(again, name)
-  await expect(again.getByText('Code faux ou expiré')).toBeVisible()
+  await expect(
+    again.getByText('Tu n’as pas encore de compte ici'),
+  ).toBeVisible()
 })
 
 test('ajouter un deuxième compte Riot', async ({ player }) => {

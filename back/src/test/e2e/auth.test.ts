@@ -127,7 +127,7 @@ describe('inscription', () => {
     await invite(over)
     const response = await connect({ invite: code })
     expect(response.headers.location).toMatch(
-      /^\/connexion\?erreur=invitation(&|$)/,
+      /^\/inscription\?erreur=invitation(&|$)/,
     )
     expect(await prisma.user.count()).toBe(0)
   })
