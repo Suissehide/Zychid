@@ -26,11 +26,13 @@ const OAUTH_SECONDS = 600
 
 /** Garde l'invitation et la page demandée, pour réessayer sans tout refaire. */
 const failure = (erreur: string, { invite, next }: Partial<Pending> = {}) =>
-  `/connexion?${new URLSearchParams({
-    erreur,
-    ...(invite && { invitation: invite }),
-    ...(next && { retour: next }),
-  })}`
+  `/${erreur === 'invitation' ? 'inscription' : 'connexion'}?${new URLSearchParams(
+    {
+      erreur,
+      ...(invite && { invitation: invite }),
+      ...(next && { retour: next }),
+    },
+  )}`
 
 /** Chemin interne seulement, jamais une autre adresse : sinon, l'accueil. */
 const nextSchema = z

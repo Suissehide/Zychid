@@ -27,7 +27,7 @@ Base de travail pour les maquettes. Les règles sont celles validées le 24 déc
 
 ### C1. Connexion
 - **But** : entrer avec Discord, Google ou son e-mail.
-- **Contenu** : boutons Discord et Google. Formulaire e-mail et mot de passe, pour se connecter ou s'inscrire, avec « Mot de passe oublié ? ». Emplacement pour « Continuer avec Riot », absent avant l'approbation de Riot. Champ code d'invitation pour une première inscription.
+- **Contenu** : boutons Discord et Google. Formulaire e-mail et mot de passe, avec « Mot de passe oublié ? ». Emplacement pour « Continuer avec Riot », absent avant l'approbation de Riot. Page d'inscription séparée (`/inscription`) : code d'invitation d'abord, puis Discord, Google ou e-mail. Un lien de groupe ou de défi remplace le code.
 - **États** : code invalide, connexion refusée ou annulée.
 
 ### C2. Lier un compte Riot

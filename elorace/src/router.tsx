@@ -13,7 +13,7 @@ import {
   type RiotAccount,
 } from '@zychid/ui/site/api'
 import { LinkPage } from '@zychid/ui/site/link'
-import { LoginPage } from '@zychid/ui/site/login'
+import { LoginPage, SignUpPage } from '@zychid/ui/site/login'
 import { PasswordPage } from '@zychid/ui/site/password'
 import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
 import {
@@ -72,6 +72,14 @@ const login = createRoute({
   validateSearch: loginSearch,
   component: function Login() {
     return <LoginPage {...login.useSearch()} />
+  },
+})
+const signUp = createRoute({
+  getParentRoute: () => root,
+  path: '/inscription',
+  validateSearch: loginSearch,
+  component: function SignUp() {
+    return <SignUpPage {...signUp.useSearch()} />
   },
 })
 const password = createRoute({
@@ -220,6 +228,7 @@ export const router = createRouter({
   routeTree: root.addChildren([
     home,
     login,
+    signUp,
     password,
     terms,
     privacy,

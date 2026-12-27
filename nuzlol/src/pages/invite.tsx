@@ -63,7 +63,7 @@ export function InvitePage({ code }: { code: string }) {
     ) : (
       <>
         <Button asChild>
-          <Link search={{ invitation: code, retour: here }} to="/connexion">
+          <Link search={{ invitation: code, retour: here }} to="/inscription">
             {t.invite.signIn}
             <ArrowRight aria-hidden />
           </Link>
