@@ -9,6 +9,7 @@ import { Avatar, Verified } from '../data'
 import { Confirm, Dialog, EmptyBox, toast } from '../feedback'
 import { focusError, SelectField, TextField } from '../field'
 import { PageTitle, SectionTitle } from '../layout'
+import { BrandTile } from '../logos'
 import {
   api,
   type Locale,
@@ -216,7 +217,7 @@ function SignIns({ me }: { me: Me }) {
           <SignInRow
             isLinked={me.providers.includes(provider)}
             key={provider}
-            letter={PROVIDERS[provider][0]}
+            icon={<BrandTile brand={provider} />}
             name={PROVIDERS[provider]}
           >
             {me.providers.includes(provider) ? (
@@ -233,7 +234,14 @@ function SignIns({ me }: { me: Me }) {
         <SignInRow
           className="lg:col-span-2"
           isLinked={me.email !== null}
-          letter="@"
+          icon={
+            <span
+              aria-hidden
+              className="display grid size-[38px] shrink-0 place-items-center bg-ink text-[28px] text-ground leading-none"
+            >
+              @
+            </span>
+          }
           name={me.email ?? t.email.email}
         >
           <span
@@ -263,13 +271,13 @@ function SignIns({ me }: { me: Me }) {
 }
 
 function SignInRow({
-  letter,
+  icon,
   name,
   isLinked,
   className,
   children,
 }: {
-  letter?: string
+  icon: ReactNode
   name: string
   isLinked: boolean
   className?: string
@@ -283,12 +291,7 @@ function SignInRow({
         className,
       )}
     >
-      <span
-        aria-hidden
-        className="display grid size-[38px] place-items-center bg-ink text-[28px] text-ground leading-none"
-      >
-        {letter}
-      </span>
+      {icon}
       <span className="flex min-w-0 flex-1 basis-24 flex-col">
         <span className="wrap-anywhere font-bold text-nav">{name}</span>
         {isLinked ? (

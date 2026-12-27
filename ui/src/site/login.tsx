@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { Versus } from '../champion'
 import { Banner } from '../feedback'
 import { TextField } from '../field'
+import { BrandTile } from '../logos'
 import { type Provider, queries, useMe } from './api'
 import { HEROES, useChampions } from './champions'
 import { EmailForm } from './email-form'
@@ -80,9 +81,7 @@ export function LoginPage({
             })}
             key={provider}
           >
-            <span aria-hidden className={letter}>
-              {PROVIDERS[provider][0]}
-            </span>
+            <BrandTile brand={provider} />
             {t.login.with(PROVIDERS[provider])}
           </a>
         ))}
