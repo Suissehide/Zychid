@@ -73,7 +73,8 @@ const LIVE_EVERY_MS = 60 * 1000
 const readLive = () => live?.read().catch((error) => app.log.warn(error))
 const liveTimer = setInterval(readLive, LIVE_EVERY_MS)
 
-const PROFILES_EVERY_MS = 60 * 60 * 1000
+// Moins d'une partie : Riot ne donne pas les anciens LP, un relevé manqué est perdu.
+const PROFILES_EVERY_MS = 20 * 60 * 1000
 let isReadingProfiles = false
 const readProfiles = async () => {
   if (isReadingProfiles) {

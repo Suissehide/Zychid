@@ -108,8 +108,11 @@ test('deux comptes donnent deux lignes, sous le même pseudo', async ({
   if (isMobile) {
     await rows.first().locator('summary').click()
   }
-  await rows.first().getByRole('link').click()
-  await page.getByRole('dialog').getByRole('link', { name: 'Voir' }).click()
+  await rows.first().getByRole('link').first().click()
+  await page
+    .getByRole('dialog')
+    .getByRole('link', { name: 'Voir', exact: true })
+    .click()
   await expect(page.getByRole('dialog')).toContainText('2e au départ')
 })
 

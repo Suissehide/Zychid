@@ -39,7 +39,10 @@
 
 | Souci | Conséquence | Réponse prévue |
 | --- | --- | --- |
-| Riot donne le rang du moment, pas son historique | Un relevé manqué est perdu | Relevé après chaque partie et chaque jour |
+| Riot donne le rang du moment, pas son historique | Un relevé manqué est perdu, « Le plus haut » du profil part du premier relevé | Relevé après chaque partie, et de tous les comptes liés toutes les 20 minutes |
+| La première lecture d'un profil demande chaque partie de la saison | Plusieurs minutes pour un gros joueur, à la suite des autres | Une partie par 1,5 seconde pour laisser de la place aux défis |
+| Riot ne donne pas les dates de saison | Au 1er janvier, les parties de l'ancienne saison restent jusqu'à la date écrite dans le code | `riot/src/seasons.ts` à compléter chaque année |
+| Valorant demande une clé de production et l'accord de chaque joueur | Onglet « Bientôt » sur le profil | Après l'ouverture au public |
 | Les LP bougent aussi sans partie (inactivité, esquive) | Écart entre parties et LP | Relevé quotidien, écart affiché comme tel |
 | Une saison LoL peut se terminer pendant un défi | Rang remis à zéro | Pas encore géré, Riot ne donne pas la date de fin |
 | Un nouveau set TFT baisse tous les rangs | Courbe et progression faussées | La page le dit et coupe la courbe |

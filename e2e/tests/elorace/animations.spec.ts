@@ -33,7 +33,7 @@ test('la fiche d’un joueur glisse sans gêner la suite', async ({ player }) =>
   // D'un compte à l'autre, c'est le même panneau, revenu en haut.
   const before = page.url()
   await panel.evaluate((one) => one.setAttribute('data-same', ''))
-  await panel.getByRole('link', { name: 'Voir' }).click()
+  await panel.getByRole('link', { name: 'Voir', exact: true }).click()
   await expect(page).not.toHaveURL(before)
   await expect(panel).toHaveAttribute('data-same', '')
   await expect(panel.getByRole('button', { name: 'Fermer' })).toBeFocused()

@@ -228,7 +228,7 @@ function Figures({ game }: { game: ProfileGame }) {
   const perMinute = game.cs / Math.max(1, game.duration / 60)
   return (
     <div className="order-3 flex w-full flex-wrap gap-x-2.5 text-muted text-sm @min-[640px]:order-none @min-[640px]:col-start-4 @min-[640px]:row-start-1 @min-[640px]:w-auto @min-[640px]:flex-col">
-      <span className="whitespace-nowrap font-semibold text-ink">
+      <span className="w-full whitespace-nowrap font-semibold text-ink @min-[640px]:w-auto">
         {t.profile.csOf(game.cs, decimal(perMinute))}
       </span>
       <span className="whitespace-nowrap">
