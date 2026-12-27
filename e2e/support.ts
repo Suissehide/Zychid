@@ -39,6 +39,11 @@ const post = async <T = unknown>(path: string, body: object = {}) => {
 /** Ce que le monde extérieur fait pendant le test. */
 export const world = {
   invite: async () => (await post<{ code: string }>('/invites')).code,
+  /** Le lien reçu par e-mail. */
+  mailedLink: async (to: string) => {
+    const { text } = await post<{ text: string }>('/mail', { to })
+    return text.match(/https?:\S+/)?.[0] ?? ''
+  },
   setIcon: (riotId: string) => post('/icon', { riotId }),
   rank: (riotId: string, rank: Rank | null) => post('/riot', { riotId, rank }),
   tftRank: (riotId: string, tftRank: Rank | null) =>

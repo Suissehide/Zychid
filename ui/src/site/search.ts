@@ -13,6 +13,10 @@ export const withReturn = (
   retour: internal(search.retour),
 })
 
+export const resetSearch = (
+  search: Record<string, unknown>,
+): { jeton?: string } => ({ jeton: text(search.jeton) })
+
 export const loginSearch = (
   search: Record<string, unknown>,
 ): { erreur?: string; invitation?: string; retour?: string } => ({

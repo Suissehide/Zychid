@@ -10,6 +10,8 @@ generator client {
 enum Provider {
   discord
   google
+  /// Adresse e-mail et mot de passe : l'adresse est le `subject`, en minuscules.
+  email
 }
 
 enum Locale {
@@ -53,6 +55,12 @@ model Identity {
   subject  String
   userId   String
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// E-mail seulement. Sel et empreinte scrypt, jamais le mot de passe.
+  passwordHash   String?
+  /// Empreinte SHA-256 du dernier lien « mot de passe oublié » ; il ne sert qu'une fois.
+  resetHash      String?   @unique
+  resetExpiresAt DateTime?
 
   @@id([provider, subject])
   @@unique([userId, provider])

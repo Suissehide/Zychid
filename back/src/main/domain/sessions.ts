@@ -37,6 +37,17 @@ export async function findSessionUser(
   return session && session.expiresAt > new Date() ? session.user : null
 }
 
+/** Ferme toutes les sessions du joueur, sauf celle de `keep`. */
+export async function closeSessions(
+  prisma: Pick<PrismaClient, 'session'>,
+  userId: string,
+  keep?: string,
+) {
+  await prisma.session.deleteMany({
+    where: { userId, ...(keep && { tokenHash: { not: hash(keep) } }) },
+  })
+}
+
 export async function closeSession(prisma: PrismaClient, token: string) {
   await prisma.session.deleteMany({ where: { tokenHash: hash(token) } })
 }

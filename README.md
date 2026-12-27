@@ -116,6 +116,19 @@ Google semble refuser les adresses en `.localhost` : pour cette connexion, passe
 
 Facultatif : sans identifiants, « Relier ma chaîne » est masqué. Crée une application dans la [console Twitch](https://dev.twitch.tv/console), avec pour adresse de retour celle d'Elorace suivie de `/api/twitch/callback` (en local, `https://elorace.localhost/api/twitch/callback`), puis remplis `TWITCH_CLIENT_ID` et `TWITCH_CLIENT_SECRET`. Le serveur relit les lives toutes les minutes. En développement, sans identifiants, il en invente pour les joueurs de `npm run demo`.
 
+### Connexion par e-mail
+
+Elle marche sans réglage : un e-mail et un mot de passe de 10 caractères ou plus. L'adresse n'est pas vérifiée à l'inscription.
+
+Pour proposer « Mot de passe oublié ? », il faut un serveur d'envoi. Sans lui, le lien est masqué et un joueur qui oublie son mot de passe ne peut revenir qu'avec Discord ou Google, s'il les a reliés.
+
+| Variable | Exemple |
+| --- | --- |
+| `SMTP_URL` | `smtps://identifiant:motdepasse@smtp.exemple.fr:465` |
+| `MAIL_FROM` | `Zychid <ne-pas-repondre@exemple.fr>` |
+
+Dans `SMTP_URL`, un caractère spécial de l'identifiant ou du mot de passe s'écrit codé : `@` devient `%40`.
+
 ### Codes d'invitation
 
 L'inscription demande un code, sauf avec `OPEN_SIGNUP=true`. Pour en créer un, ici pour 5 personnes et 30 jours :
@@ -158,7 +171,7 @@ Playwright construit les deux sites, lance l'API et joue les parcours complets, 
 ## Déployer avec Dokploy
 
 1. Crée un service « Compose » sur ce dépôt, avec le chemin `./deploy/dokploy/docker-compose.dokploy.yml`.
-2. Dans « Environment », colle [`deploy/.env.example`](deploy/.env.example) rempli. `POSTGRES_PASSWORD` est obligatoire. Il faut aussi Discord ou Google pour se connecter, et une clé Riot par site.
+2. Dans « Environment », colle [`deploy/.env.example`](deploy/.env.example) rempli. `POSTGRES_PASSWORD` est obligatoire. Il faut aussi une clé Riot par site. Discord, Google et l'envoi d'e-mails sont facultatifs.
 3. Dans « Domains », ajoute les deux domaines en HTTPS :
 
    | Domaine | Service | Port |

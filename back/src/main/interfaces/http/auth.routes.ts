@@ -108,6 +108,7 @@ export const authRoutes =
     app.get('/auth/providers', () => ({
       providers: PROVIDERS.filter((name) => oauth[name]),
       inviteRequired: !config.openSignup,
+      passwordReset: Boolean(deps.sendMail),
       devLogin: config.devLogin,
     }))
 

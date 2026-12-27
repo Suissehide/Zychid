@@ -14,6 +14,7 @@ import type { Live } from '../../domain/elorace/live'
 import type { Profiles } from '../../domain/elorace/profiles'
 import type { RiotClients } from '../../domain/elorace/sources'
 import { Refusal } from '../../domain/errors'
+import type { SendMail } from '../../infra/mail/mailer'
 import type { OAuthClients } from '../../infra/oauth/providers'
 import type { PrismaClient } from '../../infra/orm/prisma'
 import { authRoutes } from './auth.routes'
@@ -21,6 +22,7 @@ import { challengeRoutes, publicChallengeRoutes } from './challenge.routes'
 import { groupRoutes } from './group.routes'
 import { meRoutes } from './me.routes'
 import { profileRoutes, publicProfileRoutes } from './profile.routes'
+import { passwordRoutes } from './password.routes'
 import { publicRoutes } from './public.routes'
 import { riotRoutes } from './riot.routes'
 import { runRoutes } from './run.routes'
@@ -31,6 +33,8 @@ export interface Deps {
   config: Config
   prisma: PrismaClient
   oauth: OAuthClients
+  /** Absent sans serveur d'envoi : pas de « mot de passe oublié ». */
+  sendMail?: SendMail
   champions: Champions
   tft: TftSets
   items: Items
@@ -66,6 +70,9 @@ export async function buildServer(
     const { statusCode = 500 } = error as { statusCode?: number }
     if (statusCode >= 500) {
       request.log.error(error)
+    }
+    if (statusCode === 429) {
+      return reply.code(429).send({ error: 'trop-vite' })
     }
     return reply
       .code(statusCode)
@@ -104,6 +111,7 @@ export async function buildServer(
         done()
       })
       await api.register(authRoutes(deps))
+      await api.register(passwordRoutes(deps))
       await api.register(publicRoutes(deps))
       await api.register(publicChallengeRoutes(deps))
       await api.register(publicProfileRoutes(deps))

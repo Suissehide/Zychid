@@ -4,10 +4,12 @@ import { Link2, Plus, Trash2 } from 'lucide-react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 
 import { Button } from '../button'
+import { cn } from '../cn'
 import { Avatar, Verified } from '../data'
 import { Confirm, Dialog, EmptyBox, toast } from '../feedback'
 import { focusError, SelectField, TextField } from '../field'
 import { PageTitle, SectionTitle } from '../layout'
+import { BrandTile } from '../logos'
 import {
   api,
   type Locale,
@@ -17,8 +19,10 @@ import {
   queryClient,
   type RiotAccount,
   refresh,
+  type SignIn,
   useMe,
 } from './api'
+import { EmailDialog } from './email-form'
 import { useLanguage } from './language'
 import { PROVIDERS, providerUrl } from './login'
 import { Page } from './page'
@@ -188,63 +192,116 @@ function SignIns({ me }: { me: Me }) {
   const { t, errorText } = useLanguage()
   const { data } = useQuery(queries.providers)
   const unlink = useMutation({
-    mutationFn: (provider: Provider) =>
-      api(`/me/providers/${provider}`, 'DELETE'),
+    mutationFn: (signIn: SignIn) => api(`/me/providers/${signIn}`, 'DELETE'),
     onSuccess: () => refresh('me'),
     onError: (error) => toast(errorText(error), 'error'),
   })
+  const [isOpen, setIsOpen] = useState(false)
   const shown = (Object.keys(PROVIDERS) as Provider[]).filter(
     (provider) =>
       data?.providers.includes(provider) || me.providers.includes(provider),
   )
-  const action = (provider: Provider) => {
-    if (!me.providers.includes(provider)) {
-      return (
-        <Button asChild size="sm" variant="secondary">
-          <a href={providerUrl(provider, { next: '/compte' })}>
-            {t.account.connect}
-          </a>
-        </Button>
-      )
-    }
-    return me.providers.length > 1 ? (
-      <Button onClick={() => unlink.mutate(provider)} size="sm" variant="ghost">
+  const disconnect = (signIn: SignIn) =>
+    me.providers.length > 1 ? (
+      <Button onClick={() => unlink.mutate(signIn)} size="sm" variant="ghost">
         {t.account.disconnect}
       </Button>
     ) : (
       <span className="text-muted text-xs">{t.account.only}</span>
     )
-  }
   return (
     <section className="flex flex-col gap-3.5">
       <SectionTitle>{t.account.signIns}</SectionTitle>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {shown.map((provider) => (
-          <div
-            className="flex min-h-[66px] items-center gap-3 bg-surface px-3.5 py-2.5"
+          <SignInRow
+            isLinked={me.providers.includes(provider)}
             key={provider}
+            icon={<BrandTile brand={provider} />}
+            name={PROVIDERS[provider]}
           >
+            {me.providers.includes(provider) ? (
+              disconnect(provider)
+            ) : (
+              <Button asChild size="sm" variant="secondary">
+                <a href={providerUrl(provider, { next: '/compte' })}>
+                  {t.account.connect}
+                </a>
+              </Button>
+            )}
+          </SignInRow>
+        ))}
+        <SignInRow
+          className="lg:col-span-2"
+          isLinked={me.email !== null}
+          icon={
             <span
               aria-hidden
-              className="display grid size-[38px] place-items-center bg-ink text-[28px] text-ground leading-none"
+              className="display grid size-[38px] shrink-0 place-items-center bg-ink text-[28px] text-ground leading-none"
             >
-              {PROVIDERS[provider][0]}
+              @
             </span>
-            <span className="flex flex-1 flex-col">
-              <span className="font-bold text-nav">{PROVIDERS[provider]}</span>
-              {me.providers.includes(provider) ? (
-                <Verified>{t.account.linked}</Verified>
-              ) : (
-                <span className="text-muted text-xs">
-                  {t.account.notLinked}
-                </span>
-              )}
-            </span>
-            {action(provider)}
-          </div>
-        ))}
+          }
+          name={me.email ?? t.email.email}
+        >
+          <span
+            className={cn(
+              'flex items-center gap-3',
+              me.email && 'max-sm:w-full max-sm:justify-end',
+            )}
+          >
+            <Button
+              onClick={() => setIsOpen(true)}
+              size="sm"
+              variant="secondary"
+            >
+              {me.email ? t.email.change : t.email.add}
+            </Button>
+            {me.email && disconnect('email')}
+          </span>
+        </SignInRow>
       </div>
+      <EmailDialog
+        isLinked={me.email !== null}
+        onClose={() => setIsOpen(false)}
+        open={isOpen}
+      />
     </section>
+  )
+}
+
+function SignInRow({
+  icon,
+  name,
+  isLinked,
+  className,
+  children,
+}: {
+  icon: ReactNode
+  name: string
+  isLinked: boolean
+  className?: string
+  children: ReactNode
+}) {
+  const { t } = useLanguage()
+  return (
+    <div
+      className={cn(
+        'flex min-h-[66px] flex-wrap items-center gap-3 bg-surface px-3.5 py-2.5',
+        className,
+      )}
+    >
+      {icon}
+      <span className="flex min-w-0 flex-1 basis-24 flex-col">
+        <span className="wrap-anywhere font-bold text-nav">{name}</span>
+        {isLinked ? (
+          <Verified>{t.account.linked}</Verified>
+        ) : (
+          <span className="text-muted text-xs">{t.account.notLinked}</span>
+        )}
+      </span>
+      {children}
+    </div>
   )
 }
 
