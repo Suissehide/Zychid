@@ -626,6 +626,9 @@ export const fr = {
       ],
     ],
   },
+  overlayText:
+    'Ton équipe et ton score à l’écran, pour que le chat suive le massacre.',
+  fallenCount: (n: number) => `perdu${s(n)}`,
   discord: {
     ...common.discord,
     text: 'Les moments forts du run, direct dans votre salon.',

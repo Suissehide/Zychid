@@ -617,6 +617,9 @@ export const en: Dictionary = {
       ],
     ],
   },
+  overlayText:
+    'Your team and your score on screen, so chat can follow the massacre.',
+  fallenCount: () => 'lost',
   discord: {
     ...common.discord,
     text: 'The run’s big moments, straight into your channel.',

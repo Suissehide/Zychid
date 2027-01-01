@@ -2,18 +2,21 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Outlet,
   redirect,
 } from '@tanstack/react-router'
 import { AccountPage } from '@zychid/ui/site/account'
 import { queries as common, queryClient } from '@zychid/ui/site/api'
 import { LinkPage } from '@zychid/ui/site/link'
 import { LoginPage, SignUpPage } from '@zychid/ui/site/login'
+import { isOverlay, overlaySearch } from '@zychid/ui/site/overlay-page'
 import { PasswordPage } from '@zychid/ui/site/password'
 import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
 import { loginSearch, resetSearch, withReturn } from '@zychid/ui/site/search'
 import { NoticesPage } from '@zychid/ui/site/text-page'
 
 import { queries } from './api'
+import { RunOverlayPage } from './components/overlay'
 import { EngagedRun } from './components/runs'
 import { CreatePage } from './pages/create'
 import { GroupPage } from './pages/group'
@@ -29,9 +32,18 @@ import { loadScene } from './scene'
 import { Shell } from './shell'
 
 const root = createRootRoute({
-  component: Shell,
+  component: isOverlay ? Outlet : Shell,
   // Tout écran connaît déjà le joueur : rien ne clignote au chargement.
   loader: () => queryClient.ensureQueryData(common.me).catch(() => null),
+})
+const overlay = createRoute({
+  getParentRoute: () => root,
+  path: '/incrustation/$key',
+  validateSearch: overlaySearch,
+  component: function Overlay() {
+    const { format } = overlay.useSearch()
+    return <RunOverlayPage format={format} id={overlay.useParams().key} />
+  },
 })
 const members = createRoute({
   getParentRoute: () => root,
@@ -176,6 +188,7 @@ const link = createRoute({
 export const router = createRouter({
   routeTree: root.addChildren([
     home,
+    overlay,
     login,
     signUp,
     password,

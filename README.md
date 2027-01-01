@@ -129,6 +129,10 @@ Facultatif : sans identifiants, « Relier ma chaîne » est masqué. Crée une a
 
 Rien à régler. L'organisateur d'un défi, ou le joueur d'un run, colle le lien d'un webhook de son salon depuis le site. Le serveur envoie les messages toutes les minutes, sauf entre minuit et 9 h à l'heure du salon. Ce lien est un secret : l'API ne le renvoie jamais, pas même à celui qui l'a collé, et il n'apparaît dans aucun journal. En développement, les salons de `npm run demo` sont faux, mais un vrai lien envoie de vrais messages.
 
+### Incrustation pour OBS
+
+Rien à régler. Dans son run ou son défi, le joueur ouvre « Ajouter à mon stream », choisit un bandeau ou une colonne et colle le lien dans une source « Navigateur » d'OBS. La page est transparente et se relit chaque minute. Son lien contient une clé (`overlayKey`) qui remplace la connexion, même pour un run ou un défi privé ; quitter un défi la supprime.
+
 ### Connexion par e-mail
 
 Elle marche sans réglage : un e-mail et un mot de passe de 10 caractères ou plus. L'adresse n'est pas vérifiée à l'inscription.

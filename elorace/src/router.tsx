@@ -3,6 +3,7 @@ import {
   createRoute,
   createRouter,
   Link,
+  Outlet,
   redirect,
 } from '@tanstack/react-router'
 import { Button } from '@zychid/ui/button'
@@ -14,6 +15,7 @@ import {
 } from '@zychid/ui/site/api'
 import { LinkPage } from '@zychid/ui/site/link'
 import { LoginPage, SignUpPage } from '@zychid/ui/site/login'
+import { isOverlay, overlaySearch } from '@zychid/ui/site/overlay-page'
 import { PasswordPage } from '@zychid/ui/site/password'
 import { Loading, Missing, Problem } from '@zychid/ui/site/problems'
 import {
@@ -27,6 +29,7 @@ import { NoticesPage } from '@zychid/ui/site/text-page'
 import type { GameId } from './api'
 import { InvitationSettings } from './components/invitation-settings'
 import { NotificationSettings } from './components/notification-settings'
+import { ChallengeOverlayPage } from './components/overlay'
 import type { ProfileSearch } from './components/profile-head'
 import {
   OUTCOMES,
@@ -50,9 +53,18 @@ const oneOf = <T extends string>(values: readonly T[], value: unknown) =>
   values.find((one) => one === value)
 
 const root = createRootRoute({
-  component: Shell,
+  component: isOverlay ? Outlet : Shell,
   // Tout écran connaît déjà le joueur : rien ne clignote au chargement.
   loader: () => queryClient.ensureQueryData(common.me).catch(() => null),
+})
+const overlay = createRoute({
+  getParentRoute: () => root,
+  path: '/incrustation/$key',
+  validateSearch: overlaySearch,
+  component: function Overlay() {
+    const { format } = overlay.useSearch()
+    return <ChallengeOverlayPage format={format} id={overlay.useParams().key} />
+  },
 })
 const members = createRoute({
   getParentRoute: () => root,
@@ -246,6 +258,7 @@ const link = createRoute({
 export const router = createRouter({
   routeTree: root.addChildren([
     home,
+    overlay,
     login,
     signUp,
     password,

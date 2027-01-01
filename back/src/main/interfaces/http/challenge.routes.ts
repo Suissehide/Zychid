@@ -102,6 +102,26 @@ export const publicChallengeRoutes =
       return toChallengePage(prisma, challenge, live, viewer?.id)
     })
 
+    /** Pour OBS, qui n'a pas de session : la clé du joueur suffit. */
+    app.get(
+      '/overlays/challenges/:key',
+      { schema: { params: z.object({ key: z.uuid() }) } },
+      async (request) => {
+        const mine = await prisma.participant.findUnique({
+          where: { overlayKey: request.params.key },
+        })
+        if (!mine) {
+          throw new Refusal(404, 'introuvable')
+        }
+        const { challengeId, userId } = mine
+        const challenge = await findVisible(prisma, challengeId, userId)
+        return {
+          ...(await toChallengeCard(prisma, challenge, live, userId)),
+          meId: userId,
+        }
+      },
+    )
+
     app.get(
       '/challenge-invites/:code',
       { schema: { params: code } },

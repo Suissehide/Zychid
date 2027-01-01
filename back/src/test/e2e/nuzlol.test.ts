@@ -257,6 +257,20 @@ describe('run', () => {
     )
   })
 
+  test('incrustation : la clé du joueur suffit, même en privé', async () => {
+    const [leo, max] = [await player('leo'), await player('max')]
+    const { body } = await newRun(leo, { isPublic: false })
+    const { overlayKey } = (await leo.call('GET', `/runs/${body.id}`)).body
+    const { status, body: seen } = await visitor(`/overlays/runs/${overlayKey}`)
+    expect(status).toBe(200)
+    expect(seen).toMatchObject({ id: body.id, group: null, wins: 0 })
+    expect((await visitor(`/overlays/runs/${body.id}`)).status).toBe(404)
+
+    const open = await newRun(max)
+    const page = await leo.call('GET', `/runs/${open.body.id}`)
+    expect(page.body.overlayKey).toBeNull()
+  })
+
   const serveMatch = (championId: number, over = {}) => {
     const start = Date.now() + 1000
     riot.matchIds.mockResolvedValue(['EUW1_1'])

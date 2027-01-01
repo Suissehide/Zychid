@@ -6,6 +6,7 @@
   "exports": {
     "./theme.css": "./src/theme.css",
     "./cn": "./src/cn.ts",
+    "./site/overlay-page": "./src/site/overlay-page.ts",
     "./site/api": "./src/site/api.ts",
     "./site/regions": "./src/site/regions.ts",
     "./site/search": "./src/site/search.ts",

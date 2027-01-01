@@ -180,6 +180,22 @@ export const fr = (site: string) => ({
     doneTitle: 'Compte lié',
     addAnother: 'Ajouter un autre compte',
   },
+  overlay: {
+    title: 'Incrustation',
+    open: 'Ajouter à mon stream',
+    format: 'Format',
+    formats: { bandeau: 'Bandeau', colonne: 'Colonne' },
+    link: 'Lien à coller dans OBS',
+    secret:
+      'Garde-le pour toi : il montre tout sans connexion, même si c’est privé.',
+    steps: (width: number, height: number) => [
+      'Dans OBS, ajoute une source « Navigateur ».',
+      `Colle le lien, puis mets ${width} en largeur et ${height} en hauteur.`,
+      'Place-la où tu veux. Elle se met à jour toute seule.',
+    ],
+    gone: 'Ce lien ne marche plus',
+    goneText: 'Reprends-en un sur le site et change-le dans OBS.',
+  },
   discord: {
     title: 'Messages Discord',
     channel: 'Salon Discord',
@@ -441,6 +457,22 @@ export const en = (site: string): Base => ({
     prove: 'Prove it’s mine',
     doneTitle: 'Account linked',
     addAnother: 'Add another account',
+  },
+  overlay: {
+    title: 'Stream overlay',
+    open: 'Add to my stream',
+    format: 'Format',
+    formats: { bandeau: 'Banner', colonne: 'Column' },
+    link: 'Link to paste into OBS',
+    secret:
+      'Keep it to yourself: it shows everything without signing in, even if it’s private.',
+    steps: (width, height) => [
+      'In OBS, add a “Browser” source.',
+      `Paste the link, then set the width to ${width} and the height to ${height}.`,
+      'Put it wherever you like. It updates on its own.',
+    ],
+    gone: 'This link no longer works',
+    goneText: 'Get a new one on the site and change it in OBS.',
   },
   discord: {
     title: 'Discord messages',

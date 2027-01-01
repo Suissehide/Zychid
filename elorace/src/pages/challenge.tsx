@@ -51,6 +51,7 @@ import { GameRow } from '../components/games'
 import { InviteLink } from '../components/invite-link'
 import { InvitePlayersButton } from '../components/invite-players'
 import { LiveBlock } from '../components/live'
+import { ChallengeOverlay } from '../components/overlay'
 import { PlayerPanel, useSetCut } from '../components/player'
 import {
   Alias,
@@ -185,6 +186,7 @@ export function ChallengePage({
       {data.isIn && status !== 'done' && !onglet && (
         <>
           <DiscordNotice challenge={data} />
+          <ChallengeOverlay challenge={data} />
           <Leave challenge={data} />
         </>
       )}

@@ -241,6 +241,9 @@ export async function toChallengePage(
     readAt: challenge.readAt?.toISOString() ?? null,
     readFailed: challenge.readFailed,
     nextReadAt: nextReadAt(challenge.triedAt),
+    overlayKey:
+      challenge.participants.find(({ userId }) => userId === viewerId)
+        ?.overlayKey ?? null,
     invite:
       (head.isIn || head.isOwner) && challenge.endsAt > new Date()
         ? {

@@ -162,7 +162,13 @@ export interface Head extends Rules {
 export interface Card extends Head {
   players: (Row & { played: number })[]
 }
+/** Un défi dans OBS, vu par le joueur qui stream. */
+export interface Overlay extends Card {
+  meId: string
+}
 interface Page extends Head {
+  /** Pour l'incrustation dans OBS, seulement si je suis inscrit. */
+  overlayKey: string | null
   readAt: string | null
   readFailed: boolean
   /** Quand on pourra redemander une lecture ; vide si c'est déjà possible. */
@@ -358,6 +364,7 @@ export const queries = {
     ...read<Challenge>(`/challenges/${id}`),
     ...LIVE,
   }),
+  overlay: (key: string) => read<Overlay>(`/overlays/challenges/${key}`),
   tftAccounts: read<TftAccount[]>('/tft/accounts', 5 * 60_000),
   twitch: read<TwitchLinkState>('/twitch'),
   invite: (code: string) => read<Invite>(`/challenge-invites/${code}`),

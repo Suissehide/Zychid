@@ -9,6 +9,12 @@
     <meta content="Nuzlol" property="og:title" />
     <meta content="Le Nuzlocke sur League of Legends." property="og:description" />
     <meta content="website" property="og:type" />
+    <script>
+      // Dès maintenant : dans OBS, un fond opaque clignoterait à l'antenne.
+      if (location.pathname.startsWith('/incrustation/')) {
+        document.documentElement.classList.add('overlay')
+      }
+    </script>
     <link href="/icon.svg" rel="icon" type="image/svg+xml" />
     <title>Nuzlol</title>
   </head>

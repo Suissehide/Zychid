@@ -60,6 +60,8 @@ export interface RunCard {
 }
 export interface Run extends RunCard {
   isMine: boolean
+  /** Pour l'incrustation dans OBS, seulement dans mon run. */
+  overlayKey: string | null
   starters: number[]
   queues: number[]
   captureOn: 'kills' | 'assists'
@@ -100,6 +102,7 @@ export const queries = {
       { id: string; name: string; _count: { members: number; runs: number } }[]
     >('/groups'),
   run: (id: string) => ({ ...read<Run>(`/runs/${id}`), ...LIVE }),
+  overlay: (key: string) => read<RunCard>(`/overlays/runs/${key}`),
   group: (id: string) => ({ ...read<Group>(`/groups/${id}`), ...LIVE }),
   invite: (code: string) => read<Invite>(`/invites/${code}`),
 }

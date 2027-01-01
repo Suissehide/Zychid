@@ -207,6 +207,8 @@ export const en: Dictionary = {
     show: 'Show “While you were away”',
     showHint: 'Invitations always stay visible.',
   },
+  overlayText:
+    'The standings on screen while you stream, with your line in yellow.',
   discord: {
     ...common.discord,
     text: 'The challenge’s big moments, straight into your channel.',

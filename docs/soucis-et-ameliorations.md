@@ -91,8 +91,7 @@
 
 1. Connexion Riot, puis ouverture publique.
 2. Annonces dans un salon Discord : capture, mort, fin de run, changement de tête.
-3. Incrustation pour les streamers.
-4. Installation sur téléphone et notifications.
-5. Thème clair.
-6. Page d'accueil commune aux sites.
-7. Autres langues.
+3. Installation sur téléphone et notifications.
+4. Thème clair.
+5. Page d'accueil commune aux sites.
+6. Autres langues.

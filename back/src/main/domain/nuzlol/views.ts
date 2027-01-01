@@ -129,6 +129,7 @@ export async function toRunPage(
     ...toRunCard(run),
     group: isMember ? run.group : null,
     isMine,
+    overlayKey: isMine ? run.overlayKey : null,
     starters: run.starters,
     queues: run.queues,
     captureOn: run.captureOn,

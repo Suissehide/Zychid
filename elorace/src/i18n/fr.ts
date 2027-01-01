@@ -212,6 +212,8 @@ export const fr = {
     show: 'Montrer « Pendant que t’étais pas là »',
     showHint: 'Les invitations restent toujours visibles.',
   },
+  overlayText:
+    'Le classement à l’écran quand tu streames, avec ta ligne en jaune.',
   discord: {
     ...common.discord,
     text: 'Les moments forts du défi, direct dans votre salon.',

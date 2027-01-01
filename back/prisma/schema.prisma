@@ -203,6 +203,8 @@ model Run {
   accounts   RunAccount[]
   games      RunGame[]
   discord    DiscordChannel?
+  /// Ouvre l'incrustation du joueur sans connexion, même pour un run privé.
+  overlayKey String          @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
 
   @@index([userId])
   @@index([groupId])
@@ -567,6 +569,8 @@ model Participant {
   accounts    ChallengeAccount[]
   /// Comptes, parties et rangs copiés à la fin : retirer un compte ne change pas un défi terminé.
   record      Json?
+  /// Ouvre l'incrustation du joueur sans connexion ; disparaît avec son inscription.
+  overlayKey  String             @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
 
   @@id([challengeId, userId])
   @@index([userId])

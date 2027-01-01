@@ -16,11 +16,14 @@ import {
   queryClient,
   useMe,
 } from './api'
+import { isOverlay } from './overlay-page'
 import type { CommonTexts } from './texts'
 
 const KEY = 'langue'
 const guess = (): Locale => {
   const wanted = [
+    // OBS n'a ni compte ni choix gardé : le lien de l'incrustation dit la langue.
+    (isOverlay && new URLSearchParams(location.search).get('langue')) || '',
     localStorage.getItem(KEY) ?? '',
     ...navigator.languages.map((language) => language.slice(0, 2)),
   ]

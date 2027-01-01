@@ -285,6 +285,29 @@ describe('rejoindre', () => {
     expect(body.isIn).toBe(true)
   })
 
+  test('incrustation : une clé par joueur, qui disparaît avec lui', async () => {
+    const [leo, max] = [await player('leo'), await player('max')]
+    const { id, code } = await newChallenge(leo, { isPublic: false })
+    await join(max, code)
+    const keyOf = async (who: Player) =>
+      (await who.call('GET', `/challenges/${id}`)).body.overlayKey
+    const url = `/overlays/challenges/${await keyOf(max)}`
+    expect(await keyOf(leo)).not.toBe(await keyOf(max))
+    const { status, body } = await visitor(url)
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ id, meId: max.id })
+    expect(body.players).toHaveLength(2)
+    expect((await visitor(`/overlays/challenges/${id}`)).status).toBe(404)
+
+    await max.call('DELETE', `/challenges/${id}/participants/${max.id}`)
+    expect((await visitor(url)).status).toBe(404)
+  })
+
+  test('un visiteur ne reçoit aucune clé d’incrustation', async () => {
+    const { id } = await newChallenge(await player('leo'))
+    expect((await visitor(`/challenges/${id}`)).body.overlayKey).toBeNull()
+  })
+
   test('plus personne n’entre après la fin ou avec un vieux lien', async () => {
     const [leo, max] = [await player('leo'), await player('max')]
     const { id, code } = await newChallenge(leo)

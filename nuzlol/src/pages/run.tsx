@@ -27,6 +27,7 @@ import type { ReactNode } from 'react'
 import { queries, type Run } from '../api'
 import { DiscordMessages } from '../components/discord-messages'
 import { GameCard, History, SpinCard } from '../components/games'
+import { RunOverlay } from '../components/overlay'
 import { Route } from '../components/route'
 import { Figures, StatusTag } from '../components/runs'
 import { Stats } from '../components/stats'
@@ -301,6 +302,7 @@ function TeamTab({ run }: { run: Run }) {
             )}
           </section>
           {run.isMine && !run.endedAt && <DiscordMessages run={run} />}
+          {!run.endedAt && <RunOverlay run={run} />}
         </div>
       </div>
 

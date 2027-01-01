@@ -59,6 +59,13 @@
     scroll-padding-top: 24px;
   }
 
+  /* Posée par-dessus un jeu dans OBS. La classe est mise par index.html, avant le premier affichage. */
+  html.overlay {
+    background: transparent;
+    color-scheme: normal;
+    overflow: hidden;
+  }
+
   /* Derrière une fenêtre ouverte, la page ne défile pas. */
   html:has(dialog[open]) {
     overflow: hidden;
@@ -284,6 +291,19 @@
       grid-template-rows: 0fr;
       opacity: 0;
     }
+  }
+}
+
+/* Un contenu de largeur fixe, réduit à la place qu'il a. */
+@layer components {
+  .overlay-preview {
+    container-type: inline-size;
+    overflow: hidden;
+  }
+
+  .overlay-preview > * {
+    scale: tan(atan2(100cqw, var(--w)));
+    transform-origin: 0 0;
   }
 }
 

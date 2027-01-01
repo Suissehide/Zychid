@@ -2,7 +2,12 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { Refusal } from '../../domain/errors'
-import { groupRuns, RUN_INCLUDE, toRunPage } from '../../domain/nuzlol/views'
+import {
+  groupRuns,
+  RUN_INCLUDE,
+  toRunCard,
+  toRunPage,
+} from '../../domain/nuzlol/views'
 import type { Deps } from './server'
 import { currentUser } from './session'
 
@@ -46,6 +51,22 @@ export const publicRoutes =
       }
       return page
     })
+
+    /** Pour OBS, qui n'a pas de session : la clé du joueur suffit. */
+    app.get(
+      '/overlays/runs/:key',
+      { schema: { params: z.object({ key: z.uuid() }) } },
+      async (request) => {
+        const run = await prisma.run.findUnique({
+          where: { overlayKey: request.params.key },
+          include: RUN_INCLUDE,
+        })
+        if (!run) {
+          throw new Refusal(404, 'introuvable')
+        }
+        return { ...toRunCard(run), group: null }
+      },
+    )
 
     app.get('/groups/:id', { schema: { params } }, async (request) => {
       const viewer = await currentUser(prisma, request)
