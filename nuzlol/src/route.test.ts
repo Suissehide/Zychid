@@ -22,6 +22,7 @@ const game = (number: number | null, over: Partial<Game> = {}) =>
 const run = (games: Game[], endedAt: string | null = null) =>
   ({
     starters: [1, 2, 3],
+    fallen: [],
     endedAt,
     history: [...games].reverse(),
   }) as unknown as Run
@@ -59,4 +60,12 @@ test('la prochaine partie attend au bout, sauf si le run est fini', () => {
   assert.equal(routeOf(run([])).last, 0)
   assert.equal(routeOf(run([game(1), game(2)])).last, 2)
   assert.equal(routeOf(run([game(1), game(2)], '2026-12-26')).last, 1)
+})
+
+test('un lien tombé avant la première partie ne compte plus parmi les vivants', () => {
+  const { steps } = routeOf({
+    ...run([game(1)]),
+    fallen: [{ championId: 2, game: 0 }],
+  } as unknown as Run)
+  assert.deepEqual(steps[0]?.alive, [1, 3])
 })
