@@ -1,5 +1,27 @@
 import { LIVE, type Player, read } from '@zychid/ui/site/api'
 
+export const ROLES = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'] as const
+export type Role = (typeof ROLES)[number]
+
+/** Choisis à la création, fixés pour tout le run. */
+export interface Settings {
+  starters: number
+  loyalty: number
+  energy: number
+  isHardcore: boolean
+  role: Role | null
+  /** Parti du tirage commun de son groupe. */
+  isShared: boolean
+}
+/** Les mêmes que dans back/src/main/domain/nuzlol/engine.ts. */
+export const DEFAULTS: Settings = {
+  starters: 5,
+  loyalty: 10,
+  energy: 5,
+  isHardcore: false,
+  role: null,
+  isShared: false,
+}
 export interface Member {
   championId: number
   loyalty: number
@@ -8,11 +30,11 @@ export interface Member {
 }
 export interface Fallen {
   championId: number
-  cause: 'died' | 'left'
+  cause: 'died' | 'left' | 'linked'
   game: number
 }
 export interface RunEvent {
-  type: 'captured' | 'died' | 'left' | 'locked' | 'over'
+  type: 'captured' | 'died' | 'left' | 'linked' | 'locked' | 'over'
   championId?: number
 }
 export interface Game {
@@ -54,12 +76,24 @@ export interface RunCard {
   wins: number
   captures: number
   games: number
+  settings: Settings
+  isSoul: boolean
+  /** Soul Link : le partenaire n'est pas encore là. */
+  isWaiting: boolean
   /** Roulettes gagnées qui attendent d'être lancées. */
   spins: number
   lastGame: Game | null
 }
 export interface Run extends RunCard {
   isMine: boolean
+  soul: {
+    /** À envoyer au partenaire ; seulement pour le joueur, tant qu'il attend. */
+    code: string | null
+    /** Vide s'il n'est pas là, ou si son run est privé pour le visiteur. */
+    partner: { runId: string; name: string; player: Player } | null
+    /** Paires faites depuis le départ, mortes comprises. */
+    links: { mine: number; theirs: number }[]
+  } | null
   starters: number[]
   queues: number[]
   captureOn: 'kills' | 'assists'
@@ -79,6 +113,8 @@ export interface Group {
   owner: Player
   isOwner: boolean
   isMember: boolean
+  /** Même départ pour tous : le tirage commun ; vide sinon. */
+  draw: number[]
   members: Player[]
   invite: { code: string; expiresAt: string } | null
   runs: RunCard[]
@@ -88,6 +124,7 @@ export interface Invite {
   name: string
   owner: Player
   isExpired: boolean
+  isShared: boolean
   groupId: string | null
   members: Player[]
 }
@@ -97,9 +134,16 @@ export const queries = {
   friends: read<RunCard[]>('/runs/friends'),
   groups:
     read<
-      { id: string; name: string; _count: { members: number; runs: number } }[]
+      {
+        id: string
+        name: string
+        isShared: boolean
+        _count: { members: number; runs: number }
+      }[]
     >('/groups'),
   run: (id: string) => ({ ...read<Run>(`/runs/${id}`), ...LIVE }),
   group: (id: string) => ({ ...read<Group>(`/groups/${id}`), ...LIVE }),
   invite: (code: string) => read<Invite>(`/invites/${code}`),
+  soul: (code: string) =>
+    read<{ player: string; name: string; settings: Settings }>(`/soul/${code}`),
 }

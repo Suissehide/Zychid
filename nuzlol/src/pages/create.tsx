@@ -7,6 +7,7 @@ import {
   ChoiceCards,
   focusError,
   SelectField,
+  Stepper,
   TextField,
 } from '@zychid/ui/field'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
@@ -24,7 +25,7 @@ import { useTitle } from '@zychid/ui/site/title'
 import { ArrowRight, Dices, Link2 } from 'lucide-react'
 import { type FormEvent, useEffect, useState } from 'react'
 
-import { queries } from '../api'
+import { DEFAULTS, queries, ROLES, type Settings } from '../api'
 import { FaceDown, Revealed, Turning } from '../components/draw'
 import { RulesRecap } from '../components/rules'
 import { useLanguage } from '../i18n'
@@ -34,19 +35,28 @@ interface Drawn {
   starters: number[]
 }
 
-export function CreatePage() {
+export function CreatePage({ soulCode }: { soulCode?: string }) {
   const { t } = useLanguage()
   const { data, error } = useQuery(common.accounts)
+  // Le lien ne sert qu'une fois : on ne le relit pas une fois l'équipe tirée.
+  const host = useQuery({
+    ...queries.soul(soulCode ?? ''),
+    enabled: Boolean(soulCode),
+    staleTime: Number.POSITIVE_INFINITY,
+  })
   useTitle(t.create.title)
   const [drawn, setDrawn] = useState<Drawn>()
+  if (drawn) {
+    return <Draw {...drawn} />
+  }
+  if (host.error) {
+    return <NoSoul error={host.error} />
+  }
   if (error) {
     return <Problem error={error} />
   }
-  if (!data) {
+  if (!data || (soulCode && !host.data)) {
     return <Loading />
-  }
-  if (drawn) {
-    return <Draw {...drawn} />
   }
   if (data.length === 0) {
     return (
@@ -54,7 +64,10 @@ export function CreatePage() {
         <PageTitle>{t.create.title}</PageTitle>
         <EmptyState text={t.create.noAccountText} title={t.create.noAccount}>
           <Button asChild>
-            <Link search={{ retour: '/commencer' }} to="/lier">
+            <Link
+              search={{ retour: soulCode ? `/duo/${soulCode}` : '/commencer' }}
+              to="/lier"
+            >
               <Link2 aria-hidden />
               {t.account.link}
             </Link>
@@ -63,7 +76,29 @@ export function CreatePage() {
       </Page>
     )
   }
-  return <CreateForm accounts={data} onDrawn={setDrawn} />
+  return (
+    <CreateForm
+      accounts={data}
+      onDrawn={setDrawn}
+      soul={
+        soulCode && host.data ? { ...host.data, code: soulCode } : undefined
+      }
+    />
+  )
+}
+
+/** Un lien Soul Link déjà pris, retiré, ou ouvert par celui qui l'a créé. */
+function NoSoul({ error }: { error: Error }) {
+  const { t, errorText } = useLanguage()
+  return (
+    <Page>
+      <PageTitle>{t.modes.soul}</PageTitle>
+      <Banner title={errorText(error)} tone="error" />
+      <Button asChild className="self-start">
+        <Link to="/commencer">{t.create.title}</Link>
+      </Button>
+    </Page>
+  )
 }
 
 const toggle = <T,>(list: T[], value: T) =>
@@ -72,8 +107,11 @@ const toggle = <T,>(list: T[], value: T) =>
 function CreateForm({
   accounts,
   onDrawn,
+  soul,
 }: {
   accounts: RiotAccount[]
+  /** Le run qu'on rejoint : ses réglages valent pour les deux. */
+  soul?: { code: string; player: string; name: string; settings: Settings }
   onDrawn: (drawn: Drawn) => void
 }) {
   const { t, errorText } = useLanguage()
@@ -88,6 +126,13 @@ function CreateForm({
   const [captureOn, setCaptureOn] = useState<'kills' | 'assists'>('kills')
   const [visibility, setVisibility] = useState<'public' | 'private'>('public')
   const [groupId, setGroupId] = useState('')
+  const [settings, setSettings] = useState<Settings>(soul?.settings ?? DEFAULTS)
+  const [isSoul, setIsSoul] = useState(false)
+  const change = (over: Partial<Settings>) =>
+    setSettings((now) => ({ ...now, ...over }))
+  const isShared = groups.data?.some(
+    (group) => group.id === groupId && group.isShared,
+  )
   const [tried, setTried] = useState(false)
   const create = useMutation({
     mutationFn: () =>
@@ -98,6 +143,8 @@ function CreateForm({
         captureOn,
         isPublic: visibility === 'public',
         ...(groupId && { groupId }),
+        settings: { starters, loyalty, energy, isHardcore, role },
+        ...(soul ? { soulCode: soul.code } : { isSoul }),
       }),
     onSuccess: (drawn) => {
       refresh('runs')
@@ -106,6 +153,7 @@ function CreateForm({
       onDrawn(drawn)
     },
   })
+  const { starters, loyalty, energy, isHardcore, role } = settings
   const isValid = Boolean(name.trim() && accountIds.length && queues.length)
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -128,6 +176,11 @@ function CreateForm({
       <PageTitle>{t.create.title}</PageTitle>
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,12fr)_minmax(0,7fr)] lg:gap-20">
         <form className="flex flex-col gap-6" noValidate onSubmit={submit}>
+          {soul && (
+            <Banner title={t.soul.joins(soul.player)}>
+              {t.soul.fixed(starters, loyalty, energy, isHardcore)}
+            </Banner>
+          )}
           <TextField
             error={tried && !name.trim() && t.create.nameError}
             hint={t.create.nameHint}
@@ -185,6 +238,65 @@ function CreateForm({
             ]}
             value={captureOn}
           />
+          <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
+            <legend className="mb-1.5 p-0 font-bold text-sm">
+              {t.modes.title}
+            </legend>
+            <SelectField
+              hint={t.modes.roleHint}
+              label={t.modes.role}
+              onChange={(event) =>
+                change({
+                  role: ROLES.find((one) => one === event.target.value) ?? null,
+                })
+              }
+              value={role ?? ''}
+            >
+              <option value="">{t.modes.anyRole}</option>
+              {ROLES.map((one) => (
+                <option key={one} value={one}>
+                  {t.roles[one]}
+                </option>
+              ))}
+            </SelectField>
+            {!soul && (
+              <div>
+                <Checkbox
+                  checked={isHardcore}
+                  hint={t.modes.hardcoreText}
+                  label={t.modes.hardcore}
+                  onChange={() => change({ isHardcore: !isHardcore })}
+                />
+                <Checkbox
+                  checked={isSoul}
+                  hint={t.modes.soulText}
+                  label={t.modes.soul}
+                  onChange={() => setIsSoul(!isSoul)}
+                />
+              </div>
+            )}
+          </fieldset>
+          {!soul && (
+            <fieldset className="m-0 min-w-0 border-0 p-0">
+              <legend className="mb-2 p-0 font-bold text-sm">
+                {t.settings.title}
+              </legend>
+              <div className="flex flex-wrap gap-x-10 gap-y-4">
+                {STEPPERS.map(([key, min, max]) => (
+                  <Stepper
+                    key={key}
+                    label={t.settings[key]}
+                    labels={{ less: t.settings.less, more: t.settings.more }}
+                    max={max}
+                    min={min}
+                    onChange={(value) => change({ [key]: value })}
+                    value={settings[key]}
+                  />
+                ))}
+              </div>
+              <p className="mt-2 mb-0 text-muted text-xs">{t.settings.hint}</p>
+            </fieldset>
+          )}
           <ChoiceCards
             legend={t.create.visibility}
             name="visibility"
@@ -205,6 +317,7 @@ function CreateForm({
           />
           {groups.data && groups.data.length > 0 && (
             <SelectField
+              hint={isShared && t.create.sharedGroup}
               label={t.create.group}
               onChange={(event) => setGroupId(event.target.value)}
               value={groupId}
@@ -229,7 +342,7 @@ function CreateForm({
         </form>
         <aside className="flex flex-col gap-4">
           <SectionTitle>{t.create.recap}</SectionTitle>
-          <RulesRecap />
+          <RulesRecap starters={starters} />
           <img
             alt=""
             className="aspect-[460/300] w-full bg-line object-cover max-lg:hidden"
@@ -240,6 +353,13 @@ function CreateForm({
     </Page>
   )
 }
+
+/** Chaque réglage et ses bornes, les mêmes que CHOICES dans back/src/main/domain/nuzlol/runs.ts. */
+const STEPPERS = [
+  ['starters', 3, 10],
+  ['loyalty', 5, 20],
+  ['energy', 2, 10],
+] as const
 
 const STEP_MS = 650
 
@@ -269,9 +389,7 @@ function Draw({ id, starters }: Drawn) {
     if (shown === 0) {
       return t.draw.ready
     }
-    return shown === 1
-      ? t.draw.yours(name(starters[0]))
-      : (t.draw.left[left] ?? '')
+    return shown === 1 ? t.draw.yours(name(starters[0])) : t.draw.left(left)
   }
   return (
     <Page>
@@ -279,7 +397,7 @@ function Draw({ id, starters }: Drawn) {
         <div aria-live="polite" className="flex flex-col gap-2">
           <PageTitle>{title()}</PageTitle>
           <span className="font-semibold text-muted">
-            {isDone ? t.draw.luck : t.draw.count(shown)}
+            {isDone ? t.draw.luck : t.draw.count(shown, starters.length)}
           </span>
         </div>
         {isDone ? (
@@ -298,7 +416,7 @@ function Draw({ id, starters }: Drawn) {
       <div className="grid grid-cols-6 gap-3 lg:grid-cols-5 lg:gap-5">
         {starters.map((championId, index) => {
           const size =
-            index < 2
+            index < 2 && starters.length % 3 === 2
               ? 'col-span-3 aspect-[169/216] lg:col-span-1 lg:aspect-[249/360]'
               : 'col-span-2 aspect-[111/150] lg:col-span-1 lg:aspect-[249/360]'
           if (index < shown) {

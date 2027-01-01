@@ -28,7 +28,8 @@ import { queries, type Run } from '../api'
 import { DiscordMessages } from '../components/discord-messages'
 import { GameCard, History, SpinCard } from '../components/games'
 import { Route } from '../components/route'
-import { Figures, StatusTag } from '../components/runs'
+import { Figures, StatusTag, useModes } from '../components/runs'
+import { SoulLinks, WaitingSoul } from '../components/soul'
 import { Stats } from '../components/stats'
 import { Storage } from '../components/storage'
 import {
@@ -113,6 +114,7 @@ function OngoingRun({
 }) {
   const { t } = useLanguage()
   const me = useMe()
+  const modes = useModes()(run)
   const share = useShare(run.name, `/runs/${run.id}`, t.run.shared)
   return (
     <Page className="gap-6 lg:gap-7">
@@ -137,7 +139,10 @@ function OngoingRun({
             </span>
             <StatusTag run={run} />
           </div>
-          {!run.endedAt && <Freshness run={run} />}
+          {modes.length > 0 && (
+            <span className="font-semibold text-nav">{modes.join(', ')}</span>
+          )}
+          {!(run.endedAt || run.isWaiting) && <Freshness run={run} />}
         </div>
         <div className="flex flex-col gap-4 lg:items-end">
           <div className="flex justify-between lg:gap-14">
@@ -149,6 +154,8 @@ function OngoingRun({
           </Button>
         </div>
       </header>
+
+      {run.isWaiting && <WaitingSoul run={run} />}
 
       <Tabs run={run} tab={tab} />
       {tab === undefined && <TeamTab run={run} />}
@@ -238,7 +245,11 @@ function Stored({ run }: { run: Run }) {
               </li>
             ))}
           </ul>
-          <span className="text-muted text-sm">{t.storage.pausedText}</span>
+          <span className="text-muted text-sm">
+            {run.settings.isHardcore
+              ? t.storage.hardcoreRule
+              : t.storage.pausedText}
+          </span>
         </>
       ) : (
         <p className="m-0 border-2 border-line border-dashed p-4 text-muted text-nav">
@@ -260,15 +271,14 @@ function TeamTab({ run }: { run: Run }) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-12">
         <div className="max-lg:-mx-5">
           <h2 className="sr-only">{t.run.team}</h2>
-          {last ? (
-            <HeroPanel run={run} />
-          ) : (
+          {last && <HeroPanel run={run} />}
+          {!(last || run.isWaiting) && (
             <StartPanel
               championId={run.team[0]?.championId ?? 0}
               queues={run.queues}
             />
           )}
-          <Team isLast={isLast} team={listed} />
+          <Team isLast={isLast} settings={run.settings} team={listed} />
           {isLast && (
             <p className="m-0 px-5 pt-4 font-semibold lg:px-0">
               {t.hero.lastText}
@@ -283,6 +293,7 @@ function TeamTab({ run }: { run: Run }) {
               <GameCard game={last} />
             </section>
           )}
+          {run.soul && !run.isWaiting && <SoulLinks run={run} />}
           <Stored run={run} />
           <section className="flex flex-col gap-4">
             <SectionTitle>{t.grave.title}</SectionTitle>

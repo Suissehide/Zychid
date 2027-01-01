@@ -442,6 +442,7 @@ function News({ run }: { run: RunCard }) {
   const lines = [
     ['captured', Plus, 'text-ok'],
     ['died', SkullIcon, 'text-ink'],
+    ['linked', Link2, 'text-ink'],
     ['left', DoorOpen, 'text-ink'],
   ] as const
   return (

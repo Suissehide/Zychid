@@ -6,7 +6,7 @@ import { toast } from '@zychid/ui/feedback'
 import { isCalm } from '@zychid/ui/motion'
 import { api, queryClient, refresh } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
-import { Heart, Pause, Plus, Zap } from 'lucide-react'
+import { Heart, Pause, Plus, TriangleAlert, Zap } from 'lucide-react'
 import {
   type PointerEvent as ReactPointerEvent,
   useEffect,
@@ -14,15 +14,9 @@ import {
   useState,
 } from 'react'
 
-import { type Member, queries, type Run } from '../api'
+import { type Member, queries, type Run, type Settings } from '../api'
 import { useLanguage } from '../i18n'
-import {
-  isLeaving,
-  isLocking,
-  MAX_ENERGY,
-  MAX_LOYALTY,
-  useStatus,
-} from './team'
+import { isLeaving, isLocking, useStatus } from './team'
 
 const TEAM = 5
 /** En dessous, un doigt qui tremble reste un toucher. */
@@ -269,6 +263,7 @@ export function Storage({ run, picked: first }: { run: Run; picked?: number }) {
                 member={member}
                 onClick={() => touch({ zone, id })}
                 pointer={pointer}
+                settings={run.settings}
               />
             ) : (
               <Empty
@@ -309,13 +304,21 @@ export function Storage({ run, picked: first }: { run: Run; picked?: number }) {
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <ZoneTitle count={run.storage.length} title={t.storage.title} />
-          <Note className="text-muted" icon={Pause}>
-            {t.storage.paused}
-          </Note>
+          {run.settings.isHardcore ? (
+            <Note className="text-alert" icon={TriangleAlert}>
+              {t.storage.hardcore}
+            </Note>
+          ) : (
+            <Note className="text-muted" icon={Pause}>
+              {t.storage.paused}
+            </Note>
+          )}
         </div>
         {grid('storage')}
       </section>
-      <p className="m-0 text-muted text-nav">{t.storage.rule}</p>
+      <p className="m-0 text-muted text-nav">
+        {run.settings.isHardcore ? t.storage.hardcoreRule : t.storage.rule}
+      </p>
       {held && drag && (
         <span
           aria-hidden
@@ -324,7 +327,7 @@ export function Storage({ run, picked: first }: { run: Run; picked?: number }) {
             transform: `translate(${drag.x}px, ${drag.y}px) translate(-50%, -50%) rotate(-3deg)`,
           }}
         >
-          <Face member={held} />
+          <Face member={held} settings={run.settings} />
         </span>
       )}
     </div>
@@ -380,6 +383,7 @@ function Card({
   isStored,
   onClick,
   pointer,
+  settings,
 }: {
   member: Member
   isEditable: boolean
@@ -393,9 +397,10 @@ function Card({
     onPointerUp: () => void
     onPointerCancel: () => void
   }
+  settings: Settings
 }) {
   const style = { viewTransitionName: `champion-${member.championId}` }
-  const face = <Face isStored={isStored} member={member} />
+  const face = <Face isStored={isStored} member={member} settings={settings} />
   if (!isEditable) {
     return (
       <div className="min-w-0 flex-1" style={style}>
@@ -418,11 +423,20 @@ function Card({
   )
 }
 
-function Face({ member, isStored }: { member: Member; isStored?: boolean }) {
+function Face({
+  member,
+  isStored,
+  settings,
+}: {
+  member: Member
+  isStored?: boolean
+  settings: Settings
+}) {
   const { t } = useLanguage()
   const { name, tile } = useChampions()
   const status = useStatus()(member)
-  const { icon: Icon, text } = isStored
+  const isPaused = isStored && !settings.isHardcore
+  const { icon: Icon, text } = isPaused
     ? { icon: Pause, text: t.storage.pausedOne }
     : status
   const label = name(member.championId)
@@ -439,7 +453,7 @@ function Face({ member, isStored }: { member: Member; isStored?: boolean }) {
           {label}
         </span>
         <span
-          className={`flex min-w-0 items-center gap-1.5 font-semibold text-xs max-lg:hidden ${isStored ? 'text-muted' : status.className}`}
+          className={`flex min-w-0 items-center gap-1.5 font-semibold text-xs max-lg:hidden ${isPaused ? 'text-muted' : status.className}`}
         >
           <Icon aria-hidden className="shrink-0" size={14} />
           <span className="truncate">{text}</span>
@@ -454,8 +468,14 @@ function Face({ member, isStored }: { member: Member; isStored?: boolean }) {
         <span className="flex flex-col max-lg:hidden">
           {(
             [
-              [Heart, t.loyalty, member.loyalty, MAX_LOYALTY, leaves],
-              [Zap, t.energy, member.energy, MAX_ENERGY, isLocking(member)],
+              [Heart, t.loyalty, member.loyalty, settings.loyalty, leaves],
+              [
+                Zap,
+                t.energy,
+                member.energy,
+                settings.energy,
+                isLocking(member),
+              ],
             ] as const
           ).map(([GaugeIcon, gauge, value, max, danger]) => (
             <span

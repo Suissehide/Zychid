@@ -8,7 +8,11 @@ export interface Step {
 
 /** Le run en étapes, de la première partie à celle qui reste à jouer. */
 export function routeOf(run: Run) {
-  let alive = run.starters
+  // Un lien tombé avant la première partie ne figure dans aucune.
+  const early = run.fallen.filter((one) => one.game === 0)
+  let alive = run.starters.filter((id) =>
+    early.every((one) => one.championId !== id),
+  )
   const steps: Step[] = run.history
     .filter((game) => !game.remake)
     .reverse()
@@ -16,7 +20,7 @@ export function routeOf(run: Run) {
       for (const { type, championId } of game.events) {
         if (type === 'captured' && championId) {
           alive = [...alive, championId]
-        } else if (type === 'died' || type === 'left') {
+        } else if (type === 'died' || type === 'left' || type === 'linked') {
           alive = alive.filter((id) => id !== championId)
         }
       }

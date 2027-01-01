@@ -1,6 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
+import type { Prisma } from '../../../generated/client'
 import { Refusal } from '../../domain/errors'
 import {
   createGroup,
@@ -8,23 +9,45 @@ import {
   leaveGroup,
   newInvite,
 } from '../../domain/groups/groups'
+import { shuffle } from '../../domain/nuzlol/engine'
+import { rng } from '../../domain/nuzlol/runs'
 import type { Deps } from './server'
 
 const body = z.object({
   name: z.string().trim().min(1).max(32),
   isPrivate: z.boolean(),
+  /** Même départ pour tous. Le remettre à vrai refait le tirage. */
+  isShared: z.boolean().optional(),
 })
 
 export const groupRoutes =
-  ({ prisma }: Deps): FastifyPluginAsyncZod =>
+  ({ prisma, champions }: Deps): FastifyPluginAsyncZod =>
   (app) => {
     const params = z.object({ id: z.uuid() })
+
+    /** Le tirage commun range tous les champions : chaque run prend les premiers. */
+    const withDraw = async <T extends { isShared?: boolean }>({
+      isShared,
+      ...data
+    }: T) => {
+      if (isShared === undefined) {
+        return data
+      }
+      if (!isShared) {
+        return { ...data, draw: [] }
+      }
+      const list = await champions().catch(() => {
+        throw new Refusal(503, 'riot')
+      })
+      const ids = list.champions.map(({ id }) => id)
+      return { ...data, draw: shuffle(ids, rng) }
+    }
 
     /** Seul l'organisateur gère le groupe. */
     const update = async (
       id: string,
       ownerId: string,
-      data: Partial<z.infer<typeof body> & ReturnType<typeof newInvite>>,
+      data: Prisma.GroupUpdateManyMutationInput,
     ) => {
       const { count } = await prisma.group.updateMany({
         where: { id, ownerId },
@@ -35,20 +58,29 @@ export const groupRoutes =
       }
     }
 
-    app.get('/groups', (request) =>
-      prisma.group.findMany({
+    app.get('/groups', async (request) => {
+      const groups = await prisma.group.findMany({
         where: { members: { some: { userId: request.user.id } } },
         select: {
           id: true,
           name: true,
+          draw: true,
           _count: { select: { members: true, runs: true } },
         },
         orderBy: { name: 'asc' },
-      }),
-    )
+      })
+      return groups.map(({ draw, ...group }) => ({
+        ...group,
+        isShared: draw.length > 0,
+      }))
+    })
 
     app.post('/groups', { schema: { body } }, async (request, reply) => {
-      const { id } = await createGroup(prisma, request.user.id, request.body)
+      const { id } = await createGroup(
+        prisma,
+        request.user.id,
+        await withDraw(request.body),
+      )
       return reply.code(201).send({ id })
     })
 
@@ -56,7 +88,11 @@ export const groupRoutes =
       '/groups/:id',
       { schema: { params, body: body.partial() } },
       async (request, reply) => {
-        await update(request.params.id, request.user.id, request.body)
+        await update(
+          request.params.id,
+          request.user.id,
+          await withDraw(request.body),
+        )
         return reply.code(204).send()
       },
     )

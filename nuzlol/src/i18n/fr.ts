@@ -15,6 +15,10 @@ export const fr = {
     'trop-de-runs': 'Cinq runs en cours, c’est le maximum. Finis-en un.',
     'trop-de-groupes': 'Dix groupes, c’est le maximum.',
     'groupe-plein': 'Ce groupe est complet.',
+    'meme-depart':
+      'Ici, tout le monde part avec les mêmes champions. Rejoins sans run, puis commences-en un.',
+    'soul-link': 'Ce lien ne marche plus. Demande-en un autre à ton pote.',
+    'soul-link-soi': 'C’est ton propre lien. Envoie-le à un pote.',
   } as typeof common.errors,
   nav: {
     ...common.nav,
@@ -25,6 +29,7 @@ export const fr = {
   status: {
     active: 'En cours',
     done: 'Terminé',
+    waiting: 'En attente',
     private: 'Privé',
     public: 'Public',
   },
@@ -44,6 +49,63 @@ export const fr = {
     both: 'Double danger',
     last: 'Dernier vivant',
     locked: (n: number) => `Encore ${n} partie${s(n)}`,
+  },
+  roles: {
+    TOP: 'Top',
+    JUNGLE: 'Jungle',
+    MIDDLE: 'Mid',
+    BOTTOM: 'ADC',
+    UTILITY: 'Support',
+  },
+  modes: {
+    title: 'Modes',
+    role: 'Mono-rôle',
+    anyRole: 'Tous les rôles',
+    roleHint:
+      'Ton départ et tes roulettes donnent que des champions de ce rôle.',
+    mono: (role: string) => `Mono ${role.toLowerCase()}`,
+    hardcore: 'Hardcore',
+    hardcoreText:
+      'Défaite hors équipe : deux morts au lieu d’un. Et au stockage, la loyauté baisse aussi.',
+    soul: 'Soul Link',
+    soulText:
+      'À deux, champions liés par paires. L’un tombe, l’autre aussi. Tu envoies un lien à ton pote juste après.',
+    shared: 'Même départ',
+    starters: (n: number) => `${n} au départ`,
+    loyalty: (n: number) => `Loyauté ${n}`,
+    energy: (n: number) => `Énergie ${n}`,
+  },
+  settings: {
+    title: 'Réglages',
+    starters: 'Champions au départ',
+    loyalty: 'Points de loyauté',
+    energy: 'Points d’énergie',
+    less: 'Moins',
+    more: 'Plus',
+    hint: 'De base : 5 champions, 10 de loyauté, 5 d’énergie. Au-delà de cinq, les champions vont au stockage.',
+  },
+  soul: {
+    waiting: 'Il manque ton partenaire',
+    waitingText:
+      'Le run démarre quand il ouvre le lien. Les parties d’avant comptent pas.',
+    link: 'Lien à envoyer à ton pote',
+    cancel: 'Annuler ce run',
+    keep: 'Garder le run',
+    cancelAsk: 'Annuler ce run ?',
+    cancelText: 'Le lien ne marchera plus et l’équipe tirée disparaît.',
+    cancelled: 'Run annulé',
+    joins: (name: string) => `Soul Link avec ${name}`,
+    fixed: (
+      starters: number,
+      loyalty: number,
+      energy: number,
+      isHardcore: boolean,
+    ) =>
+      `Réglages communs : ${starters} champions au départ, ${loyalty} de loyauté, ${energy} d’énergie${isHardcore ? ', hardcore' : ''}.`,
+    with: 'Lié au run de',
+    hidden: 'Le run du partenaire est privé, ou il n’est plus là.',
+    single: 'Pas encore lié',
+    text: 'L’un meurt ou s’en va, l’autre tombe avec. Une capture se lie à la prochaine de ton partenaire.',
   },
   hero: {
     leaving: 'Bientôt parti, joue-le maintenant',
@@ -75,6 +137,7 @@ export const fr = {
     noEffect: 'Aucun effet sur le run',
     captured: (name: string) => `${name}, à la roulette`,
     died: (name: string) => `Mort de ${name}`,
+    linked: (name: string) => `${name} tombe avec son lien`,
     left: (name: string) => `${name} s’est barré, loyauté à zéro`,
     locked: (name: string) => `${name} est lock, 2 parties`,
     minutes: (n: number) => `${n} min`,
@@ -82,6 +145,8 @@ export const fr = {
   grave: {
     title: 'Cimetière',
     died: (n: number) => `Mort, partie ${n}`,
+    linked: (n: number) =>
+      n > 0 ? `Mort avec son lien, partie ${n}` : 'Mort avec son lien',
     left: (n: number) => `Parti, partie ${n}`,
     held: (n: number) =>
       n > 0 ? `A tenu ${n} partie${s(n)}` : 'Tombé tout de suite',
@@ -280,9 +345,20 @@ export const fr = {
         : `${name} sera supprimé définitivement. Les runs continuent, sans classement.`,
     deleteAction: 'Supprimer',
     deleted: 'Groupe supprimé',
+    shared: 'Même départ pour tous',
+    sharedLabel: 'Tirer un départ commun',
+    sharedHint:
+      'Les prochains runs du groupe commencent avec les mêmes champions.',
+    sharedText:
+      'Les prochains runs du groupe partent avec eux. En mono-rôle, c’est le même tirage, limité au rôle.',
+    redraw: 'Refaire le tirage',
+    drawn: 'Départ commun tiré',
+    undrawn: 'Chacun son tirage',
     act: {
       captured: (who: string, name: string) => `${who} a capturé ${name}`,
       died: (who: string, name: string) => `${who} a perdu ${name}`,
+      linked: (who: string, name: string) =>
+        `${who} a perdu ${name}, lié à un mort`,
       over: (who: string, name: string) =>
         `${who} a perdu ${name}, run terminé`,
       left: (who: string, name: string) => `${who} a laissé partir ${name}`,
@@ -314,6 +390,9 @@ export const fr = {
     privateText: 'Toi et ton groupe.',
     group: 'Groupe, si tu en as un',
     noGroup: 'Aucun groupe',
+    sharedGroup: 'Même départ pour tous : tu prends les champions du groupe.',
+    recapTeam: (n: number) =>
+      `On te file ${n} champions au hasard. Tu joues avec ça, même les pires.`,
     fixed: 'Après ça, plus moyen de changer',
     fixedText: 'Vérifie bien avant de lancer le tirage.',
     draw: 'Tirer mon équipe',
@@ -343,9 +422,10 @@ export const fr = {
   draw: {
     ready: 'Prêt ?',
     yours: (name: string) => `${name}, solide`,
-    left: ['', 'Encore un', 'Encore deux', 'Encore trois'],
+    left: (n: number) =>
+      `Encore ${['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit'][n] ?? n}`,
     done: 'Voici ton équipe',
-    count: (n: number) => `${n} champion${s(n)} sur 5`,
+    count: (n: number, total: number) => `${n} champion${s(n)} sur ${total}`,
     luck: 'Bonne chance, ils vont en avoir besoin.',
     skip: 'Passer l’animation',
     see: 'Voir mon run',
@@ -453,6 +533,9 @@ export const fr = {
     title: 'Stockage',
     team: (n: number) => `Équipe ${n}/5`,
     paused: 'Jauges en pause',
+    hardcore: 'Hardcore : la loyauté baisse aussi',
+    hardcoreRule:
+      'Hardcore : au stockage, un champion perd 1 de loyauté à chaque partie. À 0, il se casse.',
     pausedOne: 'En pause',
     pausedText: 'Jauges en pause tant qu’ils y sont.',
     free: 'Vide. Il reste un slot dans l’équipe : le prochain champion y va direct.',
@@ -543,6 +626,8 @@ export const fr = {
         : names.join(', '),
     text: 'Tu perds, ton champion meurt. Celui qui a le plus de victoires gagne.',
     which: 'Avec quel run ?',
+    shared:
+      'Rejoins, puis commence un run dans ce groupe : vous aurez tous les mêmes champions.',
     none: 'Je commencerai un run plus tard',
     join: 'Rejoindre',
     joined: 'Bienvenue dans le groupe',
@@ -585,6 +670,26 @@ export const fr = {
       [
         'La fin',
         'Plus personne en vie, équipe et stockage compris : run terminé. Ton score, c’est tes victoires, puis tes captures.',
+      ],
+      [
+        'Les réglages',
+        'Avant le tirage, tu peux changer le nombre de champions au départ, les points de loyauté et les points d’énergie. Après, c’est figé. Ce qui change est écrit à côté du nom du run.',
+      ],
+      [
+        'Mono-rôle',
+        'Tu choisis un rôle. Ton départ et tes roulettes donnent que des champions qui s’y jouent. Tu tues personne de ce rôle : roulette vide.',
+      ],
+      [
+        'Hardcore',
+        'Tu perds avec un champion hors équipe ou lock : deux vivants meurent au lieu d’un. Et le stockage protège plus rien, la loyauté y baisse de 1 à chaque partie.',
+      ],
+      [
+        'Soul Link',
+        'Un run à deux. Vos champions de départ sont liés par paires, chacun joue ses parties de son côté. Quand l’un meurt ou s’en va, celui qui lui est lié tombe aussi. S’il est en pleine partie, il la finit d’abord. Une capture se lie à la prochaine capture de ton partenaire ; en attendant, elle risque rien. Ton run s’arrête quand toi, tu n’as plus personne.',
+      ],
+      [
+        'Même départ pour tous',
+        'Dans un groupe, l’organisateur peut tirer un départ commun. Les runs commencés ensuite dans ce groupe partent avec les mêmes champions. Ceux déjà en cours changent pas.',
       ],
     ],
     loyaltyExample: 'Exemple, la loyauté de Yasuo',

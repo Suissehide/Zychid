@@ -7,14 +7,38 @@ import type { RiotAccount } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Flag, X } from 'lucide-react'
 
-import type { RunCard as Card } from '../api'
+import { type RunCard as Card, DEFAULTS, type Settings } from '../api'
 import { useLanguage } from '../i18n'
 import { aliveCount, byUrgency, portraitState, useStatus } from './team'
 
 const SHOWN = 6
 
-export function StatusTag({ run }: { run: Pick<Card, 'endedAt'> }) {
+/** Ce qui distingue le run des réglages de base. */
+export function useModes() {
   const { t } = useLanguage()
+  return ({ settings, isSoul }: Pick<Card, 'settings' | 'isSoul'>) => {
+    const { starters, loyalty, energy, role } = settings
+    return [
+      isSoul && t.modes.soul,
+      settings.isHardcore && t.modes.hardcore,
+      role && t.modes.mono(t.roles[role]),
+      settings.isShared && t.modes.shared,
+      starters !== DEFAULTS.starters && t.modes.starters(starters),
+      loyalty !== DEFAULTS.loyalty && t.modes.loyalty(loyalty),
+      energy !== DEFAULTS.energy && t.modes.energy(energy),
+    ].filter((one) => typeof one === 'string')
+  }
+}
+
+export function StatusTag({
+  run,
+}: {
+  run: Pick<Card, 'endedAt'> & { isWaiting?: boolean }
+}) {
+  const { t } = useLanguage()
+  if (run.isWaiting) {
+    return <Tag kind="upcoming">{t.status.waiting}</Tag>
+  }
   return run.endedAt ? (
     <Tag kind="done">{t.status.done}</Tag>
   ) : (
@@ -58,7 +82,7 @@ function Portraits({ run }: { run: Card }) {
         text:
           one.cause === 'left'
             ? t.grave.left(one.game)
-            : t.grave.died(one.game),
+            : t.grave[one.cause](one.game),
       }))
     : byUrgency(run.team).map((one) => ({
         ...one,
@@ -93,6 +117,7 @@ export function RunCard({
   const { t, day, ago } = useLanguage()
   const { name } = useChampions()
   const last = run.lastGame
+  const modes = useModes()(run)
   const dates = run.endedAt
     ? t.runs.ended(day(run.endedAt))
     : t.runs.started(day(run.startedAt))
@@ -120,6 +145,9 @@ export function RunCard({
           <span className="font-semibold text-muted text-xs">
             {showPlayer ? t.runs.by(run.player.displayName) : dates}
           </span>
+          {modes.length > 0 && (
+            <span className="font-semibold text-xs">{modes.join(', ')}</span>
+          )}
         </span>
         <StatusTag run={run} />
       </span>
@@ -179,6 +207,10 @@ export interface RankedRun {
   captures: number
   alive: number
   endedAt: string | null
+  isWaiting?: boolean
+  /** Absents de l'exemple de la page d'accueil. */
+  settings?: Settings
+  isSoul?: boolean
 }
 
 export function Ranking({
@@ -193,6 +225,9 @@ export function Ranking({
 }) {
   const { t } = useLanguage()
   const head = t.groups.columns
+  const modes = useModes()
+  const modesOf = ({ settings, isSoul = false }: RankedRun) =>
+    settings ? modes({ settings, isSoul }).join(', ') : ''
   const nameOf = (run: RankedRun) =>
     linked ? (
       <Link
@@ -249,7 +284,10 @@ export function Ranking({
                     )}
                   </span>
                 </td>
-                <td className="wrap-anywhere px-5 text-nav">{nameOf(run)}</td>
+                <td className="wrap-anywhere px-5 text-nav">
+                  {nameOf(run)}
+                  <span className="block text-xs">{modesOf(run)}</span>
+                </td>
                 {[run.wins, run.captures, run.alive].map((value, column) => (
                   <td
                     className="num px-5 text-[30px]"
@@ -289,6 +327,7 @@ export function Ranking({
                   ? t.status.done.toLowerCase()
                   : `${run.alive} ${t.alive(run.alive)}`}
               </span>
+              <span className="truncate text-xs">{modesOf(run)}</span>
             </span>
             <span className="flex flex-col text-xs">
               <span className="num text-[24px] leading-[26px]">{run.wins}</span>

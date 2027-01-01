@@ -1,7 +1,10 @@
-export const STARTERS = 5
-export const MAX_LOYALTY = 10
-export const MAX_ENERGY = 5
+import type { Role } from '@zychid/riot/match'
+
+/** Places dans l'équipe ; les champions en plus vont au stockage. */
+export const TEAM = 5
 export const LOCK_GAMES = 2
+/** Vivants perdus en hardcore sur une défaite hors équipe, au lieu d'un. */
+const HARDCORE_VICTIMS = 2
 /** Une partie sur trois, en moyenne, cache une roulette. */
 const ROULETTE_ODDS = 1 / 3
 
@@ -19,16 +22,42 @@ export interface Member {
 
 export interface Fallen {
   championId: number
-  cause: 'died' | 'left'
+  /** Mort au combat, parti, ou emporté par son lien en Soul Link. */
+  cause: 'died' | 'left' | 'linked'
   game: number
 }
 
-/** Ce que le joueur fait entre deux parties, daté en millisecondes. */
+/** Les choix du joueur à la création, fixés pour tout le run. */
+export interface Settings {
+  starters: number
+  loyalty: number
+  energy: number
+  isHardcore: boolean
+  /** Mono-rôle : départ et roulettes n'y donnent que des champions de ce rôle. */
+  role: Role | null
+  /** Parti du tirage commun de son groupe. */
+  isShared: boolean
+}
+
+export const DEFAULTS: Settings = {
+  starters: 5,
+  loyalty: 10,
+  energy: 5,
+  isHardcore: false,
+  role: null,
+  isShared: false,
+}
+
+/** Ce qui arrive entre deux parties, daté en millisecondes. */
 export type Move =
   | { type: 'swap'; a: number; b: number | null; at: number }
   | { type: 'claim'; championId: number; at: number }
+  /** Son champion lié est tombé chez le partenaire. */
+  | { type: 'lose'; championId: number; at: number }
 
 export interface RunState {
+  /** Absent des runs commencés avant les réglages. */
+  settings?: Settings
   team: Member[]
   /** Au-delà de cinq champions ; les jauges y sont en pause. */
   storage: Member[]
@@ -61,30 +90,48 @@ export interface Game {
 }
 
 export type RunEvent =
-  | { type: 'died' | 'left' | 'locked'; championId: number }
+  | { type: 'died' | 'left' | 'linked' | 'locked'; championId: number }
   | { type: 'over' }
 
-const recruit = (championId: number): Member => ({
-  championId,
-  loyalty: MAX_LOYALTY,
-  energy: MAX_ENERGY,
-  rest: 0,
-})
+export const settingsOf = ({ settings }: Pick<RunState, 'settings'>) =>
+  settings ?? DEFAULTS
+
+const recruit = (
+  championId: number,
+  { loyalty, energy }: Settings,
+): Member => ({ championId, loyalty, energy, rest: 0 })
+
+/** Tous les vivants, équipe puis stockage. */
+export const aliveIn = ({ team, storage }: RunState) =>
+  [...team, ...storage].map((m) => m.championId)
 
 const pick = <T>(items: T[], rng: Rng): T | undefined =>
   items[Math.floor(rng() * items.length)]
 
-export function startRun(championIds: number[], rng: Rng): RunState {
+/** Les champions dans un ordre au hasard. */
+export function shuffle(championIds: number[], rng: Rng, count?: number) {
   const pool = [...new Set(championIds)]
-  if (pool.length < STARTERS) {
-    throw new Error(`Il faut au moins ${STARTERS} champions pour un départ`)
-  }
-  const team = Array.from({ length: STARTERS }, () =>
-    pool.splice(Math.floor(rng() * pool.length), 1).map(recruit),
+  const length = Math.min(pool.length, count ?? pool.length)
+  return Array.from({ length }, () =>
+    pool.splice(Math.floor(rng() * pool.length), 1),
   ).flat()
+}
+
+/** Part avec les premiers champions d'un tirage déjà fait. */
+export function startWith(
+  drawn: number[],
+  rng: Rng,
+  settings = DEFAULTS,
+): RunState {
+  const { starters } = settings
+  if (drawn.length < starters) {
+    throw new Error(`Il faut au moins ${starters} champions pour un départ`)
+  }
+  const members = drawn.slice(0, starters).map((id) => recruit(id, settings))
   return {
-    team,
-    storage: [],
+    settings,
+    team: members.slice(0, TEAM),
+    storage: members.slice(TEAM),
     fallen: [],
     games: 0,
     wins: 0,
@@ -95,6 +142,28 @@ export function startRun(championIds: number[], rng: Rng): RunState {
   }
 }
 
+export const startRun = (
+  championIds: number[],
+  rng: Rng,
+  settings = DEFAULTS,
+) => startWith(shuffle(championIds, rng, settings.starters), rng, settings)
+
+function loseLinked(state: RunState, championId: number): RunState | null {
+  const stays = (m: Member) => m.championId !== championId
+  const team = state.team.filter(stays)
+  const storage = state.storage.filter(stays)
+  if (aliveIn(state).length === team.length + storage.length) {
+    return null
+  }
+  const fallen = { championId, cause: 'linked' as const, game: state.games }
+  return regroup({
+    ...state,
+    team,
+    storage,
+    fallen: [...state.fallen, fallen],
+  })
+}
+
 /** L'état après le geste, ou rien s'il est impossible. */
 export function applyMove(state: RunState, move: Move): RunState | null {
   const { team, storage } = state
@@ -102,13 +171,17 @@ export function applyMove(state: RunState, move: Move): RunState | null {
     if (!state.pending.includes(move.championId)) {
       return null
     }
-    const zone = team.length < STARTERS ? 'team' : 'storage'
+    const zone = team.length < TEAM ? 'team' : 'storage'
     return {
       ...state,
-      [zone]: [...state[zone], recruit(move.championId)],
+      [zone]: [...state[zone], recruit(move.championId, settingsOf(state))],
       pending: state.pending.filter((id) => id !== move.championId),
       captures: state.captures + 1,
     }
+  }
+
+  if (move.type === 'lose') {
+    return loseLinked(state, move.championId)
   }
 
   const all = [...team, ...storage]
@@ -124,7 +197,7 @@ export function applyMove(state: RunState, move: Move): RunState | null {
       : null
   }
   if (!team.includes(a)) {
-    return team.length < STARTERS
+    return team.length < TEAM
       ? {
           ...state,
           team: [...team, a],
@@ -144,12 +217,15 @@ export const current = (state: RunState): RunState =>
     moves: [],
   })
 
-function playedGauges(member: Member, isLastAlive: boolean): Member {
+function playedGauges(
+  member: Member,
+  isLastAlive: boolean,
+  { loyalty }: Settings,
+): Member {
   // Un champion verrouillé joué quand même garde ses jauges.
   if (member.rest > 0) {
     return member
   }
-  const loyalty = MAX_LOYALTY
   if (isLastAlive) {
     return { ...member, loyalty }
   }
@@ -157,26 +233,31 @@ function playedGauges(member: Member, isLastAlive: boolean): Member {
   return { ...member, loyalty, energy, rest: energy === 0 ? LOCK_GAMES : 0 }
 }
 
-function benchedGauges(member: Member): Member {
+function benchedGauges(member: Member, { energy }: Settings): Member {
   const rest = Math.max(0, member.rest - 1)
   return {
     ...member,
     loyalty: member.loyalty - 1,
     rest,
-    energy: rest > 0 ? member.energy : MAX_ENERGY,
+    energy: rest > 0 ? member.energy : energy,
   }
 }
 
-/** Le champion joué, ou un vivant au hasard s'il n'avait pas le droit de jouer. */
-const victimOf = (
+/** Le champion joué, ou des vivants au hasard s'il n'avait pas le droit de jouer. */
+const victimsOf = (
   alive: Member[],
   game: Game,
   isEligible: boolean,
+  { isHardcore }: Settings,
   rng: Rng,
 ) =>
   isEligible
     ? alive.filter((m) => m.championId === game.championId)
-    : [pick(alive, rng)].filter((m) => m !== undefined)
+    : shuffle(
+        alive.map((m) => m.championId),
+        rng,
+        isHardcore ? HARDCORE_VICTIMS : 1,
+      ).flatMap((id) => alive.filter((m) => m.championId === id))
 
 const isLocked = (team: Member[], championId: number) =>
   team.some((m) => m.championId === championId && m.rest > 0)
@@ -214,7 +295,7 @@ function regroup(state: RunState): RunState {
     return next
   }
   const team = next.team.map((m) =>
-    m.rest > 0 ? { ...m, rest: 0, energy: MAX_ENERGY } : m,
+    m.rest > 0 ? { ...m, rest: 0, energy: settingsOf(state).energy } : m,
   )
   return { ...next, team }
 }
@@ -235,6 +316,10 @@ export function applyGame(
   }
 
   const state = stateAt(before, game.startedAt)
+  if (state.team.length === 0) {
+    return { state: before, events: [], roulette: null }
+  }
+  const settings = settingsOf(state)
   const games = state.games + 1
   const isLastAlive = state.team.length + state.storage.length === 1
 
@@ -243,12 +328,16 @@ export function applyGame(
 
   const gauged = state.team.map((member) =>
     member === played
-      ? playedGauges(member, isLastAlive)
-      : benchedGauges(member),
+      ? playedGauges(member, isLastAlive, settings)
+      : benchedGauges(member, settings),
   )
-  const left = gauged.filter((m) => m.loyalty <= 0)
-  const alive = [...gauged, ...state.storage].filter((m) => !left.includes(m))
-  const died = game.win ? [] : victimOf(alive, game, isEligible, rng)
+  // En hardcore, le stockage ne met plus la loyauté à l'abri.
+  const stored = settings.isHardcore
+    ? state.storage.map((m) => ({ ...m, loyalty: m.loyalty - 1 }))
+    : state.storage
+  const left = [...gauged, ...stored].filter((m) => m.loyalty <= 0)
+  const alive = [...gauged, ...stored].filter((m) => !left.includes(m))
+  const died = game.win ? [] : victimsOf(alive, game, isEligible, settings, rng)
 
   const events: RunEvent[] = [
     ...left.map(({ championId }) => ({ type: 'left' as const, championId })),
@@ -264,7 +353,7 @@ export function applyGame(
   ]
   const isAlive = (m: Member) => alive.includes(m) && !died.includes(m)
   const team = gauged.filter(isAlive)
-  const storage = state.storage.filter(isAlive)
+  const storage = stored.filter(isAlive)
 
   const hasWon = game.win && isEligible
   const roulette = state.roulette

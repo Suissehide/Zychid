@@ -33,6 +33,9 @@
 | Chaque compte engagé a sa ligne et son maximum de parties sur Elorace | Engager plusieurs comptes donne plus de chances de gagner | Lignes reliées par le pseudo, confiance entre amis |
 | Un joueur peut recommencer jusqu'à un bon tirage | Départs avantageux | Afficher les runs abandonnés dans le groupe |
 | Le verrou ne sert qu'après 5 victoires d'affilée avec un champion | Règle rarement vue | À observer, puis ajuster |
+| Riot ne publie pas le rôle des champions | La liste du mono-rôle est tenue à la main, un nouveau champion compte pour tous les rôles | `riot/src/roles.ts` à compléter à chaque nouveau champion |
+| En Soul Link, chacun joue à son rythme | Un partenaire qui arrête de jouer bloque les captures à lier, pas le run | À observer avec un vrai duo |
+| Les réglages changent la difficulté | Dans un groupe, un départ à dix champions part favori | Réglages affichés au classement |
 | On suppose que le joueur possède tous les champions | Un tirage peut être injouable | Accepté, voir « Relancer un tirage » plus bas |
 
 ### Limites d'Elorace
@@ -72,14 +75,9 @@
 
 ### Nuzlol
 
-1. **Soul Link** : deux joueurs, champions liés, si l'un meurt l'autre aussi.
-2. **Mono-rôle** : tirages limités à un rôle.
-3. **Hardcore** : pas de seconde chance, règles plus dures sur les champions hors équipe.
-4. **Même départ pour tous** : un groupe commence avec les cinq mêmes champions.
-5. **Relancer un tirage** : une fois par run, pour un champion que l'on ne possède pas.
-6. **Réglages du run** : taille de départ, points de loyauté et d'énergie.
-7. **Avant la partie** : rappel des champions disponibles et de ceux sur le point de partir.
-8. **Bilan** : statistiques par champion, records personnels, succès.
+1. **Relancer un tirage** : une fois par run, pour un champion que l'on ne possède pas.
+2. **Avant la partie** : rappel des champions disponibles et de ceux sur le point de partir.
+3. **Bilan** : statistiques par champion, records personnels, succès.
 
 ### Elorace
 

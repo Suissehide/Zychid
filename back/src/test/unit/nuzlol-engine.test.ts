@@ -2,6 +2,7 @@ import {
   applyGame,
   applyMove,
   current,
+  DEFAULTS,
   type Game,
   type RunEvent,
   type RunState,
@@ -384,4 +385,73 @@ test('l’état reçu n’est jamais modifié', () => {
   const before = structuredClone(state)
   applyGame(state, game({ win: false }), 'kills', first)
   expect(state).toEqual(before)
+})
+
+describe('réglages', () => {
+  const settings = { ...DEFAULTS, starters: 7, loyalty: 6, energy: 3 }
+
+  test('fixent la taille du départ et le maximum des jauges', () => {
+    const state = startRun([1, 2, 3, 4, 5, 6, 7, 8], Math.random, settings)
+    expect(state.team).toHaveLength(5)
+    expect(state.storage).toHaveLength(2)
+    const id = state.team[0]?.championId ?? 0
+    const { state: next } = applyGame(
+      state,
+      game({ championId: id }),
+      'kills',
+      first,
+    )
+    expect(find(next, id)).toMatchObject({ loyalty: 6, energy: 2 })
+    expect(next.team[1]).toMatchObject({ loyalty: 5, energy: 3 })
+  })
+
+  test('hardcore : deux vivants perdus hors équipe, et un stockage qui n’abrite plus', () => {
+    const state = {
+      ...run(member(1), member(2)),
+      settings: { ...DEFAULTS, isHardcore: true },
+      storage: [member(3, { loyalty: 1 }), member(4)],
+    }
+    const { state: next } = applyGame(
+      state,
+      game({ championId: 99, win: false }),
+      'kills',
+      first,
+    )
+    expect(next.fallen.map(({ championId, cause }) => [championId, cause]))
+      // Le 3 part, faute de loyauté ; deux autres meurent.
+      .toEqual([
+        [3, 'left'],
+        [1, 'died'],
+        [2, 'died'],
+      ])
+    expect(next.team).toMatchObject([{ championId: 4, loyalty: 9 }])
+  })
+})
+
+describe('Soul Link', () => {
+  const lose = (championId: number, at: number) => ({
+    type: 'lose' as const,
+    championId,
+    at,
+  })
+
+  test('le champion lié tombe tout de suite', () => {
+    const state = { ...run(member(1), member(2)), moves: [lose(2, 500)] }
+    expect(current(state)).toMatchObject({
+      team: [{ championId: 1 }],
+      fallen: [{ championId: 2, cause: 'linked', game: 0 }],
+    })
+  })
+
+  test('mais finit la partie qu’il jouait déjà', () => {
+    const state = {
+      ...run(member(1), member(2)),
+      moves: [lose(1, 2000)],
+      roulette: false,
+    }
+    const { state: next } = applyGame(state, game({}), 'kills', last)
+    expect(next.wins).toBe(1)
+    expect(ids(next.team)).toEqual([1, 2])
+    expect(ids(current(next).team)).toEqual([2])
+  })
 })

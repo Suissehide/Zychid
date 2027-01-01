@@ -21,6 +21,12 @@ Les deux sites sont prêts mais pas encore en ligne. Ils existent en français e
 - **Loyauté** : un champion trop longtemps délaissé quitte l'équipe.
 - **Énergie** : un champion joué trop souvent d'affilée doit se reposer.
 - **Fin** : plus personne en vie. Le score est le nombre de victoires, puis de captures.
+- **Modes**, au choix à la création du run :
+  - **Mono-rôle** : le départ et les roulettes ne donnent que des champions d'un rôle.
+  - **Hardcore** : une défaite hors équipe tue deux champions, et la loyauté baisse aussi au stockage.
+  - **Soul Link** : deux joueurs, des champions liés par paires. Quand l'un tombe, l'autre aussi.
+  - **Même départ pour tous** : l'organisateur d'un groupe tire un départ commun à tous les prochains runs.
+- **Réglages** : 3 à 10 champions au départ, 5 à 20 points de loyauté, 2 à 10 points d'énergie.
 - **Messages Discord** : les morts, la fin du run et, au choix, les captures, dans un salon relié par le joueur.
 
 Les règles complètes sont sur la page « Règles » du site.

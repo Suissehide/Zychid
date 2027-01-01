@@ -39,10 +39,13 @@ export async function acceptInvite(
   if (used) {
     return true
   }
-  // Le lien d'un groupe ou d'un défi vaut invitation : un ami arrive sans code.
+  // Le lien d'un groupe, d'un défi ou d'un Soul Link vaut invitation : un ami arrive sans code.
   const link = { inviteCode, inviteExpiresAt: { gt: new Date() } }
   return Boolean(
     (await tx.group.count({ where: link })) ||
+      (await tx.soulLink.count({
+        where: { code: inviteCode, runs: { some: {} } },
+      })) ||
       (await tx.challenge.count({
         where: { ...link, endsAt: { gt: new Date() } },
       })),

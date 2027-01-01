@@ -2,13 +2,18 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { Refusal } from '../../domain/errors'
+import { settingsOf } from '../../domain/nuzlol/engine'
 import {
+  CHOICES,
+  cancelRun,
   createRun,
   QUEUES,
   refreshRun,
   spin,
+  stateOf,
   swap,
 } from '../../domain/nuzlol/runs'
+import { findSoulHost } from '../../domain/nuzlol/soul'
 import { RUN_INCLUDE, toRunCard, toRunPage } from '../../domain/nuzlol/views'
 import type { Deps } from './server'
 
@@ -68,6 +73,9 @@ export const runRoutes =
             captureOn: z.enum(['kills', 'assists']),
             isPublic: z.boolean(),
             groupId: z.uuid().optional(),
+            settings: CHOICES.prefault({}),
+            isSoul: z.boolean().optional(),
+            soulCode: z.string().max(64).optional(),
           }),
         },
       },
@@ -79,6 +87,33 @@ export const runRoutes =
           request.body,
         )
         return reply.code(201).send({ id: run.id, starters: run.starters })
+      },
+    )
+
+    app.delete('/runs/:id', { schema: { params } }, async (request, reply) => {
+      const { id } = await findMine(request.params.id, request.user.id)
+      await cancelRun(prisma, id)
+      return reply.code(204).send()
+    })
+
+    /** Ce que propose un lien Soul Link, avant de le rejoindre. */
+    app.get(
+      '/soul/:code',
+      { schema: { params: z.object({ code: z.string().max(64) }) } },
+      async (request) => {
+        const host = await findSoulHost(
+          prisma,
+          request.params.code,
+          request.user.id,
+        )
+        const { displayName } = await prisma.user.findUniqueOrThrow({
+          where: { id: host.userId },
+        })
+        return {
+          player: displayName,
+          name: host.name,
+          settings: settingsOf(stateOf(host)),
+        }
       },
     )
 

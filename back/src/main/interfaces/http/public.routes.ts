@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
 
 import { Refusal } from '../../domain/errors'
+import { DEFAULTS } from '../../domain/nuzlol/engine'
 import { groupRuns, RUN_INCLUDE, toRunPage } from '../../domain/nuzlol/views'
 import type { Deps } from './server'
 import { currentUser } from './session'
@@ -41,7 +42,7 @@ export const publicRoutes =
         throw new Refusal(404, 'introuvable')
       }
       const page = await toRunPage(prisma, run, viewer?.id)
-      if (!(run.isPublic || page.isMine || page.group)) {
+      if (!(run.isPublic || page.isMine || page.group || page.soul?.isPair)) {
         throw new Refusal(403, 'prive')
       }
       return page
@@ -67,6 +68,8 @@ export const publicRoutes =
         owner: group.owner,
         isOwner: group.ownerId === viewer?.id,
         isMember,
+        /** Même départ pour tous : les premiers champions du tirage commun. */
+        draw: group.draw.slice(0, DEFAULTS.starters),
         members: group.members.map((member) => member.user),
         invite: isMember
           ? {
@@ -96,6 +99,7 @@ export const publicRoutes =
           name: group.name,
           owner: group.owner,
           isExpired,
+          isShared: group.draw.length > 0,
           groupId: isMember ? group.id : null,
           members: isExpired ? [] : group.members.map((m) => m.user),
         }

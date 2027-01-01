@@ -1,8 +1,10 @@
 import { randomInt } from 'node:crypto'
 import type { Champions } from '@zychid/riot/champions'
 import type { RiotClient } from '@zychid/riot/client'
-import { readGame } from '@zychid/riot/match'
+import { ROLES, readGame } from '@zychid/riot/match'
 import type { Region } from '@zychid/riot/regions'
+import { isPlayedIn } from '@zychid/riot/roles'
+import { z } from 'zod'
 
 import type { Prisma } from '../../../generated/client'
 import type { PrismaClient } from '../../infra/orm/prisma'
@@ -13,12 +15,24 @@ import {
   applyGame,
   applyMove,
   current,
+  DEFAULTS,
   type Move,
   type Roulette,
   type RunState,
-  startRun,
+  type Settings,
+  settingsOf,
+  shuffle,
+  startWith,
   stateAt,
 } from './engine'
+import {
+  findSoulHost,
+  joinSoul,
+  lockSoul,
+  newSoulCode,
+  pairUp,
+  shareFate,
+} from './soul'
 
 /** SoloQ, Flex, normale draft. */
 export const QUEUES = [420, 440, 400] as const
@@ -27,7 +41,16 @@ const LONG_GAME_MS = 3 * 60 * 60 * 1000
 /** Gestes gardés entre deux parties. */
 const MAX_MOVES = 500
 
-const rng = () => randomInt(2 ** 32) / 2 ** 32
+/** Ce que le joueur règle à la création ; le reste est décidé par le serveur. */
+export const CHOICES = z.object({
+  starters: z.int().min(3).max(10).default(DEFAULTS.starters),
+  loyalty: z.int().min(5).max(20).default(DEFAULTS.loyalty),
+  energy: z.int().min(2).max(10).default(DEFAULTS.energy),
+  isHardcore: z.boolean().default(false),
+  role: z.enum(ROLES).nullable().default(null),
+})
+
+export const rng = () => randomInt(2 ** 32) / 2 ** 32
 const json = (value: unknown) => value as Prisma.InputJsonValue
 
 export const stateOf = (run: { state: unknown }) => run.state as RunState
@@ -39,6 +62,11 @@ interface NewRun {
   captureOn: 'kills' | 'assists'
   isPublic: boolean
   groupId?: string
+  settings: z.infer<typeof CHOICES>
+  /** Soul Link : le run attend un partenaire. */
+  isSoul?: boolean
+  /** Soul Link : le run rejoint celui qui a envoyé ce code. */
+  soulCode?: string
 }
 
 export async function createRun(
@@ -53,6 +81,7 @@ export async function createRun(
     input.groupId
       ? prisma.groupMember.findUnique({
           where: { groupId_userId: { groupId: input.groupId, userId } },
+          include: { group: { select: { draw: true } } },
         })
       : null,
     prisma.run.count({ where: { userId, endedAt: null } }),
@@ -69,26 +98,62 @@ export async function createRun(
   const list = await champions().catch(() => {
     throw new Refusal(503, 'riot')
   })
-  const state = startRun(
-    list.champions.map((champion) => champion.id),
-    rng,
-  )
-  return prisma.run.create({
-    data: {
-      name: input.name,
-      userId,
-      groupId: input.groupId,
-      isPublic: input.isPublic,
-      queues: [...new Set(input.queues)],
-      captureOn: input.captureOn,
-      state: json(state),
-      starters: state.team.map((member) => member.championId),
-      accounts: { create: accountIds.map((accountId) => ({ accountId })) },
-    },
+  const order = membership?.group.draw ?? []
+  return prisma.$transaction(async (tx) => {
+    const host = input.soulCode
+      ? await findSoulHost(tx, input.soulCode, userId)
+      : null
+    // En Soul Link, les deux runs suivent les réglages du premier ; chacun garde son rôle.
+    const settings: Settings = {
+      ...(host ? settingsOf(stateOf(host)) : input.settings),
+      role: input.settings.role,
+      isShared: order.length > 0,
+    }
+    const { role, starters } = settings
+    const ids = list.champions.map((champion) => champion.id)
+    const pool = (order.length > 0 ? order : ids).filter(
+      (id) => role === null || isPlayedIn(id, role),
+    )
+    const drawn = order.length > 0 ? pool : shuffle(pool, rng, starters)
+    const state = startWith(drawn, rng, settings)
+    const soul =
+      input.isSoul && !host
+        ? await tx.soulLink.create({ data: { code: newSoulCode() } })
+        : null
+    const run = await tx.run.create({
+      data: {
+        name: input.name,
+        userId,
+        groupId: input.groupId,
+        isPublic: input.isPublic,
+        queues: [...new Set(input.queues)],
+        captureOn: input.captureOn,
+        state: json(state),
+        starters: drawn.slice(0, starters),
+        accounts: { create: accountIds.map((accountId) => ({ accountId })) },
+        soulLinkId: soul?.id,
+      },
+    })
+    if (host) {
+      await joinSoul(tx, host, run)
+    }
+    return run
   })
 }
 
-const lockRun = async (tx: Prisma.TransactionClient, id: string) => {
+/** Un run qui attend encore son partenaire peut être retiré. */
+export function cancelRun(prisma: PrismaClient, id: string) {
+  return prisma.$transaction(async (tx) => {
+    const soul = await lockSoul(tx, id)
+    if (!soul?.code) {
+      throw new Refusal(409, 'geste')
+    }
+    await tx.run.delete({ where: { id } })
+    await tx.soulLink.delete({ where: { id: soul.id } })
+  })
+}
+
+export const lockRun = async (tx: Prisma.TransactionClient, id: string) => {
   await tx.$queryRaw`SELECT 1 FROM "Run" WHERE id = ${id} FOR UPDATE`
   return tx.run.findUnique({ where: { id } })
 }
@@ -123,6 +188,7 @@ export const swap = (
 /** Le champion, tiré dès la fin de la partie, rejoint le joueur. */
 export const spin = (prisma: PrismaClient, runId: string, matchId: string) =>
   prisma.$transaction(async (tx) => {
+    const soul = await lockSoul(tx, runId)
     const game = await tx.runGame.findUnique({
       where: { runId_matchId: { runId, matchId } },
     })
@@ -131,6 +197,9 @@ export const spin = (prisma: PrismaClient, runId: string, matchId: string) =>
       throw new Refusal(409, 'geste')
     }
     await play(tx, runId, { type: 'claim', championId, at: Date.now() })
+    if (soul) {
+      await pairUp(tx, soul.id)
+    }
   })
 
 type Game = ReturnType<typeof readGame> & { matchId: string }
@@ -138,6 +207,7 @@ type Game = ReturnType<typeof readGame> & { matchId: string }
 /** Applique une partie une seule fois, même si deux lectures se croisent. */
 export function saveGame(prisma: PrismaClient, runId: string, game: Game) {
   return prisma.$transaction(async (tx) => {
+    const soul = await lockSoul(tx, runId)
     const run = await lockRun(tx, runId)
     const known = await tx.runGame.findUnique({
       where: { runId_matchId: { runId, matchId: game.matchId } },
@@ -146,9 +216,15 @@ export function saveGame(prisma: PrismaClient, runId: string, game: Game) {
       return
     }
     const before = stateOf(run)
+    const { role } = settingsOf(before)
+    const inRole = (id: number) => role === null || isPlayedIn(id, role)
     const { state, events, roulette } = applyGame(
       before,
-      game,
+      {
+        ...game,
+        kills: game.kills.filter(inRole),
+        assists: game.assists.filter(inRole),
+      },
       run.captureOn,
       rng,
     )
@@ -175,9 +251,18 @@ export function saveGame(prisma: PrismaClient, runId: string, game: Game) {
       where: { id: runId },
       data: {
         state: json(state),
-        endedAt: state.team.length === 0 ? game.endedAt : null,
+        // Un lien tombé pendant la partie ne compte qu'après elle.
+        endedAt: current(state).team.length === 0 ? game.endedAt : null,
       },
     })
+    if (soul) {
+      const lost = events.flatMap((event) =>
+        event.type === 'died' || event.type === 'left'
+          ? [event.championId]
+          : [],
+      )
+      await shareFate(tx, soul.id, runId, lost, game.endedAt)
+    }
   })
 }
 
@@ -220,6 +305,23 @@ async function readNewGames(
   return games.sort((a, b) => a.endedAt.getTime() - b.endedAt.getTime())
 }
 
+/** Le run et celui de son partenaire en cours, à lire ensemble ; rien tant qu'il attend. */
+async function crewOf(prisma: PrismaClient, runId: string) {
+  const run = await prisma.run.findUnique({
+    where: { id: runId },
+    include: {
+      soulLink: {
+        include: { runs: { where: { endedAt: null }, select: { id: true } } },
+      },
+    },
+  })
+  if (run?.soulLink?.code) {
+    return []
+  }
+  const others = run?.soulLink?.runs.map(({ id }) => id) ?? []
+  return [runId, ...others.filter((id) => id !== runId)]
+}
+
 const reading = new Map<string, Promise<void>>()
 
 /** Lit les nouvelles parties d'un run. Une panne de Riot laisse le run en l'état. */
@@ -235,21 +337,49 @@ export function syncRun(
   }
   const work = (async () => {
     const now = new Date()
-    try {
-      for (const game of await readNewGames(prisma, riot, runId)) {
-        await saveGame(prisma, runId, game)
+    const games: { id: string; game: Game }[] = []
+    const read: string[] = []
+    // La panne de l'un n'empêche pas de lire l'autre.
+    const attempt = async (id: string, task: () => Promise<void>) => {
+      try {
+        await task()
+        return true
+      } catch (error) {
+        onError(error)
+        await prisma.run.updateMany({
+          where: { id },
+          data: { triedAt: now, readFailed: true },
+        })
+        return false
       }
-      await prisma.run.updateMany({
-        where: { id: runId },
-        data: { readAt: now, triedAt: now, readFailed: false },
-      })
-    } catch (error) {
-      onError(error)
-      await prisma.run.updateMany({
-        where: { id: runId },
-        data: { triedAt: now, readFailed: true },
-      })
     }
+    for (const id of await crewOf(prisma, runId)) {
+      const isRead = await attempt(id, async () => {
+        for (const game of await readNewGames(prisma, riot, id)) {
+          games.push({ id, game })
+        }
+      })
+      if (isRead) {
+        read.push(id)
+      }
+    }
+    // Dans l'ordre où elles ont fini : une mort chez l'un change la suite chez l'autre.
+    games.sort((a, b) => a.game.endedAt.getTime() - b.game.endedAt.getTime())
+    const failed = new Set<string>()
+    for (const { id, game } of games) {
+      if (
+        !(
+          failed.has(id) ||
+          (await attempt(id, () => saveGame(prisma, id, game)))
+        )
+      ) {
+        failed.add(id)
+      }
+    }
+    await prisma.run.updateMany({
+      where: { id: { in: read.filter((id) => !failed.has(id)) } },
+      data: { readAt: now, triedAt: now, readFailed: false },
+    })
   })().finally(() => reading.delete(runId))
   reading.set(runId, work)
   return work
@@ -279,10 +409,17 @@ export async function syncActiveRuns(
 ) {
   const runs = await prisma.run.findMany({
     where: { endedAt: null },
-    select: { id: true },
+    select: { id: true, soulLinkId: true },
     orderBy: { triedAt: { sort: 'asc', nulls: 'first' } },
   })
-  for (const { id } of runs) {
-    await syncRun(prisma, riot, id, onError)
+  const seen = new Set<string>()
+  for (const { id, soulLinkId } of runs) {
+    // Lire un run Soul Link lit aussi son partenaire.
+    if (!(soulLinkId && seen.has(soulLinkId))) {
+      await syncRun(prisma, riot, id, onError)
+    }
+    if (soulLinkId) {
+      seen.add(soulLinkId)
+    }
   }
 }

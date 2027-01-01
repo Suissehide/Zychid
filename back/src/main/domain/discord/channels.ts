@@ -4,7 +4,7 @@ import type { PrismaClient } from '../../infra/orm/prisma'
 import { Refusal } from '../errors'
 import { current } from '../nuzlol/engine'
 import { stateOf } from '../nuzlol/runs'
-import { capturedBy } from './run-messages'
+import { capturedBy, linkedIn } from './run-messages'
 import { TEXTS, usernameOf } from './texts'
 
 /** Un salon sert à un défi ou à un run. */
@@ -54,7 +54,11 @@ const startOf = async (prisma: PrismaClient, target: Target) => {
     where: { id: target.runId },
   })
   const state = current(stateOf(run))
-  return { lastGame: state.games, captured: capturedBy(run.starters, state) }
+  return {
+    lastGame: state.games,
+    captured: capturedBy(run.starters, state),
+    linkedDeaths: linkedIn(state),
+  }
 }
 
 export async function linkChannel(

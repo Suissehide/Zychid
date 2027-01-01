@@ -59,7 +59,7 @@ export function InvitePage({ code }: { code: string }) {
       )
     }
     return me ? (
-      <Join code={code} />
+      <Join code={code} isShared={data.isShared} />
     ) : (
       <>
         <Button asChild>
@@ -110,12 +110,15 @@ export function InvitePage({ code }: { code: string }) {
   )
 }
 
-function Join({ code }: { code: string }) {
+function Join({ code, isShared }: { code: string; isShared: boolean }) {
   const { t, errorText } = useLanguage()
   const navigate = useNavigate()
   const runs = useQuery(queries.runs)
   const accounts = useQuery(common.accounts)
-  const free = runs.data?.filter((run) => !(run.endedAt || run.group)) ?? []
+  // Même départ pour tous : un run déjà commencé ne peut pas entrer.
+  const free = isShared
+    ? []
+    : (runs.data?.filter((run) => !(run.endedAt || run.group)) ?? [])
   const [picked, setPicked] = useState<string>()
   const runId = picked ?? free[0]?.id
   const join = useMutation({
@@ -162,6 +165,7 @@ function Join({ code }: { code: string }) {
           <option value="">{t.invite.none}</option>
         </SelectField>
       )}
+      {isShared && <Banner title={t.groups.shared}>{t.invite.shared}</Banner>}
       {join.error && <Banner title={errorText(join.error)} tone="error" />}
       <Button
         block

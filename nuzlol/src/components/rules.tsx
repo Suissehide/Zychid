@@ -4,7 +4,7 @@ import { useLanguage } from '../i18n'
 
 const ICONS = [Dices, Dices, Skull, CircleStop]
 
-export function RulesRecap() {
+export function RulesRecap({ starters }: { starters: number }) {
   const { t } = useLanguage()
   return (
     <ul className="m-0 list-none p-0">
@@ -18,7 +18,9 @@ export function RulesRecap() {
             <Icon aria-hidden size={22} />
             <span className="flex flex-col">
               <span className="font-bold text-nav">{title}</span>
-              <span className="text-muted text-xs">{text}</span>
+              <span className="text-muted text-xs">
+                {index === 0 ? t.create.recapTeam(starters) : text}
+              </span>
             </span>
           </li>
         )

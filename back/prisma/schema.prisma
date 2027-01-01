@@ -160,6 +160,8 @@ model Group {
   inviteExpiresAt DateTime
   ownerId         String
   owner           User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Même départ pour tous : les champions dans l'ordre où chaque run les prend. Vide sinon.
+  draw            Int[]
   members         GroupMember[]
   runs            Run[]
 }
@@ -203,10 +205,23 @@ model Run {
   accounts   RunAccount[]
   games      RunGame[]
   discord    DiscordChannel?
+  soulLinkId String?
+  soulLink   SoulLink?       @relation(fields: [soulLinkId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([groupId])
+  @@index([soulLinkId])
   @@index([endedAt])
+}
+
+/// Deux runs dont les champions sont liés par paires.
+model SoulLink {
+  id    String  @id @default(uuid())
+  /// Lien à envoyer au partenaire ; vide dès qu'il est arrivé.
+  code  String? @unique
+  /// Pair[] : pour chaque run, le champion de la paire.
+  pairs Json    @default("[]")
+  runs  Run[]
 }
 
 model RunAccount {
@@ -475,6 +490,8 @@ model DiscordChannel {
   /// Dernière partie et champions capturés déjà pris en compte.
   lastGame        Int            @default(0)
   captured        Int[]
+  /// Morts par Soul Link déjà prises en compte.
+  linkedDeaths    Int[]
   challenge       Challenge?     @relation(fields: [challengeId], references: [id], onDelete: Cascade)
   run             Run?           @relation(fields: [runId], references: [id], onDelete: Cascade)
   linkedBy        User           @relation(fields: [linkedById], references: [id], onDelete: Cascade)

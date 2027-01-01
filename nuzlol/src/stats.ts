@@ -81,11 +81,17 @@ function dudOf(games: Game[]) {
 
 /** Vivants après chaque partie, le départ d'abord. */
 function aliveCurve(games: Game[], run: Run) {
-  let count = run.starters.length
+  // Un lien tombé avant la première partie ne figure dans aucune.
+  let count =
+    run.starters.length - run.fallen.filter((one) => one.game === 0).length
   const points = [{ count, changes: [] as Game['events'] }]
   for (const { events } of games) {
     const changes = events.filter(
-      ({ type }) => type === 'captured' || type === 'died' || type === 'left',
+      ({ type }) =>
+        type === 'captured' ||
+        type === 'died' ||
+        type === 'left' ||
+        type === 'linked',
     )
     for (const { type } of changes) {
       count += type === 'captured' ? 1 : -1

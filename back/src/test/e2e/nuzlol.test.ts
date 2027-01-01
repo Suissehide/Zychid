@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { RiotError } from '@zychid/riot/client'
+import { isPlayedIn } from '@zychid/riot/roles'
 
 import { loadConfig } from '../../main/application/config'
 import { createProfiles } from '../../main/domain/elorace/profiles'
@@ -422,6 +423,171 @@ describe('run', () => {
     expect((await spin(leo)).status).toBe(409)
   })
 
+  test('suit les réglages choisis, mono-rôle compris', async () => {
+    const leo = await player('leo')
+    const settings = { starters: 6, loyalty: 8, energy: 3, role: 'UTILITY' }
+    const { body } = await newRun(leo, { settings })
+    expect(body.starters).toHaveLength(6)
+    expect(body.starters.every((id: number) => isPlayedIn(id, 'UTILITY'))).toBe(
+      true,
+    )
+    const { body: page } = await leo.call('GET', `/runs/${body.id}`)
+    expect(page.settings).toMatchObject(settings)
+    expect(page.team[0]).toMatchObject({ loyalty: 8, energy: 3 })
+    expect(page.storage).toHaveLength(1)
+
+    // Seuls les supports tués entrent dans la roulette.
+    await setState(body.id, { roulette: true })
+    const [support, other] = [true, false].map((isIn) =>
+      champions.find(
+        ({ id }) =>
+          isPlayedIn(id, 'UTILITY') === isIn && !body.starters.includes(id),
+      ),
+    )
+    const game = played(body.starters[0], {
+      win: true,
+      kills: [support?.id, other?.id],
+    })
+    await saveGame(prisma, body.id, game)
+    const { body: after } = await leo.call('GET', `/runs/${body.id}`)
+    expect(after.history[0].roulette.candidates).toEqual([
+      { championId: support?.id, kills: 1 },
+    ])
+  })
+
+  test('refuse des réglages hors limites', async () => {
+    const leo = await player('leo')
+    const { status } = await newRun(leo, { settings: { starters: 50 } })
+    expect(status).toBe(400)
+  })
+
+  describe('Soul Link', () => {
+    const pair = async () => {
+      const [leo, max] = [await player('leo'), await player('max')]
+      const a = await newRun(leo, {
+        isSoul: true,
+        isPublic: false,
+        settings: { loyalty: 8 },
+      })
+      const { body: waiting } = await leo.call('GET', `/runs/${a.body.id}`)
+      const { code } = waiting.soul
+      const b = await newRun(max, { soulCode: code })
+      return { leo, max, a: a.body, b: b.body, code, waiting }
+    }
+    const pageOf = async (who: Player, id: string) =>
+      (await who.call('GET', `/runs/${id}`)).body
+
+    test('attend le partenaire, puis lie les champions deux à deux', async () => {
+      const { leo, max, a, b, code, waiting } = await pair()
+      expect(waiting).toMatchObject({ isWaiting: true })
+      const page = await pageOf(leo, a.id)
+      expect(page).toMatchObject({ isWaiting: false, soul: { code: null } })
+      expect(page.soul.partner.runId).toBe(b.id)
+      expect(page.soul.links).toEqual(
+        a.starters.map((mine: number, index: number) => ({
+          mine,
+          theirs: b.starters[index],
+        })),
+      )
+      // Les réglages du premier valent pour les deux.
+      expect((await pageOf(max, b.id)).settings.loyalty).toBe(8)
+      // Le lien ne sert qu'une fois, et un run privé reste caché aux autres.
+      const eve = await player('eve')
+      expect((await newRun(eve, { soulCode: code })).status).toBe(410)
+      expect((await pageOf(eve, b.id)).soul).toMatchObject({
+        partner: null,
+        links: [],
+      })
+      expect((await eve.call('GET', `/runs/${a.id}`)).status).toBe(403)
+      expect((await max.call('GET', `/runs/${a.id}`)).status).toBe(200)
+    })
+
+    test('on ne se rejoint pas soi-même, et on peut renoncer tant qu’on est seul', async () => {
+      const leo = await player('leo')
+      const { body } = await newRun(leo, { isSoul: true })
+      const { soul } = await pageOf(leo, body.id)
+      expect((await newRun(leo, { soulCode: soul.code })).status).toBe(409)
+      expect((await leo.call('DELETE', `/runs/${body.id}`)).status).toBe(204)
+      expect(await prisma.run.count()).toBe(0)
+      const other = await newRun(leo)
+      const kept = await leo.call('DELETE', `/runs/${other.body.id}`)
+      expect(kept.status).toBe(409)
+    })
+
+    test('une mort emporte le champion lié, jusqu’à finir le run', async () => {
+      const { leo, max, a, b } = await pair()
+      for (const [index, championId] of a.starters.entries()) {
+        const at = Date.now() + index * 10_000
+        await saveGame(
+          prisma,
+          a.id,
+          played(championId, {
+            matchId: `M${index}`,
+            startedAt: at,
+            endedAt: new Date(at + 5000),
+          }),
+        )
+        if (index === 0) {
+          const page = await pageOf(max, b.id)
+          expect(page.team).toHaveLength(4)
+          expect(page.fallen).toMatchObject([
+            { championId: b.starters[0], cause: 'linked' },
+          ])
+          // Une partie chez le partenaire : la perte suivante s'y raconte.
+          await saveGame(
+            prisma,
+            b.id,
+            played(b.starters[1], {
+              win: true,
+              startedAt: at + 6000,
+              endedAt: new Date(at + 7000),
+            }),
+          )
+        }
+      }
+      expect((await pageOf(leo, a.id)).endedAt).not.toBeNull()
+      const page = await pageOf(max, b.id)
+      expect(page).toMatchObject({ wins: 1, team: [] })
+      expect(page.endedAt).not.toBeNull()
+      expect(page.history[0].events.at(-1)).toEqual({ type: 'over' })
+    })
+
+    test('deux lectures croisées ne se bloquent pas', async () => {
+      const { leo, max, a, b } = await pair()
+      await Promise.all([
+        saveGame(prisma, a.id, played(a.starters[0])),
+        saveGame(prisma, b.id, played(b.starters[1])),
+      ])
+      expect((await pageOf(leo, a.id)).team).toHaveLength(3)
+      expect((await pageOf(max, b.id)).team).toHaveLength(3)
+    })
+
+    test('les captures se lient à la prochaine du partenaire', async () => {
+      const { leo, max, a, b } = await pair()
+      const capture = async (who: Player, run: typeof a, skip: number[]) => {
+        await setState(run.id, { roulette: true })
+        const prize = champions.find(
+          ({ id }) => !run.starters.includes(id) && !skip.includes(id),
+        )?.id as number
+        const matchId = `C${run.id.slice(0, 8)}`
+        await saveGame(
+          prisma,
+          run.id,
+          played(run.starters[0], { matchId, win: true, kills: [prize] }),
+        )
+        await who.call('POST', `/runs/${run.id}/roulette`, { matchId })
+        return prize
+      }
+      const mine = await capture(leo, a, [])
+      expect((await pageOf(leo, a.id)).soul.links).toHaveLength(5)
+      const theirs = await capture(max, b, [])
+      expect((await pageOf(leo, a.id)).soul.links.at(-1)).toEqual({
+        mine,
+        theirs,
+      })
+    })
+  })
+
   test('on échange équipe et stockage, sauf chez les autres', async () => {
     const [leo, max] = [await player('leo'), await player('max')]
     const { body } = await newRun(leo)
@@ -461,6 +627,28 @@ describe('groupe', () => {
     // Le run privé reste lisible par les membres du groupe.
     const seen = await leo.call('GET', `/runs/${run.body.id}`)
     expect(seen.body).toMatchObject({ groupRank: 1, isMine: false })
+  })
+
+  test('même départ pour tous, jusqu’à un nouveau tirage', async () => {
+    const { leo, id, code } = await withGroup()
+    const max = await player('max')
+    const old = await newRun(max)
+    await leo.call('PATCH', `/groups/${id}`, { isShared: true })
+    // Un run déjà parti ne peut pas entrer.
+    const late = await max.call('POST', `/invites/${code}/join`, {
+      runId: old.body.id,
+    })
+    expect(late).toMatchObject({ status: 409, body: { error: 'meme-depart' } })
+    await max.call('POST', `/invites/${code}/join`, {})
+    const one = await newRun(leo, { groupId: id })
+    const two = await newRun(max, { groupId: id })
+    expect(two.body.starters).toEqual(one.body.starters)
+    const { body } = await max.call('GET', `/groups/${id}`)
+    expect(body.draw).toEqual(one.body.starters)
+    expect(body.runs[0].settings.isShared).toBe(true)
+
+    await leo.call('PATCH', `/groups/${id}`, { isShared: false })
+    expect((await leo.call('GET', `/groups/${id}`)).body.draw).toEqual([])
   })
 
   test('le lien vaut invitation, jusqu’à son expiration', async () => {

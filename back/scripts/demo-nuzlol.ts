@@ -1,16 +1,20 @@
 import type { Champion } from '@zychid/riot/champions'
+import { isPlayedIn } from '@zychid/riot/roles'
 
-import type { Prisma, User } from '../src/generated/client'
+import type { Prisma, Run, User } from '../src/generated/client'
 import { capturedBy } from '../src/main/domain/discord/run-messages'
 import {
+  aliveIn,
   applyGame,
   applyMove,
   type CaptureOn,
   current,
+  DEFAULTS,
   type Rng,
   type Roulette,
   type RunEvent,
   type RunState,
+  type Settings,
   startRun,
 } from '../src/main/domain/nuzlol/engine'
 import { DEMO_WEBHOOK } from '../src/main/infra/discord/demo'
@@ -30,6 +34,12 @@ interface Plan {
   isPublic?: boolean
   queues?: number[]
   captureOn?: CaptureOn
+  /** Modes et réglages, quand ils changent. */
+  settings?: Partial<Settings>
+  /** Un des deux runs du Soul Link de la démonstration. */
+  isSoul?: boolean
+  /** Premier tirage essayé, pour que deux plans identiques aient d'autres champions. */
+  seed?: number
   readFailed?: boolean
   /** Heures depuis la dernière partie. */
   last: number
@@ -108,12 +118,15 @@ function choose({ team }: RunState, last: number | undefined, draw: Rng) {
 
 /** Un run joué en entier avec les vraies règles du site. */
 function simulate(plan: Plan, champions: number[], seed: number) {
+  const settings = { ...DEFAULTS, ...plan.settings }
+  const { role } = settings
+  const inRole = (id: number) => role === null || isPlayedIn(id, role)
   const { captureOn = 'kills', waiting = 1 } = plan
   const draw = createDraw(seed * 7919 + 1)
   const below = (limit: number) => Math.floor(draw() * limit)
   const some = () => champions[below(champions.length)] ?? 1
-  let state = startRun(champions, draw)
-  const starters = state.team.map(({ championId }) => championId)
+  let state = startRun(champions.filter(inRole), draw, settings)
+  const starters = aliveIn(state)
   const games: Played[] = []
   while (state.games < plan.games && !isOver(state)) {
     state = settle(state, state.games <= plan.games - waiting)
@@ -132,8 +145,8 @@ function simulate(plan: Plan, champions: number[], seed: number) {
         win,
         remake,
         startedAt: 1,
-        kills: hits(score.kills),
-        assists: hits(score.assists),
+        kills: hits(score.kills).filter(inRole),
+        assists: hits(score.assists).filter(inRole),
       },
       captureOn,
       draw,
@@ -154,7 +167,7 @@ function simulate(plan: Plan, champions: number[], seed: number) {
 }
 
 export function find(plan: Plan, champions: number[]) {
-  for (let seed = 1; seed <= MAX_SEEDS; seed += 1) {
+  for (let seed = plan.seed ?? 1; seed <= MAX_SEEDS; seed += 1) {
     const run = simulate(plan, champions, seed)
     if (run.state.games === plan.games && plan.until(run.state, run.games)) {
       return run
@@ -331,12 +344,39 @@ export const PLANS: Plan[] = [
     name: 'Jungle ou FF',
     player: 'JungleDiff42',
     group: 'La Faille du jeudi',
+    settings: { role: 'JUNGLE', isHardcore: true, loyalty: 8 },
     last: 12,
     luck: 0.6,
     games: 9,
     until: (state) => count(state) === 1,
   },
+  ...['Nyxelle', 'Pikalune'].map((player, index) => ({
+    // Deux runs liés, tout juste commencés.
+    name: ['Liés pour le pire', 'À la vie à la mort'][index] ?? '',
+    player,
+    group: 'Les copains',
+    isSoul: true,
+    seed: index + 1,
+    last: 0.3,
+    luck: 1,
+    games: 0,
+    until: () => true,
+  })),
 ]
+
+async function linkSouls(prisma: PrismaClient, [a, b]: Run[]) {
+  if (a && b) {
+    await prisma.soulLink.create({
+      data: {
+        runs: { connect: [{ id: a.id }, { id: b.id }] },
+        pairs: a.starters.map((id, index) => ({
+          [a.id]: id,
+          [b.id]: b.starters[index] as number,
+        })),
+      },
+    })
+  }
+}
 
 export async function addRuns(
   prisma: PrismaClient,
@@ -348,6 +388,7 @@ export async function addRuns(
   const ids = champions.map(({ id }) => id)
   // Un seul run relié à un salon Discord ; les autres montrent comment faire.
   let isLinked = false
+  const made: Run[] = []
   for (const [index, plan] of PLANS.entries()) {
     const { state, starters, games } = find(plan, ids)
     // Trois parties par soirée environ, la dernière en premier.
@@ -360,7 +401,7 @@ export async function addRuns(
     const hasChannel: boolean =
       !isLinked && plan.player === 'Zelkyn' && state.games > 0 && !isOver(state)
     isLinked ||= hasChannel
-    await prisma.run.create({
+    const run = await prisma.run.create({
       data: {
         name: plan.name,
         userId: userOf(plan.player).id,
@@ -402,5 +443,10 @@ export async function addRuns(
           : undefined,
       },
     })
+    made.push(run)
   }
+  await linkSouls(
+    prisma,
+    made.filter((_, index) => PLANS[index]?.isSoul),
+  )
 }

@@ -21,6 +21,10 @@ export const en: Dictionary = {
     'trop-de-runs': 'Five ongoing runs is the limit. Finish one first.',
     'trop-de-groupes': 'Ten groups is the limit.',
     'groupe-plein': 'This group is full.',
+    'meme-depart':
+      'Everyone here starts with the same champions. Join without a run, then start one.',
+    'soul-link': 'This link no longer works. Ask your friend for another one.',
+    'soul-link-soi': 'This is your own link. Send it to a friend.',
   },
   nav: {
     ...common.nav,
@@ -31,6 +35,7 @@ export const en: Dictionary = {
   status: {
     active: 'Ongoing',
     done: 'Over',
+    waiting: 'Waiting',
     private: 'Private',
     public: 'Public',
   },
@@ -49,6 +54,57 @@ export const en: Dictionary = {
     both: 'Double danger',
     last: 'Last one alive',
     locked: (n) => `${n} more game${s(n)}`,
+  },
+  roles: {
+    TOP: 'Top',
+    JUNGLE: 'Jungle',
+    MIDDLE: 'Mid',
+    BOTTOM: 'ADC',
+    UTILITY: 'Support',
+  },
+  modes: {
+    title: 'Modes',
+    role: 'Single role',
+    anyRole: 'Every role',
+    roleHint: 'Your draw and your roulettes only give champions of this role.',
+    mono: (role) => `${role} only`,
+    hardcore: 'Hardcore',
+    hardcoreText:
+      'Lose outside your team: two deaths instead of one. And loyalty drops in storage too.',
+    soul: 'Soul Link',
+    soulText:
+      'Two players, champions linked in pairs. One falls, so does the other. You get a link to send right after.',
+    shared: 'Same start',
+    starters: (n) => `${n} starters`,
+    loyalty: (n) => `Loyalty ${n}`,
+    energy: (n) => `Energy ${n}`,
+  },
+  settings: {
+    title: 'Settings',
+    starters: 'Starting champions',
+    loyalty: 'Loyalty points',
+    energy: 'Energy points',
+    less: 'Less',
+    more: 'More',
+    hint: 'Default: 5 champions, 10 loyalty, 5 energy. Beyond five, champions go to storage.',
+  },
+  soul: {
+    waiting: 'Your partner is missing',
+    waitingText:
+      'The run starts when they open the link. Games before that don’t count.',
+    link: 'Link to send to your friend',
+    cancel: 'Cancel this run',
+    keep: 'Keep the run',
+    cancelAsk: 'Cancel this run?',
+    cancelText: 'The link will stop working and the drawn team is gone.',
+    cancelled: 'Run cancelled',
+    joins: (name) => `Soul Link with ${name}`,
+    fixed: (starters, loyalty, energy, isHardcore) =>
+      `Shared settings: ${starters} starting champions, ${loyalty} loyalty, ${energy} energy${isHardcore ? ', hardcore' : ''}.`,
+    with: 'Linked to the run of',
+    hidden: 'Your partner’s run is private, or they’re gone.',
+    single: 'Not linked yet',
+    text: 'One dies or leaves, the other falls too. A capture links to your partner’s next one.',
   },
   hero: {
     leaving: 'About to leave, play now',
@@ -78,6 +134,7 @@ export const en: Dictionary = {
     noEffect: 'No effect on the run',
     captured: (name) => `${name}, from the roulette`,
     died: (name) => `${name} died`,
+    linked: (name) => `${name} falls with their link`,
     left: (name) => `${name} bailed, zero loyalty`,
     locked: (name) => `${name} is locked for 2 games`,
     minutes: (n) => `${n} min`,
@@ -85,6 +142,8 @@ export const en: Dictionary = {
   grave: {
     title: 'Graveyard',
     died: (n) => `Died, game ${n}`,
+    linked: (n) =>
+      n > 0 ? `Died with their link, game ${n}` : 'Died with their link',
     left: (n) => `Left, game ${n}`,
     held: (n) => (n > 0 ? `Lasted ${n} game${s(n)}` : 'Fell right away'),
     noLoyalty: 'Zero loyalty',
@@ -280,9 +339,18 @@ export const en: Dictionary = {
         : `${name} will be deleted for good. The runs go on, without a ranking.`,
     deleteAction: 'Delete',
     deleted: 'Group deleted',
+    shared: 'Same start for everyone',
+    sharedLabel: 'Draw a shared start',
+    sharedHint: 'The group’s next runs begin with the same champions.',
+    sharedText:
+      'The group’s next runs start with them. With a single role, it’s the same draw, limited to that role.',
+    redraw: 'Draw again',
+    drawn: 'Shared start drawn',
+    undrawn: 'Everyone gets their own draw',
     act: {
       captured: (who, name) => `${who} captured ${name}`,
       died: (who, name) => `${who} lost ${name}`,
+      linked: (who, name) => `${who} lost ${name}, linked to a dead one`,
       over: (who, name) => `${who} lost ${name}, their run is over`,
       left: (who, name) => `${who} let ${name} go`,
       win: (who, name) => `${who} won with ${name}, no capture`,
@@ -309,6 +377,9 @@ export const en: Dictionary = {
     privateText: 'You and your group.',
     group: 'Group, if you have one',
     noGroup: 'No group',
+    sharedGroup: 'Same start for everyone: you get the group’s champions.',
+    recapTeam: (n) =>
+      `We hand you ${n} champions. You play with that, even the worst ones.`,
     fixed: 'After this, no going back',
     fixedText: 'Double-check before you launch the draw.',
     draw: 'Draw my team',
@@ -338,9 +409,9 @@ export const en: Dictionary = {
   draw: {
     ready: 'Ready?',
     yours: (name) => `${name}, solid`,
-    left: ['', 'One more', 'Two more', 'Three more'],
+    left: (n) => `${n} more`,
     done: 'Meet your team',
-    count: (n) => `${n} champion${s(n)} out of 5`,
+    count: (n, total) => `${n} champion${s(n)} out of ${total}`,
     luck: 'Good luck, they’ll need it.',
     skip: 'Skip the animation',
     see: 'See my run',
@@ -446,6 +517,9 @@ export const en: Dictionary = {
     title: 'Storage',
     team: (n) => `Team ${n}/5`,
     paused: 'Gauges paused',
+    hardcore: 'Hardcore: loyalty drops too',
+    hardcoreRule:
+      'Hardcore: in storage, a champion loses 1 loyalty every game. At 0, they’re gone.',
     pausedOne: 'Paused',
     pausedText: 'Gauges are paused while they’re in here.',
     free: 'Empty. There’s a free slot in the team: the next champion goes straight in.',
@@ -534,6 +608,8 @@ export const en: Dictionary = {
         : names.join(', '),
     text: 'You lose, your champion dies. Most wins takes it.',
     which: 'With which run?',
+    shared:
+      'Join, then start a run in this group: you’ll all get the same champions.',
     none: 'I’ll start a run later',
     join: 'Join',
     joined: 'Welcome to the group',
@@ -576,6 +652,26 @@ export const en: Dictionary = {
       [
         'The end',
         'Nobody left alive, team and storage included: run over. Your score is your wins, then your captures.',
+      ],
+      [
+        'Settings',
+        'Before the draw, you can change the number of starting champions, the loyalty points and the energy points. After that, they’re locked. Whatever you changed shows next to the run’s name.',
+      ],
+      [
+        'Single role',
+        'You pick a role. Your draw and your roulettes only give champions played there. Kill nobody from that role and the roulette is empty.',
+      ],
+      [
+        'Hardcore',
+        'You lose with a champion outside your team, or a locked one: two living champions die instead of one. And storage no longer protects anyone, loyalty drops by 1 there every game.',
+      ],
+      [
+        'Soul Link',
+        'A run for two. Your starting champions are linked in pairs, and each of you plays your own games. When one dies or leaves, the linked one falls too. If they’re in the middle of a game, they finish it first. A capture links to your partner’s next capture; until then, it’s safe. Your run stops when you have nobody left.',
+      ],
+      [
+        'Same start for everyone',
+        'In a group, the organiser can draw a shared start. Runs started in that group afterwards begin with the same champions. Ongoing ones don’t change.',
       ],
     ],
     loyaltyExample: 'Example, Yasuo’s loyalty',

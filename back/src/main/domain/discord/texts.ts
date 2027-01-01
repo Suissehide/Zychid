@@ -146,6 +146,10 @@ const fr = {
     title: `${champion} change de camp`,
     text: `${plain(player)} capture un champion de plus dans ${plain(run)}.`,
   }),
+  linked: (champion: string, player: string) => ({
+    title: `RIP ${champion}`,
+    text: `Soul Link : ${plain(player)} perd aussi ce champion, son partenaire a perdu l’autre moitié de la paire.`,
+  }),
   over: ({ run, player, wins, captures, games, last }: Over) => ({
     title: `GG ${plain(player)}, run terminé`,
     text: `${plain(run)} finit à ${many(wins, 'victoire', 'victoires')} et ${many(captures, 'capture', 'captures')}, en ${many(games, 'partie', 'parties')}.${last ? ` Dernier champion debout : ${last}.` : ''}`,
@@ -205,6 +209,10 @@ const en: typeof fr = {
   capture: (champion, player, run) => ({
     title: `${champion} switches sides`,
     text: `${plain(player)} captures one more champion in ${plain(run)}.`,
+  }),
+  linked: (champion, player) => ({
+    title: `RIP ${champion}`,
+    text: `Soul Link: ${plain(player)} loses this champion too, their partner lost the other half of the pair.`,
   }),
   over: ({ run, player, wins, captures, games, last }) => ({
     title: `GG ${plain(player)}, run over`,

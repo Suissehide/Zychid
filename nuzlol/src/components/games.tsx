@@ -4,7 +4,16 @@ import { ChampionImage } from '@zychid/ui/champion'
 import { cn } from '@zychid/ui/cn'
 import { Note } from '@zychid/ui/data'
 import { useChampions } from '@zychid/ui/site/champions'
-import { Dices, DoorOpen, Flag, Lock, Minus, Skull, X } from 'lucide-react'
+import {
+  Dices,
+  DoorOpen,
+  Flag,
+  Link2,
+  Lock,
+  Minus,
+  Skull,
+  X,
+} from 'lucide-react'
 import { useState } from 'react'
 
 import type { Game, RunEvent } from '../api'
@@ -35,6 +44,7 @@ const ICONS = {
   captured: Dices,
   died: Skull,
   left: DoorOpen,
+  linked: Link2,
   locked: Lock,
   over: Skull,
 }
@@ -45,9 +55,7 @@ export function Effects({ game }: { game: Game }) {
   const { t } = useLanguage()
   const { name } = useChampions()
   const events = game.events.filter(
-    (
-      event,
-    ): event is RunEvent & { type: 'captured' | 'died' | 'left' | 'locked' } =>
+    (event): event is RunEvent & { type: Exclude<RunEvent['type'], 'over'> } =>
       event.type !== 'over',
   )
   if (events.length === 0 && !chance) {
@@ -107,7 +115,7 @@ function useHeadline() {
   const { name } = useChampions()
   return (game: Game) => {
     const lost = game.events.filter(
-      ({ type }) => type === 'died' || type === 'left',
+      ({ type }) => type === 'died' || type === 'left' || type === 'linked',
     )
     const [first] = lost
     if (lost.length > 1) {
@@ -115,7 +123,7 @@ function useHeadline() {
     }
     if (first) {
       const who = name(first.championId)
-      return first.type === 'died' ? t.game.ko(who) : t.game.leaves(who)
+      return first.type === 'left' ? t.game.leaves(who) : t.game.ko(who)
     }
     const captured = game.events.find(({ type }) => type === 'captured')
     if (captured) {

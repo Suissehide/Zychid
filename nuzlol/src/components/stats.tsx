@@ -214,7 +214,11 @@ function ByGame({ stats }: { stats: RunStats }) {
   )
 }
 
-const STATES: Record<string, PortraitState> = { died: 'dead', left: 'left' }
+const STATES: Record<string, PortraitState> = {
+  died: 'dead',
+  linked: 'dead',
+  left: 'left',
+}
 
 function Champions({ stats }: { stats: RunStats }) {
   const { t, decimal, percent } = useLanguage()

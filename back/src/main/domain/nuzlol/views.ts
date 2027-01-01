@@ -1,7 +1,8 @@
 import type { Prisma, PrismaClient } from '../../../generated/client'
 import { nextReadAt } from '../riot/cooldown'
-import { current, type Roulette, type RunState } from './engine'
+import { current, type Roulette, type RunState, settingsOf } from './engine'
 import { stateOf } from './runs'
+import { pairsOf } from './soul'
 
 const ACTIVITY = 8
 const player = { select: { id: true, displayName: true, avatarUrl: true } }
@@ -10,6 +11,7 @@ export const RUN_INCLUDE = {
   user: player,
   group: { select: { id: true, name: true } },
   games: { orderBy: { endedAt: 'desc' } },
+  soulLink: { include: { runs: { include: { user: player } } } },
 } satisfies Prisma.RunInclude
 
 type FullRun = Prisma.RunGetPayload<{ include: typeof RUN_INCLUDE }>
@@ -54,6 +56,10 @@ export const toRunCard = (run: FullRun) => {
     fallen: state.fallen,
     wins: state.wins,
     captures: state.captures,
+    settings: settingsOf(state),
+    isSoul: run.soulLink !== null,
+    /** Soul Link : rien ne compte tant que le partenaire n'est pas là. */
+    isWaiting: Boolean(run.soulLink?.code),
     games: state.games,
     /** Roulettes gagnées qui attendent d'être lancées. */
     spins: state.pending.length,
@@ -98,18 +104,57 @@ export const groupRuns = async (
   }
 }
 
+const isInGroup = async (
+  prisma: PrismaClient,
+  groupId: string | null,
+  userId: string | undefined,
+) =>
+  Boolean(
+    groupId &&
+      userId &&
+      (await prisma.groupMember.count({ where: { groupId, userId } })),
+  )
+
+/** Le lien vu d'un run. Un partenaire privé reste caché à qui ne peut pas voir son run. */
+async function toSoul(
+  prisma: PrismaClient,
+  run: FullRun,
+  viewerId: string | undefined,
+) {
+  if (!run.soulLink) {
+    return null
+  }
+  const partner = run.soulLink.runs.find(({ id }) => id !== run.id)
+  const isPair = Boolean(
+    viewerId && [run.userId, partner?.userId].includes(viewerId),
+  )
+  const isVisible =
+    partner &&
+    (partner.isPublic ||
+      isPair ||
+      (await isInGroup(prisma, partner.groupId, viewerId)))
+  return {
+    code: run.userId === viewerId ? run.soulLink.code : null,
+    /** Le visiteur est un des deux joueurs liés. */
+    isPair,
+    partner: isVisible
+      ? { runId: partner.id, name: partner.name, player: partner.user }
+      : null,
+    links: isVisible
+      ? pairsOf(run.soulLink).map((pair) => ({
+          mine: pair[run.id] as number,
+          theirs: pair[partner.id] as number,
+        }))
+      : [],
+  }
+}
+
 export async function toRunPage(
   prisma: PrismaClient,
   run: FullRun,
   viewerId: string | undefined,
 ) {
-  const isMember = Boolean(
-    viewerId &&
-      run.groupId &&
-      (await prisma.groupMember.count({
-        where: { groupId: run.groupId, userId: viewerId },
-      })),
-  )
+  const isMember = await isInGroup(prisma, run.groupId, viewerId)
   const ranked =
     run.groupId && isMember
       ? (await groupRuns(prisma, run.groupId, true)).runs
@@ -129,6 +174,7 @@ export async function toRunPage(
     ...toRunCard(run),
     group: isMember ? run.group : null,
     isMine,
+    soul: await toSoul(prisma, run, viewerId),
     starters: run.starters,
     queues: run.queues,
     captureOn: run.captureOn,

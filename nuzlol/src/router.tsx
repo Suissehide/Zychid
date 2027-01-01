@@ -142,6 +142,22 @@ const invite = createRoute({
     return <InvitePage code={invite.useParams().code} />
   },
 })
+/** Le lien d'un Soul Link ; il vaut invitation pour un nouveau joueur. */
+const duo = createRoute({
+  getParentRoute: () => root,
+  path: '/duo/$code',
+  beforeLoad: async ({ params: { code }, location }) => {
+    if (!(await queryClient.ensureQueryData(common.me))) {
+      throw redirect({
+        to: '/inscription',
+        search: { invitation: code, retour: location.href },
+      })
+    }
+  },
+  component: function Duo() {
+    return <CreatePage soulCode={duo.useParams().code} />
+  },
+})
 const runs = createRoute({
   getParentRoute: () => members,
   path: '/runs',
@@ -155,7 +171,7 @@ const groups = createRoute({
 const create = createRoute({
   getParentRoute: () => members,
   path: '/commencer',
-  component: CreatePage,
+  component: () => <CreatePage />,
 })
 const account = createRoute({
   getParentRoute: () => members,
@@ -187,6 +203,7 @@ export const router = createRouter({
     roulette,
     group,
     invite,
+    duo,
     members.addChildren([runs, groups, create, account, link]),
   ]),
   defaultNotFoundComponent: Missing,

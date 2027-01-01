@@ -42,6 +42,7 @@ const { version, champions } = await createChampions()()
 await prisma.user.deleteMany({
   where: { identities: { some: { subject: { startsWith: 'demo-' } } } },
 })
+await prisma.soulLink.deleteMany({ where: { runs: { none: {} } } })
 await prisma.lolMatch.deleteMany({ where: { id: { startsWith: 'DEMO_' } } })
 
 const users = new Map<string, User>()

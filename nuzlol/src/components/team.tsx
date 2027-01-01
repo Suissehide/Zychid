@@ -14,11 +14,15 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 
-import type { Fallen, Game, Member, RunCard } from '../api'
+import {
+  DEFAULTS,
+  type Fallen,
+  type Game,
+  type Member,
+  type RunCard,
+  type Settings,
+} from '../api'
 import { useLanguage } from '../i18n'
-
-export const MAX_LOYALTY = 10
-export const MAX_ENERGY = 5
 
 export const isLeaving = (member: Member) => member.loyalty <= 3
 export const isLocking = (member: Member) =>
@@ -89,8 +93,10 @@ function Gauges({
   member,
   flat,
   isLast = false,
+  settings = DEFAULTS,
 }: {
   member: Member
+  settings?: Settings
   flat?: boolean
   isLast?: boolean
 }) {
@@ -101,18 +107,20 @@ function Gauges({
         danger={isLeaving(member)}
         flat={flat}
         label={t.loyalty}
-        max={MAX_LOYALTY}
-        text={t.gauge(t.loyalty, member.loyalty, MAX_LOYALTY)}
+        max={settings.loyalty}
+        text={t.gauge(t.loyalty, member.loyalty, settings.loyalty)}
         value={member.loyalty}
       />
       <Gauge
         danger={isLocking(member)}
         flat={flat}
         label={t.energy}
-        max={MAX_ENERGY}
+        max={settings.energy}
         suspended={isLast}
         text={
-          isLast ? t.gaugeOff : t.gauge(t.energy, member.energy, MAX_ENERGY)
+          isLast
+            ? t.gaugeOff
+            : t.gauge(t.energy, member.energy, settings.energy)
         }
         value={member.energy}
       />
@@ -124,7 +132,7 @@ export function HeroPanel({
   run,
   isExample,
 }: {
-  run: Pick<RunCard, 'team' | 'storage'>
+  run: Pick<RunCard, 'team' | 'storage'> & { settings?: Settings }
   /** Dans la page d'accueil publique : nom plus grand, sans conseil. */
   isExample?: boolean
 }) {
@@ -169,7 +177,7 @@ export function HeroPanel({
         <Icon aria-hidden size={20} />
         {danger ? text : t.hero.ready}
       </span>
-      <Gauges flat isLast={isLast} member={member} />
+      <Gauges flat isLast={isLast} member={member} settings={run.settings} />
       {danger && (
         <span className="mt-3 font-semibold text-sm">
           {isLast ? t.hero.last : advice}
@@ -201,7 +209,15 @@ export function StartPanel({
   )
 }
 
-function TeamRow({ member, isLast }: { member: Member; isLast: boolean }) {
+function TeamRow({
+  member,
+  isLast,
+  settings,
+}: {
+  member: Member
+  isLast: boolean
+  settings?: Settings
+}) {
   const { name, tile } = useChampions()
   const { icon, text, className } = useStatus()(member, isLast)
   const label = name(member.championId)
@@ -220,7 +236,7 @@ function TeamRow({ member, isLast }: { member: Member; isLast: boolean }) {
             {text}
           </Note>
         </div>
-        <Gauges isLast={isLast} member={member} />
+        <Gauges isLast={isLast} member={member} settings={settings} />
       </div>
     </li>
   )
@@ -229,14 +245,21 @@ function TeamRow({ member, isLast }: { member: Member; isLast: boolean }) {
 export function Team({
   team,
   isLast = false,
+  settings,
 }: {
   team: Member[]
+  settings?: Settings
   isLast?: boolean
 }) {
   return (
     <ul className="m-0 list-none p-0">
       {byUrgency(team).map((member) => (
-        <TeamRow isLast={isLast} key={member.championId} member={member} />
+        <TeamRow
+          isLast={isLast}
+          key={member.championId}
+          member={member}
+          settings={settings}
+        />
       ))}
     </ul>
   )
@@ -268,6 +291,7 @@ export function Grave({
   const { name, key, tile } = useChampions()
   const label = name(fallen.championId)
   const left = fallen.cause === 'left'
+  const died = fallen.cause === 'linked' ? t.grave.linked : t.grave.died
   const plain = left ? t.grave.noLoyalty : t.grave.held(lasted(fallen, history))
   return (
     <li className="flex items-center gap-3">
@@ -282,7 +306,7 @@ export function Grave({
           {label}
         </span>
         <Note className="text-xs" icon={left ? DoorOpen : Skull} size={14}>
-          {left ? t.grave.left(fallen.game) : t.grave.died(fallen.game)}
+          {left ? t.grave.left(fallen.game) : died(fallen.game)}
         </Note>
         <span className="text-muted text-xs">
           {(epitaph && t.epitaphs[key(fallen.championId)]) || plain}

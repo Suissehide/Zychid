@@ -10,14 +10,14 @@ import {
   EmptyBox,
   toast,
 } from '@zychid/ui/feedback'
-import { ChoiceCards, TextField } from '@zychid/ui/field'
+import { ChoiceCards, Switch, TextField } from '@zychid/ui/field'
 import { PageTitle, SectionTitle } from '@zychid/ui/layout'
 import { api, type Player, refresh, useMe } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
 import { useTitle } from '@zychid/ui/site/title'
-import { DoorOpen, RefreshCw, Trash2, Trophy, X } from 'lucide-react'
+import { Dices, DoorOpen, RefreshCw, Trash2, Trophy, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
 import { type Group, queries, type RunCard } from '../api'
@@ -60,6 +60,9 @@ export function GroupPage({ id }: { id: string }) {
       <div className="grid grid-cols-1 gap-11 lg:grid-cols-2 xl:grid-cols-3 xl:gap-12">
         <Activity group={group} />
         {group.isMember && <Invite group={group} />}
+        {(group.isOwner || group.draw.length > 0) && (
+          <SharedStart group={group} />
+        )}
         {group.isOwner && <Manage group={group} />}
         {group.isMember && !group.isOwner && me && (
           <Leave group={group} userId={me.id} />
@@ -91,7 +94,7 @@ function Tie({ runs }: { runs: RunCard[] }) {
   )
 }
 
-const TOLD = ['died', 'left', 'captured'] as const
+const TOLD = ['died', 'linked', 'left', 'captured'] as const
 
 function Activity({ group }: { group: Group }) {
   const { t, ago } = useLanguage()
@@ -113,10 +116,9 @@ function Activity({ group }: { group: Group }) {
         key: `${game.runId}${game.matchId}${type}${championId}`,
         championId,
         endedAt: game.endedAt,
-        text: t.groups.act[type === 'died' && isOver ? 'over' : type](
-          game.player,
-          name(championId),
-        ),
+        text: t.groups.act[
+          (type === 'died' || type === 'linked') && isOver ? 'over' : type
+        ](game.player, name(championId)),
       }))
     })
     .slice(0, 6)
@@ -195,6 +197,67 @@ function Invite({ group }: { group: Group }) {
       )}
       {group.isOwner && !isExpired && (
         <span className="-mt-3 text-muted text-xs">{t.groups.renewText}</span>
+      )}
+    </section>
+  )
+}
+
+/** Même départ pour tous : le tirage que prennent les prochains runs du groupe. */
+function SharedStart({ group }: { group: Group }) {
+  const { t, errorText } = useLanguage()
+  const { name, tile } = useChampions()
+  const isShared = group.draw.length > 0
+  const change = useMutation({
+    mutationFn: (value: boolean) =>
+      api(`/groups/${group.id}`, 'PATCH', { isShared: value }),
+    onSuccess: (_, value) => {
+      refresh('groups')
+      toast(value ? t.groups.drawn : t.groups.undrawn)
+    },
+    onError: (error) => toast(errorText(error), 'error'),
+  })
+  return (
+    <section className="flex flex-col gap-4">
+      <SectionTitle>{t.groups.shared}</SectionTitle>
+      {group.isOwner && (
+        <Switch
+          checked={isShared}
+          disabled={change.isPending}
+          hint={t.groups.sharedHint}
+          label={t.groups.sharedLabel}
+          onClick={() => change.mutate(!isShared)}
+        />
+      )}
+      {isShared && (
+        <>
+          <ul className="m-0 grid list-none grid-cols-5 gap-2 p-0">
+            {group.draw.map((championId) => (
+              <li className="flex min-w-0 flex-col gap-1" key={championId}>
+                <ChampionImage
+                  className="aspect-square w-full"
+                  name={name(championId)}
+                  src={tile(championId)}
+                />
+                <span className="truncate font-bold text-xs">
+                  {name(championId)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <span className="text-muted text-sm">{t.groups.sharedText}</span>
+        </>
+      )}
+      {isShared && group.isOwner && (
+        <Button
+          className="self-start"
+          onClick={() => change.mutate(true)}
+          pending={change.isPending && t.sending}
+          size="sm"
+          variant="secondary"
+        >
+          <Dices aria-hidden />
+          {t.groups.redraw}
+        </Button>
       )}
     </section>
   )
