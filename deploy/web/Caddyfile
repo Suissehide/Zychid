@@ -25,8 +25,10 @@
 	}
 
 	# Discord, WhatsApp et les autres n'exécutent pas le site : l'API leur écrit l'aperçu du lien.
+	# L'accueil commun n'a pas d'API : ses balises sont déjà dans sa page.
 	@preview {
-		header_regexp User-Agent (?i)(discordbot|twitterbot|facebookexternalhit|facebot|whatsapp|telegrambot|slackbot|linkedinbot|skypeuripreview|redditbot|mastodon|bluesky|cardyb|embedly|iframely|pinterestbot|applebot|googlebot|bingbot)
+		header_regexp site Host ^(nuzlol|elorace)\.
+		header_regexp robot User-Agent (?i)(discordbot|twitterbot|facebookexternalhit|facebot|whatsapp|telegrambot|slackbot|linkedinbot|skypeuripreview|redditbot|mastodon|bluesky|cardyb|embedly|iframely|pinterestbot|applebot|googlebot|bingbot)
 		not path /api/* /assets/* /apercu.jpg /icon.svg
 	}
 	handle @preview {
