@@ -94,5 +94,4 @@
 3. Incrustation pour les streamers.
 4. Installation sur téléphone et notifications.
 5. Thème clair.
-6. Page d'accueil commune aux sites.
-7. Autres langues.
+6. Autres langues.
