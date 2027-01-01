@@ -200,6 +200,8 @@ Pour créer un code d'invitation, dans le terminal du service `zychid-api` :
 npx tsx scripts/create-invite.ts 5 30
 ```
 
+**Aperçu des liens** : Discord, WhatsApp et les autres n'exécutent pas le site. Caddy reconnaît leurs robots (`deploy/web/Caddyfile`) et les envoie à l'API, qui écrit le titre, le texte et l'image du défi, du run ou du groupe (`back/src/main/domain/previews.ts`). Une page privée montre l'aperçu général du site. Un service absent de la liste aussi. Pour l'essayer en ligne : `curl -A Discordbot https://elorace.qwetle.fr/defis/<identifiant>`. Discord garde un aperçu un moment : une modification n'apparaît pas tout de suite sous un lien déjà posté.
+
 **Sauvegardes** : la base est copiée chaque nuit dans le volume `postgres-backups`, sur le même serveur. Prévois une copie ailleurs.
 
 Pour vérifier que les images se construisent, sur ton poste :

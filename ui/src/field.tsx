@@ -3,7 +3,7 @@ import { type ComponentProps, type ReactNode, useId } from 'react'
 
 import { cn } from './cn'
 
-const box =
+export const box =
   'h-[50px] w-full rounded-none border border-muted bg-surface px-3.5 text-base text-ink placeholder:text-muted disabled:border-dashed disabled:bg-ground disabled:text-muted'
 
 /** Après un envoi refusé, va au premier champ à corriger, même hors de l'écran. */
@@ -22,7 +22,7 @@ interface FieldProps {
   error?: ReactNode
 }
 
-function Field({
+export function Field({
   id,
   label,
   hint,
@@ -317,7 +317,12 @@ export function ChoiceCards<T extends string>({
               type="radio"
               value={option.value}
             />
-            <span className="display flex items-center justify-between gap-2 text-[26px] text-ink leading-[26px]">
+            <span
+              className={cn(
+                'display flex items-center justify-between gap-2 text-[26px] text-ink leading-[26px]',
+                option.closed && 'flex-wrap',
+              )}
+            >
               {option.title}
               <Check
                 aria-hidden

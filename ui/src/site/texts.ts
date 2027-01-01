@@ -18,6 +18,13 @@ export const fr = (site: string) => ({
   sending: 'Envoi…',
   loading: 'Chargement',
   me: 'Moi',
+  date: {
+    previous: 'Mois précédent',
+    next: 'Mois suivant',
+    hour: 'Heure',
+    minute: 'Minutes',
+    done: 'Valider',
+  },
   refresh: {
     now: 'Actualiser',
     in: (left: string) => `Dans ${left}`,
@@ -284,6 +291,13 @@ export const en = (site: string): Base => ({
   sending: 'Sending…',
   loading: 'Loading',
   me: 'Me',
+  date: {
+    previous: 'Previous month',
+    next: 'Next month',
+    hour: 'Hour',
+    minute: 'Minutes',
+    done: 'Done',
+  },
   refresh: {
     now: 'Refresh',
     in: (left) => `In ${left}`,

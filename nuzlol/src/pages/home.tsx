@@ -234,7 +234,7 @@ function Landing() {
           </div>
         </Section>
 
-        <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,850fr)_minmax(0,414fr)] lg:gap-16">
+        <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_460px] lg:gap-[60px]">
           <div className="max-lg:-mx-5">
             <HeroPanel isExample run={{ team, storage: [] }} />
             <Team team={team.slice(1)} />

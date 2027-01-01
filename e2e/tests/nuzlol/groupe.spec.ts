@@ -27,6 +27,20 @@ const inviteLink = async (page: Page) => {
   return page.evaluate(() => navigator.clipboard.readText())
 }
 
+test('« Mes groupes » est dans la navigation, sans ouvrir le menu du compte', async ({
+  player,
+  isMobile,
+}) => {
+  const { page } = await player('Navigue')
+  await page.goto('/')
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+  }
+  await page.getByRole('link', { name: 'Mes groupes', exact: true }).click()
+  await expect(page).toHaveURL('/groupes')
+  await expectFits(page, '/groupes')
+})
+
 test('un ami sans compte arrive par le lien et rejoint le groupe', async ({
   player,
   visitor,

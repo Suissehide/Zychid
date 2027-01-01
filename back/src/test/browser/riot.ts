@@ -192,6 +192,12 @@ export function createFakeRiot() {
   }
 
   let count = 0
+  let last = 0
+  /** Deux parties demandées dans la même milliseconde ne finissent pas ensemble. */
+  const tick = () => {
+    last = Math.max(Date.now(), last + 1)
+    return last
+  }
   const play = (riotId: string, game: Play) => {
     const {
       kills = [],
@@ -243,7 +249,7 @@ export function createFakeRiot() {
       item4: 0,
       item5: 0,
     })
-    const now = Date.now()
+    const now = tick()
     count += 1
     const matchId = `EUW1_${count}`
     get(riotId).games.push({
@@ -293,7 +299,7 @@ export function createFakeRiot() {
 
   const playTft = ({ queue = 1100, set = 19, players }: TftPlay) => {
     count += 1
-    const now = Date.now()
+    const now = tick()
     const match: TftMatch = {
       metadata: { match_id: `EUW1_${count}` },
       info: {

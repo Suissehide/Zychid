@@ -24,6 +24,16 @@
 		reverse_proxy zychid-api:3020
 	}
 
+	# Discord, WhatsApp et les autres n'exécutent pas le site : l'API leur écrit l'aperçu du lien.
+	@preview {
+		header_regexp User-Agent (?i)(discordbot|twitterbot|facebookexternalhit|facebot|whatsapp|telegrambot|slackbot|linkedinbot|skypeuripreview|redditbot|mastodon|bluesky|cardyb|embedly|iframely|pinterestbot|applebot|googlebot|bingbot)
+		not path /api/* /assets/* /apercu.jpg /icon.svg
+	}
+	handle @preview {
+		rewrite * /api/apercu{path}
+		reverse_proxy zychid-api:3020
+	}
+
 	# Noms uniques à chaque version. Un fichier absent reste une erreur, pas la page d'accueil.
 	handle /assets/* {
 		header Cache-Control "public, max-age=31536000, immutable"

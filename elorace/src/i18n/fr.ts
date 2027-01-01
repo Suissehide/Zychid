@@ -113,6 +113,7 @@ export const fr = {
     down: (n: number) => `Perd ${n}`,
     final: 'Final',
     fire: (n: number) => `Série de ${n} victoires`,
+    fireShort: (n: number) => `Série de ${n}`,
     winrate: (value: string) => `${value} de winrate`,
     full: 'Maximum atteint',
     placements: (n: number) => `${n} partie${s(n)} à jouer`,
@@ -306,7 +307,6 @@ export const fr = {
     end: 'Fin',
     zone: (zone: string) =>
       `Heure de ton pays (${zone}). Chaque joueur voit l’heure du sien.`,
-    startError: 'Il manque la date',
     endError: 'La fin est avant le début',
     endPast: 'Cette date est déjà passée',
     max: 'Nombre maximal de parties',

@@ -9,7 +9,10 @@ const player = { select: { id: true, displayName: true, avatarUrl: true } }
 export const RUN_INCLUDE = {
   user: player,
   group: { select: { id: true, name: true } },
-  games: { orderBy: { endedAt: 'desc' } },
+  // Deux parties finies au même instant gardent l'ordre où elles ont compté.
+  games: {
+    orderBy: [{ endedAt: 'desc' }, { number: { sort: 'desc', nulls: 'last' } }],
+  },
 } satisfies Prisma.RunInclude
 
 type FullRun = Prisma.RunGetPayload<{ include: typeof RUN_INCLUDE }>

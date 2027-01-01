@@ -20,12 +20,48 @@ test('le formulaire refuse un défi incomplet', async ({ player }) => {
   await expect(page.getByText('Donne-lui un nom')).toBeVisible()
   await expect(page.getByText('Entre 1 et 1000')).toBeVisible()
   await expect(page.getByText('Choisis au moins un compte')).toBeVisible()
-  const end = page.getByRole('textbox', { name: 'Fin' })
-  await end.fill('2020-01-01T10:00')
+  await page.getByRole('button', { name: /^Fin/ }).click()
+  const calendar = page.getByRole('dialog', { name: 'Fin' })
+  for (let month = 0; month < 3; month += 1) {
+    await calendar.getByRole('button', { name: 'Mois précédent' }).click()
+  }
+  await calendar.getByRole('button', { name: / 10 / }).click()
+  await calendar.getByRole('button', { name: 'Valider' }).click()
   await expect(page.getByText('La fin est avant le début')).toBeVisible()
-  await end.fill('')
-  await expect(page.getByText('Il manque la date')).toBeVisible()
   await expect(page).toHaveURL('/creer')
+})
+
+test('une date se choisit au clavier, écrite dans la langue du site', async ({
+  player,
+}) => {
+  const { page } = await player('Date')
+  await page.goto('/creer')
+  const start = page.getByRole('button', { name: /^Début/ })
+  await start.click()
+  const calendar = page.getByRole('dialog', { name: 'Début' })
+  await expect(calendar.locator('[aria-pressed="true"]')).toBeFocused()
+  const next = await page.evaluate(() => {
+    const day = new Date()
+    day.setDate(1)
+    day.setMonth(day.getMonth() + 2)
+    return new Intl.DateTimeFormat('fr', {
+      month: 'long',
+      year: 'numeric',
+    }).format(day)
+  })
+  // Assez de jours pour arriver à ce mois depuis la date proposée.
+  for (let week = 0; week < 10; week += 1) {
+    if (await calendar.getByText(next).isVisible()) {
+      break
+    }
+    await page.keyboard.press('ArrowDown')
+  }
+  await page.keyboard.press('Enter')
+  await calendar.getByLabel('Heure').selectOption('9')
+  await calendar.getByLabel('Minutes').selectOption('30')
+  await calendar.getByRole('button', { name: 'Valider' }).click()
+  await expect(start).toBeFocused()
+  await expect(start).toHaveText(new RegExp(`^\\d+(er)? ${next} à 9:30$`))
 })
 
 test('sans compte Riot, on commence par en lier un', async ({ player }) => {

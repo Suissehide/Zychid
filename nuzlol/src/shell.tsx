@@ -13,6 +13,7 @@ export function Shell() {
         me
           ? [
               { to: '/runs', label: t.nav.runs },
+              { to: '/groupes', label: t.groups.title },
               { to: '/commencer', label: t.nav.start },
               rules,
             ]
@@ -20,7 +21,6 @@ export function Shell() {
       }
       site="nuzlol"
       start={{ label: t.nav.start, retour: '/commencer' }}
-      menuOnly={me ? [{ to: '/groupes', label: t.groups.title }] : []}
     />
   )
 }

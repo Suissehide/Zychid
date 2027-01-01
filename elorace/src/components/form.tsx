@@ -9,6 +9,7 @@ import {
   TextField,
 } from '@zychid/ui/field'
 import type { RiotAccount } from '@zychid/ui/site/api'
+import { DateTimeField, toField } from '@zychid/ui/site/date-field'
 import { useRankName } from '@zychid/ui/site/riot-account'
 import { Lock } from 'lucide-react'
 import { type FormEvent, type ReactNode, useState } from 'react'
@@ -27,12 +28,6 @@ import { hasBadNames, startTeams, TeamsField } from './team-form'
 
 const NAME_MAX = 32
 const GAMES_MAX = 1000
-
-/** Une date telle que l'attend le champ du navigateur, à l'heure locale. */
-export const toField = (date: Date) =>
-  new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16)
 
 const zone = () => {
   const name = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -169,11 +164,8 @@ function useErrors({
 }) {
   const { t } = useLanguage()
   const endError = () => {
-    if (!endsAt) {
-      return t.form.startError
-    }
     // Deux dates locales de même forme se comparent comme du texte.
-    if (startsAt && endsAt <= startsAt) {
+    if (endsAt <= startsAt) {
       return t.form.endError
     }
     return new Date(endsAt).getTime() <= Date.now() && t.form.endPast
@@ -181,7 +173,6 @@ function useErrors({
   const isMaxValid = Number.isInteger(max) && max >= 1 && max <= GAMES_MAX
   return {
     name: !name.trim() && t.form.nameError,
-    start: !startsAt && t.form.startError,
     end: endError(),
     max: !isMaxValid && t.form.maxError,
   }
@@ -407,20 +398,17 @@ export function ChallengeForm({
         value={teams}
       />
       <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextField
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:max-xl:grid-cols-1">
+          <DateTimeField
             disabled={isStarted}
-            error={tried && errors.start}
             label={t.form.start}
-            onChange={(event) => setStartsAt(event.target.value)}
-            type="datetime-local"
+            onChange={setStartsAt}
             value={startsAt}
           />
-          <TextField
+          <DateTimeField
             error={errors.end}
             label={t.form.end}
-            onChange={(event) => setEndsAt(event.target.value)}
-            type="datetime-local"
+            onChange={setEndsAt}
             value={endsAt}
           />
         </div>

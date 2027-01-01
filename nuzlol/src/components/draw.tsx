@@ -44,7 +44,7 @@ export function Revealed({
       />
       <span
         className="display grid h-[22%] shrink-0 place-items-center whitespace-nowrap text-ground leading-none"
-        style={{ fontSize: `min(17cqw, ${155 / label.length}cqw, 44px)` }}
+        style={{ fontSize: `min(17cqw, ${190 / label.length}cqw, 44px)` }}
       >
         {label}
       </span>

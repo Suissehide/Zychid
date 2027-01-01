@@ -136,7 +136,7 @@ function Create({
   return (
     <Page>
       <PageTitle>{t.form.create}</PageTitle>
-      <div className="grid grid-cols-1 gap-11 lg:grid-cols-[minmax(0,1fr)_460px] lg:gap-20">
+      <div className="grid grid-cols-1 gap-11 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_460px] xl:gap-20">
         <ChallengeForm
           accounts={accounts}
           error={create.error}

@@ -14,6 +14,7 @@ import {
   Flag,
   Minus,
 } from 'lucide-react'
+import type { CSSProperties } from 'react'
 
 import type { GameId, Row, Team } from '../api'
 import { mineOf, winrate } from '../challenge'
@@ -33,6 +34,8 @@ export interface Line extends Row {
 const CROWDED = 8
 const HOT = 3
 const PLACEMENTS = 5
+/** Une colonne qu'un petit écran d'ordinateur n'a pas la place de montrer : la fiche du joueur la donne. */
+const WIDE_ONLY = 'max-xl:hidden'
 
 export const signed = (value: number) =>
   value > 0 ? `+${value}` : String(value).replace('-', '−')
@@ -217,44 +220,57 @@ function Mains({ ids, size }: { ids: number[]; size: string }) {
   )
 }
 
-function Table(props: Shared) {
+/** Largeurs en %, d'abord pour un petit écran d'ordinateur, puis pour un grand. */
+function useColumns({ maxGames, isFresh, game, rows, teams }: Shared) {
   const { t } = useLanguage()
-  const { maxGames, isFresh, game, rows, teams } = props
-  const body = useReorder<HTMLTableSectionElement>()
   const isTft = game === 'tft'
   const withTraits = rows.some(({ traits }) => traits.length > 0)
-  const columns = [
-    ['place', t.table.place, 7],
-    ['player', t.table.player, isTft ? 16 : 18],
-    ...(teams ? [['team', t.teams.team, 17] as const] : []),
-    ...(isFresh || teams
+  const isPlain = isFresh || Boolean(teams)
+  return [
+    ['place', t.table.place, 7, 6],
+    ['player', t.table.player, isTft ? 24 : 26, isTft ? 22 : 24],
+    ...(teams ? [['team', t.teams.team, 17, 17] as const] : []),
+    ...(isPlain
       ? []
-      : [['move', t.table.move, isTft ? 13 : 15] as const]),
-    ['rank', isFresh ? t.table.start : t.table.rank, 15],
-    ['gain', t.table.gain, 10],
+      : [['move', t.table.move, isTft ? 12 : 13, 14.5] as const]),
+    ['rank', isFresh ? t.table.start : t.table.rank, isTft ? 17 : 18, 14],
+    ['gain', t.table.gain, isTft ? 10 : 11, 9],
     ...(isTft
       ? ([
-          ['record', t.tft.top4, 11],
-          ['average', t.tft.average, 11],
-          ['games', t.table.games(maxGames), 11],
-          ...(withTraits ? [['traits', t.tft.traits, 7] as const] : []),
+          ['record', t.tft.top4, 12, 11],
+          ['average', t.tft.average, 9, 9],
+          ['games', t.table.games(maxGames), 9, 9],
+          ...(withTraits ? [['traits', t.tft.traits, 0, 7] as const] : []),
         ] as const)
       : ([
-          ['record', t.table.record, 13],
-          ['games', t.table.games(maxGames), 11],
-          ...(isFresh || teams ? [] : [['mains', t.table.mains, 11] as const]),
+          ['record', t.table.record, 14, 11.5],
+          ['games', t.table.games(maxGames), 11, 10],
+          ...(isPlain ? [] : [['mains', t.table.mains, 0, 11] as const]),
         ] as const)),
   ] as const
+}
+
+function Table(props: Shared) {
+  const columns = useColumns(props)
+  const body = useReorder<HTMLTableSectionElement>()
   return (
     <table className="hidden w-full table-fixed border-collapse text-left lg:table">
       <thead className="text-muted text-sm">
         <tr>
-          {columns.map(([key, label, width]) => (
+          {columns.map(([key, label, narrow, wide]) => (
             <th
-              className="pr-3 pb-2.5 font-semibold first:pl-5"
+              className={cn(
+                'w-(--narrow) pr-3 pb-2.5 font-semibold first:pl-5 xl:w-(--wide)',
+                narrow === 0 && WIDE_ONLY,
+              )}
               key={key}
               scope="col"
-              style={{ width: `${width}%` }}
+              style={
+                {
+                  '--narrow': `${narrow}%`,
+                  '--wide': `${wide}%`,
+                } as CSSProperties
+              }
             >
               {label}
             </th>
@@ -332,7 +348,12 @@ function MoveCell({
       <Move isDone={isDone} isMe={isMe} row={row} />
       {row.streak >= HOT && !isDone && (
         <Note className={cn(!isMe && 'text-win')} icon={Flag}>
-          {(game === 'tft' ? t.tft : t.table).fire(row.streak)}
+          <span className="whitespace-nowrap xl:hidden">
+            {t.table.fireShort(row.streak)}
+          </span>
+          <span className="max-xl:hidden">
+            {(game === 'tft' ? t.tft : t.table).fire(row.streak)}
+          </span>
         </Note>
       )}
     </span>
@@ -362,8 +383,8 @@ function PlayerCell({
           className={cn(
             'truncate',
             row.alias
-              ? 'text-[30px] leading-[30px]'
-              : 'text-[34px] leading-[38px]',
+              ? 'text-[28px] leading-[30px] xl:text-[30px]'
+              : 'text-[28px] leading-[38px] xl:text-[34px]',
           )}
           row={row}
         />
@@ -372,7 +393,9 @@ function PlayerCell({
       {isMe ? (
         challengeId && <MeTag isFlat />
       ) : (
-        <MateTag isMate={Boolean(teamOf(row)?.isMine)} />
+        <span className="contents max-xl:hidden">
+          <MateTag isMate={Boolean(teamOf(row)?.isMine)} />
+        </span>
       )}
       {row.live && <LiveTag isShort />}
     </span>
@@ -444,12 +467,12 @@ function TableRow(props: Shared & { row: Line }) {
         </span>
       </td>
       {!(isFresh || teams) && game === 'lol' && (
-        <td>
+        <td className={WIDE_ONLY}>
           <Mains ids={row.mains} size="size-[34px]" />
         </td>
       )}
       {row.traits.length > 0 && (
-        <td>
+        <td className={WIDE_ONLY}>
           <Traits ids={row.traits} />
         </td>
       )}

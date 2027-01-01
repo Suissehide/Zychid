@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { Refusal } from '../../domain/errors'
 import { groupRuns, RUN_INCLUDE, toRunPage } from '../../domain/nuzlol/views'
+import { previewPage } from '../../domain/previews'
 import type { Deps } from './server'
 import { currentUser } from './session'
 
@@ -30,6 +31,24 @@ export const publicRoutes =
       reply.header('cache-control', 'public, max-age=3600')
       return set
     })
+
+    /** Le proxy y envoie les robots de Discord, WhatsApp et autres : voir deploy/web/Caddyfile. */
+    app.get(
+      '/apercu/*',
+      { schema: { params: z.object({ '*': z.string().max(200) }) } },
+      async (request, reply) =>
+        reply
+          .type('text/html; charset=utf-8')
+          .header('cache-control', 'public, max-age=300')
+          .send(
+            await previewPage(
+              prisma,
+              champions,
+              request.siteOrigin,
+              request.params['*'],
+            ),
+          ),
+    )
 
     app.get('/runs/:id', { schema: { params } }, async (request) => {
       const viewer = await currentUser(prisma, request)
