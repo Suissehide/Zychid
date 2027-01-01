@@ -8,6 +8,7 @@ const DATABASE =
 
 const urlOf = (port: number) => `http://localhost:${port}`
 const sites = Object.entries(SITES)
+const pages = [['accueil', 4489] as const, ...sites]
 
 export default defineConfig({
   testDir: 'tests',
@@ -27,10 +28,13 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
-  projects: sites.flatMap(([site, port]) =>
+  projects: pages.flatMap(([site, port]) =>
     (['Desktop Chrome', 'Pixel 7'] as const).map((device) => ({
       name: device === 'Pixel 7' ? `${site}-mobile` : site,
-      testMatch: [`communs/*.spec.ts`, `${site}/*.spec.ts`],
+      testMatch: [
+        ...(site in SITES ? ['communs/*.spec.ts'] : []),
+        `${site}/*.spec.ts`,
+      ],
       use: { ...devices[device], baseURL: urlOf(port) },
     })),
   ),
@@ -47,7 +51,7 @@ export default defineConfig({
         SITE_ORIGINS: sites.map(([, port]) => urlOf(port)).join(),
       },
     },
-    ...sites.map(([site, port]) => ({
+    ...pages.map(([site, port]) => ({
       // Le site construit, comme en ligne.
       command: `npm run build && npx vite preview --port ${port} --strictPort`,
       cwd: `../${site}`,
