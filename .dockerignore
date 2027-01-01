@@ -5,6 +5,7 @@
 !ui
 !nuzlol
 !elorace
+!accueil
 !deploy/web/Caddyfile
 **/node_modules
 **/dist

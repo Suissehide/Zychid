@@ -93,5 +93,4 @@
 2. Annonces dans un salon Discord : capture, mort, fin de run, changement de tête.
 3. Installation sur téléphone et notifications.
 4. Thème clair.
-5. Page d'accueil commune aux sites.
-6. Autres langues.
+5. Autres langues.

@@ -1,0 +1,20 @@
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/barlow-condensed/700.css";
+@import "@fontsource/big-shoulders-display/900";
+@import "@zychid/ui/theme.css";
+
+/* Toute la bande mène au site : l'image avance un peu au survol. */
+.door .versus-image {
+  transition: scale 420ms var(--ease-glide);
+}
+
+.door:is(:hover, :focus-visible) .versus-image {
+  scale: 1.04;
+}
+
+/* Les bandes touchent les bords de l'écran : le contour se dessine dedans. */
+.door:focus-visible {
+  outline-offset: -3px;
+}
