@@ -4,6 +4,7 @@
 #   Compose Path : ./deploy/dokploy/docker-compose.dokploy.yml
 #   Environment  : variables de deploy/.env.example (vraies valeurs, jamais dans le dépôt)
 #   Domains      : onglet « Domains » de Dokploy, HTTPS Let's Encrypt
+#                  zychid.qwetle.fr → service zychid-accueil, port 80
 #                  nuzlol.qwetle.fr → service nuzlol, port 80
 #                  elorace.qwetle.fr → service elorace, port 80
 #   L'API n'a pas de domaine : chaque site lui passe ses appels /api.
@@ -38,6 +39,16 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    restart: unless-stopped
+
+  # L'accueil commun : des pages fixes, sans API.
+  zychid-accueil:
+    build:
+      context: ../..
+      dockerfile: deploy/web/Dockerfile
+      args:
+        SITE: accueil
+    logging: *logging
     restart: unless-stopped
 
   nuzlol:

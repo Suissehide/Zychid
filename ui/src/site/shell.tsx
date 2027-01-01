@@ -47,7 +47,7 @@ export const LanguageOptions = () =>
     </option>
   ))
 
-function LanguageSelect() {
+export function LanguageSelect() {
   const { t, locale, setLocale } = useLanguage()
   return (
     <span className="relative inline-flex items-center bg-raised text-sm hover:bg-line lg:order-3">

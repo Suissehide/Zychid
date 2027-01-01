@@ -4,6 +4,7 @@ Des défis entre amis autour des jeux Riot. Un site par défi, sur un socle comm
 
 | Site | Le défi | Adresse prévue |
 | --- | --- | --- |
+| **Accueil** | Aucun : présente les sites et mène à chacun | `zychid.qwetle.fr` |
 | **Nuzlol** | Un Nuzlocke sur League of Legends : tu perds, ton champion meurt | `nuzlol.qwetle.fr` |
 | **Elorace** | Une course au classement sur League of Legends | `elorace.qwetle.fr` |
 
@@ -56,7 +57,7 @@ npm run dev
 
 http://localhost:3020/health répond `{"status":"ok"}`.
 
-**2. Un site**, dans un autre terminal. Pour Elorace, remplace `nuzlol` par `elorace`.
+**2. Un site**, dans un autre terminal. Pour Elorace, remplace `nuzlol` par `elorace` ; pour l'accueil commun, par `accueil`.
 
 ```shell
 cd nuzlol
@@ -64,7 +65,7 @@ npm install
 npm run dev
 ```
 
-Nuzlol s'ouvre sur http://localhost:4390, Elorace sur http://localhost:4391.
+Nuzlol s'ouvre sur http://localhost:4390, Elorace sur http://localhost:4391, l'accueil sur http://localhost:4389. L'accueil n'a besoin ni de la base ni de l'API.
 
 **3. Se connecter.** Le plus simple est le compte de démonstration, sans aucun identifiant. Mets `DEV_LOGIN=true` dans `back/.env`, relance l'API, puis :
 
@@ -77,7 +78,7 @@ La commande crée des joueurs aux pseudos inventés, des groupes, des runs et de
 
 ### Adresses en .localhost
 
-Facultatif. Avec [Caddy](https://caddyserver.com/), les sites s'ouvrent aussi sur https://nuzlol.localhost et https://elorace.localhost. À faire une fois, sur un Mac avec Homebrew :
+Facultatif. Avec [Caddy](https://caddyserver.com/), les sites s'ouvrent aussi sur https://zychid.localhost, https://nuzlol.localhost et https://elorace.localhost. À faire une fois, sur un Mac avec Homebrew :
 
 ```shell
 brew install caddy
@@ -153,7 +154,7 @@ npm run invite -- 5 30
 
 ## Tester
 
-Dans `back/`, `nuzlol/` ou `elorace/` :
+Dans `back/`, `nuzlol/`, `elorace/` ou `accueil/` :
 
 ```shell
 npm run lint
@@ -161,7 +162,7 @@ npm run check
 npm test
 ```
 
-Pour les deux sites, `npm run build` vérifie aussi la version de production. Les tests de l'API ont besoin de la base locale : ils vident `zychid_test`, jamais celle de développement.
+Pour les sites, `npm run build` vérifie aussi la version de production. Les tests de l'API ont besoin de la base locale : ils vident `zychid_test`, jamais celle de développement.
 
 ### Dans un vrai navigateur
 
@@ -172,7 +173,7 @@ npx playwright install chromium
 npm test
 ```
 
-Playwright construit les deux sites, lance l'API et joue les parcours complets, sur ordinateur et en taille téléphone. Il faut la base locale et les dépendances de `back/`, `nuzlol/` et `elorace/`, mais aucune clé : Riot, Discord, Google et Twitch sont simulés. La base `zychid_e2e_test` est créée au premier lancement et vidée à chaque fois.
+Playwright construit les sites, lance l'API et joue les parcours complets, sur ordinateur et en taille téléphone. Il faut la base locale et les dépendances de `back/`, `nuzlol/`, `elorace/` et `accueil/`, mais aucune clé : Riot, Discord, Google et Twitch sont simulés. La base `zychid_e2e_test` est créée au premier lancement et vidée à chaque fois.
 
 | Commande | Effet |
 | --- | --- |
@@ -185,10 +186,11 @@ Playwright construit les deux sites, lance l'API et joue les parcours complets, 
 
 1. Crée un service « Compose » sur ce dépôt, avec le chemin `./deploy/dokploy/docker-compose.dokploy.yml`.
 2. Dans « Environment », colle [`deploy/.env.example`](deploy/.env.example) rempli. `POSTGRES_PASSWORD` est obligatoire. Il faut aussi une clé Riot par site. Discord, Google et l'envoi d'e-mails sont facultatifs.
-3. Dans « Domains », ajoute les deux domaines en HTTPS :
+3. Dans « Domains », ajoute les domaines en HTTPS :
 
    | Domaine | Service | Port |
    | --- | --- | --- |
+   | `zychid.qwetle.fr` | `zychid-accueil` | 80 |
    | `nuzlol.qwetle.fr` | `nuzlol` | 80 |
    | `elorace.qwetle.fr` | `elorace` | 80 |
 
@@ -222,6 +224,7 @@ Une seule API et une seule base servent les deux sites. Chaque site l'appelle su
 | [`riot/`](riot) | Lecture de l'API Riot : comptes, rangs, parties, champions |
 | [`ui/`](ui) | Couleurs, polices et composants communs |
 | [`nuzlol/`](nuzlol), [`elorace/`](elorace) | Les deux sites. React, TanStack, Tailwind, Vite |
+| [`accueil/`](accueil) | L'accueil commun, sans API. Un nouveau site s'ajoute dans `src/sites.ts`, puis `npm run check` liste ce qui manque |
 | [`e2e/`](e2e) | Parcours des deux sites dans un vrai navigateur. Playwright |
 | [`deploy/`](deploy) | Base et adresses locales, images Docker, Dokploy |
 | [`docs/`](docs) | Conception et suivi |
