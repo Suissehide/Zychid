@@ -7,8 +7,10 @@ import {
   QUEUES,
   refreshRun,
   spin,
+  stateOf,
   swap,
 } from '../../domain/nuzlol/runs'
+import { summarize } from '../../domain/nuzlol/summary'
 import { RUN_INCLUDE, toRunCard, toRunPage } from '../../domain/nuzlol/views'
 import type { Deps } from './server'
 
@@ -40,6 +42,16 @@ export const runRoutes =
         orderBy: { startedAt: 'desc' },
       })
       return runs.map(toRunCard)
+    })
+
+    /** Bilan et records du joueur, sur tous ses runs. */
+    app.get('/runs/summary', async (request) => {
+      const runs = await prisma.run.findMany({
+        where: { userId: request.user.id },
+        include: { games: { orderBy: { endedAt: 'asc' } } },
+        orderBy: { startedAt: 'asc' },
+      })
+      return summarize(runs.map((run) => ({ ...run, state: stateOf(run) })))
     })
 
     /** Derniers runs des amis : aucune liste publique avant l'accord de Riot. */

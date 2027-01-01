@@ -33,6 +33,8 @@
 | Chaque compte engagé a sa ligne et son maximum de parties sur Elorace | Engager plusieurs comptes donne plus de chances de gagner | Lignes reliées par le pseudo, confiance entre amis |
 | Un joueur peut recommencer jusqu'à un bon tirage | Départs avantageux | Afficher les runs abandonnés dans le groupe |
 | Le verrou ne sert qu'après 5 victoires d'affilée avec un champion | Règle rarement vue | À observer, puis ajuster |
+| Le rappel « Avant la partie » dépend de la dernière lecture chez Riot | Jusqu'à 5 minutes de retard en enchaînant les parties | Heure de lecture et bouton « Actualiser » affichés dans chaque run |
+| Les records mélangent tous les runs | Un run en normale draft vaut autant qu'un run en SoloQ | À séparer si les réglages rendent les runs trop différents |
 | On suppose que le joueur possède tous les champions | Un tirage peut être injouable | Accepté, voir « Relancer un tirage » plus bas |
 
 ### Limites d'Elorace
@@ -78,8 +80,7 @@
 4. **Même départ pour tous** : un groupe commence avec les cinq mêmes champions.
 5. **Relancer un tirage** : une fois par run, pour un champion que l'on ne possède pas.
 6. **Réglages du run** : taille de départ, points de loyauté et d'énergie.
-7. **Avant la partie** : rappel des champions disponibles et de ceux sur le point de partir.
-8. **Bilan** : statistiques par champion, records personnels, succès.
+7. **Succès** : à débloquer au fil des runs, sur la page Bilan.
 
 ### Elorace
 

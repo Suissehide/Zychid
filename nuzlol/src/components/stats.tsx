@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { useMemo } from 'react'
 
-import type { Run } from '../api'
+import type { ChampionRow, Run } from '../api'
 import { useLanguage } from '../i18n'
 import { type RunStats, runStats } from '../stats'
 
@@ -39,7 +39,7 @@ export function Stats({ run }: { run: Run }) {
         </div>
       </StatSection>
       <StatSection title={t.stats.champions}>
-        <Champions stats={stats} />
+        <ChampionTable champions={stats.champions} />
       </StatSection>
       <StatSection title={t.stats.awards}>
         <Awards stats={stats} />
@@ -216,10 +216,26 @@ function ByGame({ stats }: { stats: RunStats }) {
 
 const STATES: Record<string, PortraitState> = { died: 'dead', left: 'left' }
 
-function Champions({ stats }: { stats: RunStats }) {
+export function ChampionTable({
+  champions,
+}: {
+  champions: (ChampionRow & {
+    fallen?: 'died' | 'left'
+    /** Fois perdu, tous runs confondus ; une colonne de plus si c'est donné. */
+    lost?: number
+  })[]
+}) {
   const { t, decimal, percent } = useLanguage()
+  const hasLost = champions.some((one) => one.lost !== undefined)
+  const columns = [
+    ...Object.entries(t.stats.columns),
+    ...(hasLost ? [['lost', t.career.lost]] : []),
+  ]
+  const widths = hasLost
+    ? [20, 8, 21, 20, 7, 9, 8, 7]
+    : [20, 8, 24, 21, 8, 10, 9]
   const { name, tile } = useChampions()
-  const portrait = (one: RunStats['champions'][number], size: number) => (
+  const portrait = (one: (typeof champions)[number], size: number) => (
     <ChampionPortrait
       name={name(one.championId)}
       size={size}
@@ -232,12 +248,12 @@ function Champions({ stats }: { stats: RunStats }) {
       <table className="hidden w-full table-fixed border-collapse text-left lg:table">
         <thead className="text-muted text-sm">
           <tr>
-            {Object.entries(t.stats.columns).map(([key, label], index) => (
+            {columns.map(([key, label], index) => (
               <th
                 className="py-2 pr-3 font-semibold first:pl-5"
                 key={key}
                 scope="col"
-                style={{ width: `${[20, 8, 24, 21, 8, 10, 9][index]}%` }}
+                style={{ width: `${widths[index]}%` }}
               >
                 {label}
               </th>
@@ -245,7 +261,7 @@ function Champions({ stats }: { stats: RunStats }) {
           </tr>
         </thead>
         <tbody>
-          {stats.champions.map((one) => (
+          {champions.map((one) => (
             <tr
               className="num h-[72px] border-line border-t-2 text-[26px]"
               key={one.championId}
@@ -273,12 +289,13 @@ function Champions({ stats }: { stats: RunStats }) {
               <td className="font-medium font-sans text-nav">
                 {t.game.minutes(one.minutes)}
               </td>
+              {hasLost && <td>{one.lost}</td>}
             </tr>
           ))}
         </tbody>
       </table>
       <ul className="m-0 list-none p-0 lg:hidden">
-        {stats.champions.map((one) => (
+        {champions.map((one) => (
           <li
             className="flex items-center gap-3.5 border-line border-t-2 py-3"
             key={one.championId}
@@ -302,6 +319,7 @@ function Champions({ stats }: { stats: RunStats }) {
                   {decimal(one.kda)} {t.stats.columns.kda}
                 </span>
                 <span>{decimal(one.cs)} CS/min</span>
+                {hasLost && <span>{t.career.lostTimes(one.lost ?? 0)}</span>}
               </span>
             </div>
           </li>

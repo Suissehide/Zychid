@@ -15,6 +15,7 @@ import { NoticesPage } from '@zychid/ui/site/text-page'
 
 import { queries } from './api'
 import { EngagedRun } from './components/runs'
+import { BeforePage } from './pages/before'
 import { CreatePage } from './pages/create'
 import { GroupPage } from './pages/group'
 import { GroupsPage } from './pages/groups'
@@ -24,6 +25,7 @@ import { RoulettePage } from './pages/roulette'
 import { RulesPage } from './pages/rules'
 import { RunPage, type RunTab } from './pages/run'
 import { RunsPage } from './pages/runs'
+import { SummaryPage } from './pages/summary'
 import { PrivacyPage, TermsPage } from './pages/texts'
 import { loadScene } from './scene'
 import { Shell } from './shell'
@@ -147,6 +149,21 @@ const runs = createRoute({
   path: '/runs',
   component: RunsPage,
 })
+const before = createRoute({
+  getParentRoute: () => members,
+  path: '/avant',
+  validateSearch: (search: Record<string, unknown>): { run?: string } => ({
+    run: typeof search.run === 'string' ? search.run : undefined,
+  }),
+  component: function Before() {
+    return <BeforePage first={before.useSearch().run} />
+  },
+})
+const summary = createRoute({
+  getParentRoute: () => members,
+  path: '/bilan',
+  component: SummaryPage,
+})
 const groups = createRoute({
   getParentRoute: () => members,
   path: '/groupes',
@@ -187,7 +204,7 @@ export const router = createRouter({
     roulette,
     group,
     invite,
-    members.addChildren([runs, groups, create, account, link]),
+    members.addChildren([runs, before, summary, groups, create, account, link]),
   ]),
   defaultNotFoundComponent: Missing,
   defaultErrorComponent: ({ error }) => <Problem error={error} />,

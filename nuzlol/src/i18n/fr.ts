@@ -19,6 +19,7 @@ export const fr = {
   nav: {
     ...common.nav,
     runs: 'Mes runs',
+    summary: 'Bilan',
     start: 'Commencer un run',
     rules: 'Règles',
   },
@@ -201,6 +202,54 @@ export const fr = {
     friends: 'Derniers runs',
     idleTitle: 'Aucun run en cours',
     idleText: 'Cinq champions au pif n’attendent que toi.',
+  },
+  before: {
+    title: 'Avant la partie',
+    counts: (queues: string) => `Compte en ${queues}`,
+    spin: (n: number) =>
+      n > 1
+        ? `${n} roulettes à lancer avant de jouer`
+        : 'Une roulette à lancer avant de jouer',
+    slot: 'Un slot est libre, fais rentrer quelqu’un du stockage',
+    leaving: 'À jouer vite',
+    ready: 'Disponibles',
+    locked: 'À ne pas jouer',
+    leavesIn: (n: number) =>
+      n > 1 ? `Part dans ${n} parties` : 'Part si tu ne le joues pas',
+    locks: 'Lock juste après',
+    stored: (n: number) =>
+      n > 1
+        ? `${n} champions au stockage, pas jouables sans échange.`
+        : 'Un champion au stockage, pas jouable sans échange.',
+    rule: 'Joue un de ces champions. Avec un autre, une victoire rapporte rien, et une défaite tue un de tes vivants au pif.',
+    emptyText: 'Lance un run, et tes champions à jouer s’affichent ici.',
+  },
+  career: {
+    title: 'Bilan',
+    text: (runs: number, over: number) =>
+      `${runs} run${s(runs)}, dont ${over} terminé${s(over)}`,
+    games: 'Parties',
+    captured: 'Captures',
+    fallen: 'Tombés',
+    fallenText: (died: number, left: number) =>
+      `${died} mort${s(died)}, ${left} parti${s(left)}`,
+    records: 'Tes records',
+    record: {
+      wins: 'Victoires en un run',
+      games: 'Run le plus long',
+      captures: 'Captures en un run',
+      streak: 'Win streak',
+      survival: 'Plus longue survie',
+      kills: 'Kills en une partie',
+    },
+    ongoing: (run: string) => `${run}, en cours`,
+    champions: 'Tes champions',
+    lost: 'Perdu',
+    lostTimes: (n: number) => `Perdu ${n} fois`,
+    all: (n: number) => `Voir les ${n} champions`,
+    newRecord: 'Ton meilleur run, record battu',
+    emptyTitle: 'Rien à compter',
+    emptyText: 'Joue une partie dans un run, et ton bilan commence ici.',
   },
   runs: {
     title: 'Mes runs',

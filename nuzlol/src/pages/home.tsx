@@ -23,6 +23,7 @@ import {
   Minus,
   Plus,
   Skull as SkullIcon,
+  Swords,
   TriangleAlert,
   X,
 } from 'lucide-react'
@@ -505,12 +506,20 @@ function Current({ run }: { run: RunCard }) {
           <Figures run={run} size="page" />
         </div>
         <News run={run} />
-        <Button asChild className="max-lg:w-full">
-          <Link params={{ runId: run.id }} to="/runs/$runId">
-            {t.home.see(run.name)}
-            <ArrowRight aria-hidden />
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-3 max-lg:w-full max-lg:flex-col">
+          <Button asChild>
+            <Link params={{ runId: run.id }} to="/runs/$runId">
+              {t.home.see(run.name)}
+              <ArrowRight aria-hidden />
+            </Link>
+          </Button>
+          <Button asChild variant="secondary">
+            <Link search={{ run: run.id }} to="/avant">
+              <Swords aria-hidden />
+              {t.before.title}
+            </Link>
+          </Button>
+        </div>
       </div>
       <div className="flex min-w-0 flex-col gap-5">
         <div className="max-lg:-mx-5">

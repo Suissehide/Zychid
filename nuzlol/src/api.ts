@@ -92,8 +92,44 @@ export interface Invite {
   members: Player[]
 }
 
+export interface ChampionRow {
+  championId: number
+  games: number
+  wins: number
+  winrate: number
+  kills: number
+  deaths: number
+  assists: number
+  kda: number
+  cs: number
+  minutes: number
+}
+export interface BestFeat {
+  value: number
+  championId?: number
+  run: { id: string; name: string; isOver: boolean }
+}
+/** Tous les runs du joueur réunis ; une partie commune à deux runs compte une fois. */
+export interface Summary {
+  runs: number
+  over: number
+  games: number
+  wins: number
+  minutes: number
+  captures: number
+  died: number
+  left: number
+  records: Record<
+    'wins' | 'games' | 'captures' | 'streak' | 'survival' | 'kills',
+    BestFeat | null
+  >
+  /** Du plus joué au moins joué. */
+  champions: (ChampionRow & { lost: number })[]
+}
+
 export const queries = {
   runs: read<RunCard[]>('/runs'),
+  summary: read<Summary>('/runs/summary'),
   friends: read<RunCard[]>('/runs/friends'),
   groups:
     read<

@@ -22,6 +22,8 @@ Les deux sites sont prêts mais pas encore en ligne. Ils existent en français e
 - **Loyauté** : un champion trop longtemps délaissé quitte l'équipe.
 - **Énergie** : un champion joué trop souvent d'affilée doit se reposer.
 - **Fin** : plus personne en vie. Le score est le nombre de victoires, puis de captures.
+- **Avant la partie** : un rappel à garder ouvert pendant la sélection, avec les champions à jouer vite, les disponibles et les verrouillés.
+- **Bilan** : records personnels et statistiques par champion, tous runs réunis.
 - **Messages Discord** : les morts, la fin du run et, au choix, les captures, dans un salon relié par le joueur.
 
 Les règles complètes sont sur la page « Règles » du site.

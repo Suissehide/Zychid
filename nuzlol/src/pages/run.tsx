@@ -6,26 +6,26 @@ import { KeyFigure, Note } from '@zychid/ui/data'
 import { EmptyBox, toast } from '@zychid/ui/feedback'
 import { PageTitle, SectionTitle, tabLink } from '@zychid/ui/layout'
 import { TabList } from '@zychid/ui/motion'
-import { api, queryClient, useMe } from '@zychid/ui/site/api'
+import { useMe } from '@zychid/ui/site/api'
 import { useChampions } from '@zychid/ui/site/champions'
 import { Page } from '@zychid/ui/site/page'
 import { Loading, Problem } from '@zychid/ui/site/problems'
-import { RefreshButton } from '@zychid/ui/site/refresh'
 import { useShare } from '@zychid/ui/site/share'
 import { useTitle } from '@zychid/ui/site/title'
 import {
   ArrowRight,
   ChartColumn,
-  CircleCheck,
   Download,
   RefreshCw,
   Share2,
-  TriangleAlert,
+  Swords,
+  Trophy,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { queries, type Run } from '../api'
 import { DiscordMessages } from '../components/discord-messages'
+import { Freshness } from '../components/freshness'
 import { GameCard, History, SpinCard } from '../components/games'
 import { Route } from '../components/route'
 import { Figures, StatusTag } from '../components/runs'
@@ -69,39 +69,6 @@ export function RunPage({
   return <OngoingRun champion={champion} run={data} tab={onglet} />
 }
 
-function Freshness({ run }: { run: Run }) {
-  const { t, ago, time, errorText } = useLanguage()
-  const refresh = useMutation({
-    mutationFn: () => api<Run>(`/runs/${run.id}/refresh`, 'POST'),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['runs', run.id] }),
-    onError: (error) => toast(errorText(error), 'error'),
-  })
-  const down = run.readAt ? t.run.down(time(run.readAt)) : t.run.downNever
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-      <div aria-live="polite">
-        {run.readFailed ? (
-          <Note className="text-loss" icon={TriangleAlert}>
-            {down}
-          </Note>
-        ) : (
-          <Note className="text-muted" icon={CircleCheck}>
-            {run.readAt ? t.run.upToDate(ago(run.readAt)) : t.run.never}
-          </Note>
-        )}
-      </div>
-      {run.isMine && (
-        <RefreshButton
-          isReading={refresh.isPending}
-          nextReadAt={run.nextReadAt}
-          onClick={() => refresh.mutate()}
-        />
-      )}
-    </div>
-  )
-}
-
 function OngoingRun({
   run,
   tab,
@@ -143,10 +110,20 @@ function OngoingRun({
           <div className="flex justify-between lg:gap-14">
             <Figures run={run} size="page" />
           </div>
-          <Button onClick={share} variant="secondary">
-            <Share2 aria-hidden />
-            {t.run.share}
-          </Button>
+          <div className="flex gap-3 max-lg:flex-col">
+            {run.isMine && !run.endedAt && (
+              <Button asChild>
+                <Link search={{ run: run.id }} to="/avant">
+                  <Swords aria-hidden />
+                  {t.before.title}
+                </Link>
+              </Button>
+            )}
+            <Button onClick={share} variant="secondary">
+              <Share2 aria-hidden />
+              {t.run.share}
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -364,6 +341,11 @@ function FinishedRun({ run }: { run: Run }) {
       games: lasted(fallen, run.history),
     }))
     .sort((a, b) => b.games - a.games)
+  // Les runs privés d'un autre joueur ne sont pas dans la liste : on ne conclut rien.
+  const isRecord =
+    run.isMine &&
+    run.past.length > 0 &&
+    run.past.every((past) => past.wins < run.wins)
   const portrait = (id: number) => (
     <ChampionPortrait name={name(id)} size={56} src={tile(id)} />
   )
@@ -435,6 +417,11 @@ function FinishedRun({ run }: { run: Run }) {
               {t.run.lastStanding(name(last.championId))}{' '}
               {t.epitaphs[key(last.championId)]}
             </p>
+          )}
+          {isRecord && (
+            <Note className="mb-4 font-bold text-lead" icon={Trophy} size={22}>
+              {t.career.newRecord}
+            </Note>
           )}
           <div className="mb-6 flex justify-between gap-6 lg:justify-start lg:gap-12">
             <KeyFigure label={t.games(run.games)} size="lg" value={run.games} />

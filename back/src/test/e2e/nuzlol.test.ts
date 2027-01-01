@@ -359,6 +359,43 @@ describe('run', () => {
       data: { state: { ...(await stateOf(id)), ...over } as object },
     })
 
+  test('le bilan ne compte que ses propres runs', async () => {
+    const lea = await player('Bilan')
+    const other = await player('Autre')
+    const { body } = await newRun(lea)
+    await newRun(other)
+    await prisma.runGame.create({
+      data: {
+        runId: body.id,
+        matchId: 'EUW1_1',
+        number: 1,
+        championId: body.starters[0],
+        win: true,
+        remake: false,
+        kills: 4,
+        deaths: 2,
+        assists: 6,
+        duration: 1200,
+        endedAt: new Date(),
+        cs: 100,
+        killedBy: [],
+        team: body.starters,
+        events: [],
+      },
+    })
+    const summary = await lea.call('GET', '/runs/summary')
+    expect(summary.status).toBe(200)
+    expect(summary.body).toMatchObject({
+      runs: 1,
+      games: 1,
+      wins: 1,
+      records: { kills: { value: 4, run: { id: body.id, isOver: false } } },
+      champions: [{ championId: body.starters[0], games: 1, kda: 5 }],
+    })
+    expect((await other.call('GET', '/runs/summary')).body.games).toBe(0)
+    expect((await visitor('/runs/summary')).status).toBe(401)
+  })
+
   test('deux lectures simultanées n’appliquent la partie qu’une fois', async () => {
     const leo = await player('leo')
     const { body } = await newRun(leo)

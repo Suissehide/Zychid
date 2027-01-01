@@ -25,6 +25,7 @@ export const en: Dictionary = {
   nav: {
     ...common.nav,
     runs: 'My runs',
+    summary: 'Career',
     start: 'Start a run',
     rules: 'Rules',
   },
@@ -201,6 +202,52 @@ export const en: Dictionary = {
     friends: 'Latest runs',
     idleTitle: 'No ongoing run',
     idleText: 'Five random champions are waiting for you.',
+  },
+  before: {
+    title: 'Before the game',
+    counts: (queues) => `Counts in ${queues}`,
+    spin: (n) =>
+      n > 1
+        ? `${n} roulettes to spin before you play`
+        : 'One roulette to spin before you play',
+    slot: 'A slot is free, bring someone in from storage',
+    leaving: 'Play soon',
+    ready: 'Ready',
+    locked: 'Don’t play',
+    leavesIn: (n) =>
+      n > 1 ? `Gone in ${n} games` : 'Gone if you don’t play them',
+    locks: 'Locked right after',
+    stored: (n) =>
+      n > 1
+        ? `${n} champions in storage, not playable without a swap.`
+        : 'One champion in storage, not playable without a swap.',
+    rule: 'Play one of these champions. With any other, a win earns nothing and a loss kills one of your living champions at random.',
+    emptyText: 'Start a run and your playable champions show up here.',
+  },
+  career: {
+    title: 'Career',
+    text: (runs, over) => `${runs} run${s(runs)}, ${over} finished`,
+    games: 'Games',
+    captured: 'Captures',
+    fallen: 'Lost',
+    fallenText: (died, left) => `${died} dead, ${left} gone`,
+    records: 'Your records',
+    record: {
+      wins: 'Wins in one run',
+      games: 'Longest run',
+      captures: 'Captures in one run',
+      streak: 'Win streak',
+      survival: 'Longest survival',
+      kills: 'Kills in one game',
+    },
+    ongoing: (run) => `${run}, ongoing`,
+    champions: 'Your champions',
+    lost: 'Lost',
+    lostTimes: (n) => `Lost ${n} time${s(n)}`,
+    all: (n) => `See all ${n} champions`,
+    newRecord: 'Your best run, new record',
+    emptyTitle: 'Nothing to count',
+    emptyText: 'Play a game in a run and your career starts here.',
   },
   runs: {
     title: 'My runs',

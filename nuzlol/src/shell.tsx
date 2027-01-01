@@ -13,6 +13,7 @@ export function Shell() {
         me
           ? [
               { to: '/runs', label: t.nav.runs },
+              { to: '/bilan', label: t.nav.summary },
               { to: '/commencer', label: t.nav.start },
               rules,
             ]
